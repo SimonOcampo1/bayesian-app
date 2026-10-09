@@ -324,8 +324,10 @@
     var leyenda = orden.filter(function (i) { return r.post[i].p < 0.2 || r.post[i].hi - r.post[i].lo > 0.005; }).map(function (i) {
       var x = r.post[i], h = H[i], conBanda = x.hi - x.lo > 0.005;
       var enBarra = x.p >= 0.2; // ya se lee dentro de su tramo: sólo falta la banda
-      return '<span class="ley" role="button" tabindex="0" data-accion="verHip" data-i="' + i + '" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + (enBarra ? '' : ' <b>' + pct(x.p) + '</b> <em>' + esc(x.nivel.nombre) + '</em>') +
-        (conBanda ? ' <span class="ley__banda">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') + '</span>';
+      return '<span class="ley" role="button" tabindex="0" data-accion="verHip" data-i="' + i + '" style="--c:' + h.color + '">' +
+        '<i></i><span class="ley__n">' + esc(h.nombre) + '</span>' +
+        '<b class="ley__v">' + (enBarra ? '' : pct(x.p)) + '</b>' +
+        '<em class="ley__nv">' + (enBarra ? '' : esc(x.nivel.nombre)) + (conBanda ? '<span class="ley__banda">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') + '</em></span>';
     }).join('');
 
     var avisos = [];
@@ -475,7 +477,7 @@
         '</div>' +
       '</section>') +
 
-    '<div class="mini" data-mini aria-hidden="true"></div>';
+    '';
 
     refrescar();
     vigilarHero();
@@ -618,10 +620,18 @@
     var mini = $('[data-mini]');
     if (mini) mini.innerHTML = sell ? '<span class="mini__sello">Σ</span><span class="mini__t">Resultado sellado</span>' :
       barraHero(r.post.map(function (x) { return x.p; }), c.hipotesis) +
-      '<span class="mini__t" style="color:' + c.hipotesis[r.lider].color + '">' + esc(c.hipotesis[r.lider].nombre) + ' ' + pct(r.post[r.lider].p) + '</span>';
+      '<span class="mini__t" style="color:' + c.hipotesis[r.lider].color + '">' + esc(c.hipotesis[r.lider].nombre) + ' <b>' + pct(r.post[r.lider].p) + '</b></span>';
   }
 
-  /* La barra mini aparece cuando el resultado grande sale de la pantalla. */
+  /* La altura real del encabezado (en móvil es otra): la barra mini se cuelga
+     debajo de él y no encima de su línea. */
+  function altoTop() { var t = $('.top'); return t ? t.offsetHeight : 64; }
+  function medirTop() { document.documentElement.style.setProperty('--alto-top', altoTop() + 'px'); }
+  window.addEventListener('resize', medirTop);
+  medirTop();
+
+  /* La barra mini aparece cuando el resultado grande sale de la pantalla.
+     Vive fuera de la vista (no se rehace al repintar), así no se re-anima. */
   var observador;
   function vigilarHero() {
     if (observador) observador.disconnect();
@@ -629,9 +639,9 @@
     if (!hero || !mini || !window.IntersectionObserver) return;
     observador = new IntersectionObserver(function (es) {
       mini.classList.toggle('on', !es[0].isIntersecting && es[0].boundingClientRect.top < 0);
-    }, { rootMargin: '-64px 0px 0px 0px' });
+    }, { rootMargin: '-' + altoTop() + 'px 0px 0px 0px' });
     observador.observe(hero);
-    mini.onclick = function () { desplazar(hero, false, -80); };
+    mini.onclick = function () { desplazar(hero, false, -altoTop() - 16); };
   }
 
   /* ── Vista: Revelación ──────────────────────────────────────────── */
@@ -917,6 +927,7 @@
   }
 
   function pintar() {
+    if (ui.vista !== 'taller') { var mn = $('[data-mini]'); if (mn) mn.classList.remove('on'); }
     ['taller', 'revelacion', 'enciclopedia'].forEach(function (v) {
       $('#v-' + v).hidden = v !== ui.vista;
     });
