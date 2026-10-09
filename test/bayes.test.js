@@ -57,4 +57,9 @@ assert.strictEqual(b.tray.length, 3);
 r = Bayes.calcular(caso([{}, {}, {}], []));
 r.post.forEach(function (x) { near(x.p, 1 / 3); });
 
+// impactoEn: en la urna, quitar la única extracción devuelve U2 a 1/2
+r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 1 / 3 }, { v: 2 / 3 }] }]));
+near(Bayes.impactoEn(r, 0, 1), 2 / 3 - 1 / 2);
+near(Bayes.impactoEn(r, 0, 0), 1 / 3 - 1 / 2);
+
 console.log('bayes: ok');

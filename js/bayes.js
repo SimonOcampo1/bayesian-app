@@ -109,7 +109,8 @@ var Bayes = (function () {
         fuerza: ESC.leerFuerza(factor),
         favorece: n > 1 && factor > 1.0001 ? c.indexOf(max) : -1,
         desfavorece: n > 1 && factor > 1.0001 ? c.indexOf(min) : -1,
-        impacto: post[lider] - sin[lider]
+        impacto: post[lider] - sin[lider],
+        contrib: c
       };
     });
 
@@ -120,6 +121,7 @@ var Bayes = (function () {
       }),
       lider: lider,
       tray: tray,
+      logs: lp,
       items: items,
       inescrutables: inescrutables
     };
@@ -134,7 +136,13 @@ var Bayes = (function () {
     return r.toFixed(1).replace('.', ',') + ' : 1';
   }
 
-  return { valor: valor, calcular: calcular, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
+  /* Cuánto se mueve la hipótesis i si se quita el dato k: positivo si el dato la favorece. */
+  function impactoEn(r, k, i) {
+    var c = r.items[k].contrib;
+    return r.post[i].p - normalizar(r.logs.map(function (l, j) { return l - c[j]; }))[i];
+  }
+
+  return { valor: valor, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
 })();
 
 if (typeof module !== 'undefined') module.exports = Bayes;

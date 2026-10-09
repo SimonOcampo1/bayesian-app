@@ -49,7 +49,7 @@
   /* ── Estado ─────────────────────────────────────────────────────── */
 
   var estado = cargar();
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, recienRevelado: false };
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -119,6 +119,59 @@
     d.showModal();
   }
 
+  /* Ventana de detalle de una hipótesis: crece desde donde se tocó. */
+  var REDUCIR = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function modalHip(c, i, ev) {
+    if (oculto(c)) return;
+    var r = Bayes.calcular(c), h = c.hipotesis[i], x = r.post[i];
+    var imp = c.evidencia.map(function (e, k) { return { e: e, k: k, d: Bayes.impactoEn(r, k, i) }; });
+    var pro = imp.filter(function (o) { return o.d > 0.0005; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+    var con = imp.filter(function (o) { return o.d < -0.0005; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+    var max = Math.max.apply(null, pro.concat(con).map(function (o) { return Math.abs(o.d); }).concat([1e-9]));
+    var lista = function (os, sube) {
+      return os.length ? '<ul class="mh__lista">' + os.map(function (o) {
+        return '<li><span class="mh__e">E' + (o.k + 1) + '</span><span class="mh__et">' + esc(o.e.titulo || 'Sin título') + '</span>' +
+          '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.d) / max * 100) + '%"></span></span>' +
+          '<span class="imp__v">' + (sube ? '+' : '−') + (Math.abs(o.d) * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' pp</span></li>';
+      }).join('') + '</ul>' : '<p class="vacio">Ninguno.</p>';
+    };
+    var banda = x.hi - x.lo > 0.005 ? '<p class="mh__banda">Banda de incertidumbre: ' + pct(x.lo) + ' – ' + pct(x.hi) + '</p>' : '';
+
+    var d = document.createElement('dialog');
+    d.className = 'dlg mh';
+    d.style.setProperty('--c', h.color);
+    d.setAttribute('aria-labelledby', 'mh-t');
+    d.innerHTML =
+      '<button type="button" class="mh__cerrar ico" aria-label="Cerrar">' + icono('cruz') + '</button>' +
+      '<p class="mh__eti"><i></i>Hipótesis</p>' +
+      '<h2 class="mh__t" id="mh-t">' + esc(h.nombre) + '</h2>' +
+      (h.desc ? '<p class="mh__desc">' + esc(h.desc) + '</p>' : '') +
+      '<div class="mh__cifra"><span class="mh__p">' + pctGrande(x.p) + '</span><span class="mh__nivel">' + esc(x.nivel.nombre) + '<small>prior ' + pct(r.priors[i]) + ' → posterior ' + pct(x.p) + '</small></span></div>' +
+      '<div class="mh__pista"><span style="width:' + (x.p * 100) + '%"></span></div>' + banda +
+      '<h3 class="res__t">Lo que más la favorece</h3>' + lista(pro, true) +
+      (con.length ? '<h3 class="res__t">Lo que más la perjudica</h3>' + lista(con, false) : '') +
+      '<p class="res__nota">Cuánto cambiaría su probabilidad si se quitara cada dato.</p>';
+    document.body.appendChild(d);
+    if (lenis) lenis.stop();
+    d.showModal();
+
+    if (!REDUCIR.matches) {
+      var rc = d.getBoundingClientRect();
+      d.style.transformOrigin = ev && ev.clientX ? (ev.clientX - rc.left) + 'px ' + (ev.clientY - rc.top) + 'px' : 'center';
+      d.animate([{ transform: 'scale(.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
+    var cerrar = function () {
+      if (d.dataset.cerrando) return;
+      d.dataset.cerrando = '1';
+      if (REDUCIR.matches) return d.close();
+      d.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 180, easing: 'ease-in' }).onfinish = function () { d.close(); };
+    };
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('.mh__cerrar')) cerrar(); });
+    d.addEventListener('cancel', function (e) { e.preventDefault(); cerrar(); });
+    d.addEventListener('close', function () { if (lenis) lenis.start(); d.remove(); });
+  }
+
   /* ── Formato ────────────────────────────────────────────────────── */
 
   function pct(p) { return pctBase(p); }
@@ -147,6 +200,10 @@
     return n ? n.nombre : (escala === 'credencia' ? 'Equilibrio' : 'Indiferente');
   }
 
+  /* Paleta para hipótesis: tonos apagados que leen bien sobre carbón y
+     conviven con la rúbrica. Sin el selector nativo. */
+  var PALETA = ['#B4553E', '#D08268', '#C9A961', '#B89A6E', '#8FAE86', '#6E9B7C', '#5FA8A0', '#7E9CC8', '#9A8FC8', '#A37BB8', '#C47E9B', '#9AA3AD'];
+
   /* Íconos de trazo, 24×24, en el color del texto. */
   var ICONOS = {
     libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
@@ -155,7 +212,8 @@
     copiar: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
     bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
-    papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+    papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    cruz: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   function icono(n) {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
@@ -182,6 +240,8 @@
     var v = entrada && entrada.v != null && entrada.v !== '' ? entrada.v : '';
     return '<div class="sel' + (grande ? ' sel--grande' : '') + (v !== '' ? ' sel--num' : '') + '" data-ref="' + ref + '" data-escala="' + escala + '" style="--c:' + color + '">' +
       '<div class="sel__fichas" role="group">' + fichas + '</div>' +
+      '<div class="sel__eje" aria-hidden="true"><span>' + (escala === 'credencia' ? 'improbable' : 'lo excluye') + '</span><span>' +
+        (escala === 'credencia' ? 'cierta' : 'lo implica') + '</span>' + (escala === 'expectativa' ? '<span class="sel__eje-x">?</span>' : '') + '</div>' +
       '<label class="sel__num"><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label>' +
       '<p class="sel__leyenda" data-leyenda>' + leyenda(escala, entrada, grande) + '</p>' +
       '</div>';
@@ -243,7 +303,7 @@
   function barraGrande(post, hips) {
     return '<div class="dist-g">' + post.map(function (x, i) {
       var p = x.p, h = hips[i];
-      return '<span class="dist-g__t' + (p < 0.12 ? ' estrecho' : '') + '" style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + h.color + '" title="' + esc(h.nombre) + ': ' + pct(p) + ' · ' + esc(x.nivel.nombre) + '">' +
+      return '<span role="button" tabindex="0" data-accion="verHip" data-i="' + i + '" class="dist-g__t' + (p < 0.12 ? ' estrecho' : '') + '" style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + h.color + '" title="' + esc(h.nombre) + ': ' + pct(p) + ' · ' + esc(x.nivel.nombre) + '">' +
         (p >= 0.05 ? '<b data-contar="' + p + '">' + pctGrande(p) + '</b>' : '') +
         (p >= 0.12 ? '<span class="dist-g__n">' + esc(h.nombre) + '</span>' : '') +
         (p >= 0.2 ? '<i>' + esc(x.nivel.nombre) + '</i>' : '') + '</span>';
@@ -264,7 +324,7 @@
     var leyenda = orden.filter(function (i) { return r.post[i].p < 0.2 || r.post[i].hi - r.post[i].lo > 0.005; }).map(function (i) {
       var x = r.post[i], h = H[i], conBanda = x.hi - x.lo > 0.005;
       var enBarra = x.p >= 0.2; // ya se lee dentro de su tramo: sólo falta la banda
-      return '<span class="ley" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + (enBarra ? '' : ' <b>' + pct(x.p) + '</b> <em>' + esc(x.nivel.nombre) + '</em>') +
+      return '<span class="ley" role="button" tabindex="0" data-accion="verHip" data-i="' + i + '" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + (enBarra ? '' : ' <b>' + pct(x.p) + '</b> <em>' + esc(x.nivel.nombre) + '</em>') +
         (conBanda ? ' <span class="ley__banda">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') + '</span>';
     }).join('');
 
@@ -292,13 +352,40 @@
         '<div class="hero__eje"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>' +
       '</div>' +
       (leyenda ? '<div class="leyendas">' + leyenda + '</div>' : '') +
-      (b != null ? '<p class="res__odds">' + esc(H[a].nombre) + ' frente a ' + esc(H[b].nombre) + ': <b>' + Bayes.odds(r.post[a].p, r.post[b].p) + '</b></p>' : '') +
+      (b != null ? razon(c, r, a, b) : '') +
       (avisos.length ? '<div class="avisos">' + avisos.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '') +
       '<div class="subtabs subtabs--res" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" aria-selected="' + (t[0] === ui.resTab) + '" class="' + (t[0] === ui.resTab ? 'on' : '') + '" data-accion="resTab" data-t="' + t[0] + '">' + t[1] +
           (t[0] === 'bit' && (c.bitacora || []).length ? ' <small>' + c.bitacora.length + '</small>' : '') + '</button>';
       }).join('') + '</div>' +
+      tabPag(tabs) +
       '<div class="hero__panel">' + panel + '</div>';
+  }
+
+  /* La razón entre las dos más probables: el dato que más impacta, en grande y
+     dicho en palabras para este caso. */
+  function razon(c, r, a, b) {
+    var H = c.hipotesis, pa = r.post[a].p, pb = r.post[b].p, q = pb > 0 ? pa / pb : Infinity;
+    var qp = r.priors[b] > 0 ? r.priors[a] / r.priors[b] : Infinity;
+    var veces = function (x) { return x >= 100 ? Math.round(x).toLocaleString('es') : x.toLocaleString('es', { maximumFractionDigits: x < 10 ? 1 : 0 }); };
+    var nA = '<b style="color:' + H[a].color + '">' + esc(H[a].nombre) + '</b>', nB = '<b style="color:' + H[b].color + '">' + esc(H[b].nombre) + '</b>';
+    var texto = q < 1.05 ? nA + ' y ' + nB + ' quedan prácticamente empatadas: la evidencia no decide entre ellas.' :
+      'Con la evidencia y los priors cargados, ' + nA + ' es <b>' + veces(q) + ' veces</b> más probable que ' + nB + (H.length > 2 ? ', la segunda' : '') + '.';
+    var antes = Math.abs(q - qp) / Math.max(qp, 1e-9) > 0.02 ?
+      ' Antes de la evidencia la razón era ' + Bayes.odds(r.priors[a], r.priors[b]) + (q > qp ? ': los datos la ampliaron.' : ': los datos la redujeron.') :
+      ' Es la misma razón que daban los priors: los datos no la movieron.';
+    return '<div class="razon"><p class="razon__v">' + Bayes.odds(pa, pb) + '</p>' +
+      '<p class="razon__d">' + texto + antes + '</p></div>';
+  }
+
+  /* En pantallas chicas las pestañas no entran: una sola, centrada, con flechas. */
+  function tabPag(tabs) {
+    var k = tabs.findIndex(function (t) { return t[0] === ui.resTab; }), n = tabs.length;
+    var ant = tabs[(k - 1 + n) % n], sig = tabs[(k + 1) % n];
+    return '<div class="tabpag">' +
+      '<button type="button" class="ico" data-accion="resTab" data-t="' + ant[0] + '" aria-label="' + ant[1] + '">‹</button>' +
+      '<p class="tabpag__t">' + tabs[k][1] + '<small>' + (k + 1) + ' / ' + n + '</small></p>' +
+      '<button type="button" class="ico" data-accion="resTab" data-t="' + sig[0] + '" aria-label="' + sig[1] + '">›</button></div>';
   }
 
   function influencia(c, r, a) {
@@ -373,16 +460,17 @@
 
     (ui.tab === 'hip' ?
       '<section class="seccion">' +
-        '<p class="seccion__ayuda">Excluyentes entre sí. Su prior: qué tan probable es cada una antes de los datos. <a href="#enciclopedia/priors">¿De dónde sale un prior?</a></p>' +
+        '<div class="seccion__barra"><p class="seccion__ayuda">Excluyentes entre sí. Su prior: qué tan probable es cada una antes de los datos. <a href="#enciclopedia/priors">¿De dónde sale un prior?</a></p>' +
+        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addHip">' + icono('mas') + 'Hipótesis</button></div>' +
         '<div class="hips">' + c.hipotesis.map(function (h) { return tarjetaHip(c, h); }).join('') + '</div>' +
-        '<button type="button" class="agregar" data-accion="addHip">+ Agregar hipótesis</button>' +
       '</section>'
     :
       '<section class="seccion">' +
-        '<p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
+        '<div class="seccion__barra"><p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
+        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div>' +
         '<div class="md">' +
           '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c) +
-            '<button type="button" class="agregar agregar--lista" data-accion="addDato">+ Agregar dato</button></nav>' +
+            '</nav>' +
           '<div class="md__det">' + detalleDato(c) + '</div>' +
         '</div>' +
       '</section>') +
@@ -410,27 +498,28 @@
       '<span class="li__fz" data-lifz></span></button>';
   }
 
-  var POR_PAGINA = 12;
+  var CHICA = window.matchMedia('(max-width: 900px)');
+  function porPagina() { return CHICA.matches ? 6 : 12; }
 
   /* La lista se pagina: con 35 datos, una columna infinita no se recorre. La
      página es la del dato seleccionado, salvo que se haya hojeado a mano. */
   function listaPaginada(c) {
-    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / POR_PAGINA));
+    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / porPagina()));
     var ks = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
-    if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / POR_PAGINA);
+    if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / porPagina());
     ui.pagina = Math.min(Math.max(0, ui.pagina), paginas - 1);
-    var desde = ui.pagina * POR_PAGINA;
-    var items = c.evidencia.slice(desde, desde + POR_PAGINA).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
+    var desde = ui.pagina * porPagina();
+    var items = c.evidencia.slice(desde, desde + porPagina()).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
     var pager = '';
     if (paginas > 1) {
-      pager = '<div class="pager">' +
+      pager = '<div class="pager" data-n="' + paginas + '">' +
         '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina - 1) + '"' + (ui.pagina ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>';
       for (var i = 0; i < paginas; i++) {
-        var a = i * POR_PAGINA + 1, b = Math.min(n, (i + 1) * POR_PAGINA);
+        var a = i * porPagina() + 1, b = Math.min(n, (i + 1) * porPagina());
         pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="E' + a + '–E' + b + '">' + (i + 1) + '</button>';
       }
       pager += '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina + 1) + '"' + (ui.pagina < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button>' +
-        '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + POR_PAGINA) + '</span></div>';
+        '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + porPagina()) + '</span></div>';
     }
     return pager + items;
   }
@@ -459,7 +548,10 @@
   function tarjetaHip(c, h) {
     return '<article class="hip" data-h="' + h.id + '" style="--c:' + h.color + '">' +
       '<div class="hip__cab">' +
-        '<label class="hip__color" title="Color"><input type="color" value="' + h.color + '" data-hcampo="color"></label>' +
+        '<details class="paleta"><summary class="hip__color" title="Color" aria-label="Elegir color"></summary>' +
+          '<div class="paleta__grid" role="listbox" aria-label="Color de la hipótesis">' + PALETA.map(function (col) {
+            return '<button type="button" role="option" aria-selected="' + (col === h.color) + '" class="paleta__c' + (col === h.color ? ' on' : '') + '" style="--c:' + col + '" data-accion="color" data-c="' + col + '" aria-label="' + col + '"></button>';
+          }).join('') + '</div></details>' +
         '<input class="hip__nombre" value="' + esc(h.nombre) + '" data-hcampo="nombre" placeholder="Nombre de la hipótesis" aria-label="Nombre">' +
         '<span class="hip__prior" data-priornorm></span>' +
         (c.hipotesis.length > 2 ? '<button type="button" class="quitar" data-accion="quitarHip" title="Quitar hipótesis" aria-label="Quitar hipótesis">×</button>' : '') +
@@ -544,33 +636,32 @@
 
   /* ── Vista: Revelación ──────────────────────────────────────────── */
 
-  function pasosDe(c) { return c.evidencia.length + 3; } // intro+priors, datos, intuición, revelación
+  /* Cuatro pasos: priors, revisión de lo pesado, intuición y revelación.
+     Los datos se pesan en el taller (sellado oculta lo derivado); acá sólo se
+     repasan, para no recorrer decenas de pantallas que ya se respondieron. */
+  var PASOS = ['Priors', 'Revisión', 'Intuición', 'Revelación'];
+  function pasosDe() { return PASOS.length; }
 
   function pintarRevelacion() {
     var c = caso(), v = $('#v-revelacion');
     var total = pasosDe(c);
     if (ui.paso >= total) ui.paso = total - 1;
+    if (ui.paso === total - 1 && !c.revelado) ui.paso = total - 2;
 
-    var puntos = '';
-    for (var i = 0; i < total; i++) {
-      var tipo = i === 0 ? 'priors' : i === total - 2 ? 'intuición' : i === total - 1 ? 'revelación' : 'dato ' + i;
-      puntos += '<button type="button" class="pasos__p' + (i === ui.paso ? ' on' : '') + (i < ui.paso ? ' hecho' : '') +
-        (i === total - 1 ? ' pasos__p--final' : '') + '" data-accion="irPaso" data-i="' + i + '" title="' + tipo + '"' +
-        (i === total - 1 && !c.revelado ? ' disabled' : '') + '></button>';
-    }
-
-    var cuerpo;
-    if (ui.paso === 0) cuerpo = pasoPriors(c);
-    else if (ui.paso === total - 2) cuerpo = pasoIntuicion(c);
-    else if (ui.paso === total - 1) cuerpo = pasoRevelado(c);
-    else cuerpo = pasoDato(c, ui.paso - 1);
+    var ant = ui.paso - 1, sig = ui.paso + 1;
+    var sigOk = sig < total && (sig < total - 1 || c.revelado);
+    var cuerpo = [pasoPriors, pasoRevision, pasoIntuicion, pasoRevelado][ui.paso](c);
 
     v.innerHTML = '' +
       '<div class="rev">' +
         '<header class="rev__cab">' +
           '<p class="rev__caso">' + esc(c.titulo) + ' <a href="#taller" class="rev__cambiar">cambiar caso</a></p>' +
-          '<div class="pasos">' + puntos + '</div>' +
-          '<p class="rev__prog">' + (ui.paso === 0 ? 'Priors' : ui.paso === total - 2 ? 'Antes de revelar' : ui.paso === total - 1 ? 'Revelación' : 'Dato ' + ui.paso + ' de ' + c.evidencia.length) + '</p>' +
+          '<nav class="rev__pag" aria-label="Pasos">' +
+            '<button type="button" class="ico" data-accion="irPaso" data-i="' + ant + '"' + (ant < 0 ? ' disabled' : '') + ' aria-label="Paso anterior">‹</button>' +
+            '<p class="rev__pag-t">' + PASOS[ui.paso] + '<small>' + (ui.paso + 1) + ' / ' + total + '</small></p>' +
+            '<button type="button" class="ico" data-accion="irPaso" data-i="' + sig + '"' + (sigOk ? '' : ' disabled') + ' aria-label="Paso siguiente">›</button>' +
+          '</nav>' +
+          '<div class="rev__barra" aria-hidden="true"><span style="width:' + ((ui.paso + 1) / total * 100) + '%"></span></div>' +
         '</header>' +
         '<div class="rev__cuerpo">' + cuerpo + '</div>' +
       '</div>';
@@ -578,9 +669,9 @@
     if (ui.recienRevelado) animarRevelacion();
   }
 
-  function navRev(atras, adelante, etAdelante) {
+  function navRev(atras, adelante, etAdelante, etAtras) {
     return '<nav class="rev__nav">' +
-      (atras ? '<button type="button" class="btn" data-accion="pasoAtras">← Anterior</button>' : '<span></span>') +
+      (atras ? '<button type="button" class="btn" data-accion="pasoAtras">← ' + (etAtras || 'Anterior') + '</button>' : '<span></span>') +
       (adelante ? '<button type="button" class="btn btn--rubrica" data-accion="pasoAdelante">' + (etAdelante || 'Siguiente →') + '</button>' : '') +
     '</nav>';
   }
@@ -590,32 +681,61 @@
       '<div class="aviso">Este caso ya fue revelado el ' + fecha(c.revelado.t) + '. <button type="button" class="btn btn--chico" data-accion="resellar">Sellar de nuevo y repetir</button></div>' :
       '';
     return aviso +
-      '<h1 class="rev__h">Antes de mirar la evidencia</h1>' +
-      '<p class="rev__lead">El modo revelación oculta todo número derivado hasta el final. Pesás cada dato por sí mismo, sin ver adónde va el total, y el resultado se descubre de una vez. Lo que cambies después queda registrado.</p>' +
-      '<p class="rev__guia">Primero, los priors: dado sólo el conocimiento de fondo, ¿qué tan probable es cada hipótesis? No importa que sumen 100 %: cuenta la proporción.</p>' +
+      '<h1 class="rev__h">Antes de mirar el resultado</h1>' +
+      '<p class="rev__lead">Mientras el caso está sellado, el taller oculta todo número derivado: pesás cada dato sin ver adónde va el total. Acá fijás los priors, repasás lo que pesaste y el resultado se descubre de una vez. Lo que cambies después queda registrado.</p>' +
+      '<p class="rev__guia">Los priors: dado sólo el conocimiento de fondo, ¿qué tan probable es cada hipótesis? No importa que sumen 100 %: cuenta la proporción.</p>' +
       '<div class="rev__hips">' + c.hipotesis.map(function (h) {
         return '<div class="rev__hip" data-h="' + h.id + '" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
           (h.desc ? '<p>' + esc(h.desc) + '</p>' : '') + selector('credencia', h.prior, 'prior:' + h.id, h.color, true) + '</div>';
       }).join('') + '</div>' +
-      (c.evidencia.length ? navRev(false, true, 'Empezar a pesar →') : '<p class="vacio">Este caso no tiene datos todavía. Agregalos en el <a href="#taller">taller</a>.</p>');
+      (c.evidencia.length ? navRev(false, true, 'Revisar la evidencia →') :
+        '<p class="vacio">Este caso no tiene datos todavía. Agregalos en el <a href="#taller">taller</a>.</p>');
   }
 
-  function pasoDato(c, k) {
-    var e = c.evidencia[k];
-    var deps = ESCALAS.dependencia.map(function (d) {
-      return '<option value="' + d.k + '"' + ((e.dep || 'ind') === d.k ? ' selected' : '') + '>' + d.nombre + ': ' + d.sentido + '</option>';
+  var POR_REV = 10;
+
+  function pasoRevision(c) {
+    var n = c.evidencia.length;
+    var sinNota = c.evidencia.filter(function (e) { return !(e.nota || '').trim(); }).length;
+    var planos = c.evidencia.filter(function (e) {
+      var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
+      return ks.every(function (k) { return k === ks[0]; });
+    }).length;
+    var paginas = Math.max(1, Math.ceil(n / POR_REV));
+    ui.revPag = Math.min(Math.max(0, ui.revPag || 0), paginas - 1);
+    var desde = ui.revPag * POR_REV;
+
+    var filas = c.evidencia.slice(desde, desde + POR_REV).map(function (e, i) {
+      var k = desde + i, dep = ESCALAS.nivel('dependencia', e.dep || 'ind');
+      var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
+      var plano = ks.every(function (x) { return x === ks[0]; });
+      return '<div class="rv">' +
+        '<span class="rv__n">E' + (k + 1) + '</span>' +
+        '<div class="rv__c"><p class="rv__t">' + esc(e.titulo || 'Sin título') + '</p>' +
+          '<div class="rv__pesos">' + c.hipotesis.map(function (h, j) {
+            return '<span class="rv__p" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + esc(ks[j]) + '</b></span>';
+          }).join('') + '</div>' +
+          '<div class="rv__marcas">' +
+            (dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
+            (plano ? '<span class="rv__m rv__m--aviso">todas igual: no pesa</span>' : '') +
+            (!(e.nota || '').trim() ? '<span class="rv__m rv__m--aviso">sin nota</span>' : '') +
+          '</div></div>' +
+        '<button type="button" class="btn btn--chico" data-accion="editarDato" data-id="' + e.id + '">Editar</button>' +
+      '</div>';
     }).join('');
-    return '<article class="rev__dato" data-e="' + e.id + '">' +
-      '<p class="rev__eti">E' + (k + 1) + '</p>' +
-      '<h1 class="rev__h"><textarea class="rev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato" aria-label="Dato">' + esc(e.titulo) + '</textarea></h1>' +
-      '<textarea data-lenis-prevent class="rev__nota" rows="3" data-ecampo="nota" placeholder="La razón de los pesos." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
-      '<p class="rev__guia">Hipótesis por hipótesis: <i>si fuera verdadera, ¿cuánto esperarías encontrar esto?</i> Mirá el dato, no el total.</p>' +
-      c.hipotesis.map(function (h) {
-        return '<div class="rev__fila" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
-          selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color, true) + '</div>';
-      }).join('') +
-      '<label class="rev__dep"><span>Independencia de este dato</span><select data-ecampo="dep">' + deps + '</select></label>' +
-    '</article>' + navRev(true, true, k === c.evidencia.length - 1 ? 'Terminar de pesar →' : null);
+
+    var pager = paginas > 1 ? '<div class="rev__pag rev__pag--chico">' +
+      '<button type="button" class="ico" data-accion="revPag" data-p="' + (ui.revPag - 1) + '"' + (ui.revPag ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>' +
+      '<p class="rev__pag-t">E' + (desde + 1) + '–E' + Math.min(n, desde + POR_REV) + '<small>' + (ui.revPag + 1) + ' / ' + paginas + '</small></p>' +
+      '<button type="button" class="ico" data-accion="revPag" data-p="' + (ui.revPag + 1) + '"' + (ui.revPag < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button></div>' : '';
+
+    return '<h1 class="rev__h">Cómo pesaste la evidencia</h1>' +
+      '<p class="rev__lead">Un repaso antes de revelar. Si algo no te convence, editalo en el taller: el resultado sigue sellado.</p>' +
+      '<p class="rv__resumen"><b>' + n + '</b> datos' +
+        (planos ? ' · <b>' + planos + '</b> sin peso (todas las hipótesis igual)' : '') +
+        (sinNota ? ' · <b>' + sinNota + '</b> sin nota' : '') + '</p>' +
+      pager + '<div class="rvs">' + filas + '</div>' +
+      navRev(true, true, 'Declarar intuición →', 'Priors');
   }
 
   function pasoIntuicion(c) {
@@ -634,7 +754,7 @@
         '<button type="button" class="revelar__btn" data-accion="revelar"' + (it.h ? '' : ' disabled') + '>' +
           '<span class="sello sello--grande" aria-hidden="true"><span>Σ</span></span><span class="revelar__t">Revelar</span></button>' +
         (it.h ? '' : '<p class="res__nota">Elegí una hipótesis para poder revelar.</p>') +
-      '</div>' + navRev(true, false);
+      '</div>' + navRev(true, false, null, 'Revisión');
   }
 
   function pasoRevelado(c) {
@@ -654,7 +774,7 @@
     }
     return '<div class="revelado">' +
       '<h1 class="rev__h">Revelación</h1>' +
-      '<p class="rev__lead">' + esc(c.titulo) + '. ' + c.evidencia.length + ' datos pesados uno por uno.</p>' +
+      '<p class="rev__lead">' + esc(c.titulo) + '. ' + c.evidencia.length + ' datos, pesados uno por uno sin ver el total.</p>' +
       '<section class="hero hero--rev">' + resultados(c, r) + '</section>' +
       '<div class="revelado__grid">' + cmp +
       '<div class="cmp"><h3 class="res__t">Ahora</h3><p>Volvé al <a href="#taller">taller</a> para revisar. Cualquier ajuste queda en la bitácora del caso, con fecha.</p>' +
@@ -840,6 +960,7 @@
   }
 
   document.addEventListener('click', function (ev) {
+    $$('details.paleta[open], details.menu[open]').forEach(function (d) { if (!d.contains(ev.target)) d.open = false; });
     var c = caso();
     var ficha = ev.target.closest('.ficha');
     if (ficha) {
@@ -917,6 +1038,10 @@
         if (ui.vista === 'taller') { refrescar(); return; }
         break;
       case 'pagina': ui.pagina = +b.dataset.p; break;
+      case 'color':
+        hip(c, card.dataset.h).color = b.dataset.c;
+        break;
+      case 'verHip': modalHip(c, +b.dataset.i, ev); return;
       case 'encSec':
         ui.encSec = +b.dataset.i;
         $('[data-indice]').innerHTML = indice(ui.encId);
@@ -930,7 +1055,12 @@
         return;
       case 'pasoAdelante': ui.paso++; pintar(); desplazar(0, true); return;
       case 'pasoAtras': ui.paso = Math.max(0, ui.paso - 1); pintar(); desplazar(0, true); return;
-      case 'irPaso': ui.paso = +b.dataset.i; pintar(); return;
+      case 'irPaso': ui.paso = +b.dataset.i; pintar(); desplazar(0, true); return;
+      case 'revPag': ui.revPag = +b.dataset.p; pintar(); return;
+      case 'editarDato':
+        ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null;
+        location.hash = '#taller';
+        return;
       case 'intuH':
         c.intuicion = c.intuicion || {};
         c.intuicion.h = b.dataset.id;
@@ -998,6 +1128,7 @@
       if (paso && paso.dataset.accion === 'selDato') { ev.preventDefault(); paso.click(); }
       return;
     }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.accion === 'verHip') { ev.preventDefault(); ev.target.click(); return; }
     if (ev.key === 'Enter' && (ev.target.classList.contains('rev__titulo') || ev.target.classList.contains('ev__titulo'))) ev.preventDefault();
   });
 
@@ -1084,6 +1215,25 @@
     this.value = '';
   });
 
+  /* Todo desplegable flotante (plantillas, paleta) se acomoda dentro de la
+     pantalla al abrirse: se alinea al lado que tenga lugar y nunca se sale. */
+  document.addEventListener('toggle', function (ev) {
+    var d = ev.target;
+    if (!d.open || !d.matches || !d.matches('details.menu, details.paleta')) return;
+    var pop = d.querySelector('.menu__lista, .paleta__grid');
+    if (!pop) return;
+    pop.style.left = '0'; pop.style.right = 'auto'; pop.style.maxWidth = 'calc(100vw - 16px)';
+    var vw = document.documentElement.clientWidth, m = 8, rc = pop.getBoundingClientRect();
+    if (rc.right > vw - m) {
+      var anc = d.getBoundingClientRect();
+      // primero: anclado a la derecha del botón; si tampoco entra, pegado al borde
+      pop.style.left = 'auto'; pop.style.right = '0';
+      rc = pop.getBoundingClientRect();
+      if (rc.left < m) { pop.style.right = 'auto'; pop.style.left = (m - anc.left) + 'px'; }
+    }
+  }, true);
+
+  CHICA.addEventListener('change', function () { ui.pagina = null; if (ui.vista === 'taller') pintar(); });
   window.addEventListener('hashchange', ruta);
   ruta();
 })();
