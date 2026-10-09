@@ -9,15 +9,15 @@ const { chromium } = require('playwright-core');
   const n = () => p.evaluate(() => document.querySelectorAll('select[data-accion=elegir] option').length);
   const n0 = await n();
   // borrar → cancelar
-  await p.click('[data-accion=borrar]'); await p.waitForTimeout(300);
+  await p.click('.barra .menu > summary'); await p.click('[data-accion=borrar]'); await p.waitForTimeout(300);
   await p.screenshot({ path: require('path').join(__dirname, 'capturas', 'dlg.png') });
   await p.click('.dlg button[value=no]'); await p.waitForTimeout(200);
   const n1 = await n();
   // borrar → Escape
-  await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.click('.barra .menu > summary'); await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   const n2 = await n();
   // borrar → aceptar
-  await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.click('.dlg button[value=si]'); await p.waitForTimeout(300);
+  await p.click('.barra .menu > summary'); await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.click('.dlg button[value=si]'); await p.waitForTimeout(300);
   const n3 = await n();
   // sellar: activar, luego desactivar → cancelar con clic fuera, luego aceptar
   await p.click('.interruptor'); await p.waitForTimeout(200);

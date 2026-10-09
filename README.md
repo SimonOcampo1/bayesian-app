@@ -31,6 +31,19 @@ o servir la carpeta: `python3 -m http.server -d .`
 
 Los casos viven en `localStorage` (`statera.v1`); exportar/importar como JSON.
 
+## Historia y sincronización
+
+- **Deshacer / rehacer**: botones de la barra, Ctrl+Z y Ctrl+Mayús+Z (o Ctrl+Y)
+  fuera de los campos de texto; dentro de un campo deshace el navegador. Vive en
+  memoria (la pestaña): cada paso es la lista de casos entera, y lo que se escribe
+  de corrido en un campo cuenta como un paso. Recupera también un caso borrado.
+- **Versiones anteriores** (menú ⋯): una por caso cada diez minutos de trabajo y
+  antes de cada reemplazo, hasta 20, en `statera.versiones` (aparte, no viajan al
+  exportar). Restaurar guarda antes la versión actual y se puede deshacer.
+- **Copiar enlace del caso** (menú ⋯): el caso entero, con notas, sello y bitácora,
+  comprimido en `#taller?z=`. Abierto en otro dispositivo, si el caso ya está (mismo
+  id) se ofrece reemplazarlo y lo de allá queda como versión. Sin cuenta ni servidor.
+
 ## Enlaces profundos
 
 Statera es independiente; otro sitio puede abrirla en un punto preciso. Se
@@ -41,6 +54,7 @@ procesan una vez y la dirección vuelve a `#taller`.
 | `#taller?plantilla=<id>` | retoma el último caso salido de esa plantilla, o lo crea |
 | `&dato=<id>` | abre ese dato y desplaza hasta él |
 | `#taller?caso=<base64url>` | importa un caso (JSON, mismo formato que «Exportar»), saneado |
+| `#taller?z=<base64url>` | lo mismo, comprimido con deflate (`raw`); tope 2 MB descomprimido |
 | `&volver=<url>&origen=<nombre>` | enlace «← Volver a …» (sólo http/https) |
 
 Plantillas: `diagnostico`, `taxi`, `urna`, `teismo`, `resurreccion`,

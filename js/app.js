@@ -74,8 +74,105 @@
     return { casos: casos, actual: casos[casos.length - 1].id };
   }
 
-  function guardar() {
-    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) { /* sin persistencia */ }
+  /* Historia. Deshacer y rehacer viven en memoria (la pestaña); cada paso es
+     la lista de casos entera, serializada. Lo que se escribe de corrido en un
+     mismo campo cuenta como un solo paso. Las versiones, en cambio, persisten
+     aparte (`statera.versiones`): una por caso cada diez minutos de trabajo. */
+  var deshacer = [], rehacer = [], previo = JSON.stringify(estado.casos), ultGrupo = null, tGrupo = 0;
+  var VERS = 'statera.versiones', CADA = 10 * 60 * 1000, MAX_VERS = 20;
+  var vers = {};
+  try { vers = JSON.parse(localStorage.getItem(VERS)) || {}; } catch (e) {}
+  Object.keys(vers).forEach(function (id) { if (!estado.casos.some(function (x) { return x.id === id; })) delete vers[id]; });
+
+  function persistir() {
+    try { localStorage.setItem(CLAVE, '{"casos":' + previo + ',"actual":' + JSON.stringify(estado.actual) + '}'); } catch (e) { /* sin persistencia */ }
+  }
+
+  /* grupo: el campo que se está escribiendo, para juntar las teclas en un paso. */
+  function guardar(grupo) {
+    var cs = JSON.stringify(estado.casos);
+    if (cs !== previo) {
+      var t = Date.now();
+      if (!grupo || grupo !== ultGrupo || t - tGrupo > 1500) { deshacer.push(previo); if (deshacer.length > 100) deshacer.shift(); }
+      ultGrupo = grupo || null; tGrupo = t; rehacer.length = 0;
+      var u = vers[estado.actual] && vers[estado.actual][0];
+      if (!u || t - Date.parse(u.t) > CADA) {
+        var viejo = JSON.parse(previo).filter(function (x) { return x.id === estado.actual; })[0];
+        if (viejo && JSON.stringify(viejo) !== JSON.stringify(caso())) versionar(viejo);
+      }
+      previo = cs;
+      botonesHistoria();
+    }
+    persistir();
+  }
+
+  function versionar(c) {
+    vers[c.id] = [{ t: new Date().toISOString(), caso: clonar(c) }].concat(vers[c.id] || []).slice(0, MAX_VERS);
+    // si no entra, se resignan las más viejas de este caso
+    for (;;) {
+      try { localStorage.setItem(VERS, JSON.stringify(vers)); return; } catch (e) {
+        if (vers[c.id].length <= 1) return;
+        vers[c.id].pop();
+      }
+    }
+  }
+
+  function historia(atras) {
+    var de = atras ? deshacer : rehacer, a = atras ? rehacer : deshacer;
+    if (!de.length) return;
+    var ahora = previo;
+    a.push(ahora); previo = de.pop(); ultGrupo = null;
+    estado.casos = JSON.parse(previo);
+    // se muestra el caso que cambió, aunque se estuviera mirando otro
+    var antes = {};
+    JSON.parse(ahora).forEach(function (x) { antes[x.id] = JSON.stringify(x); });
+    var cambio = estado.casos.filter(function (x) { return antes[x.id] !== JSON.stringify(x); })[0];
+    if (cambio) estado.actual = cambio.id;
+    ui.pagina = null;
+    persistir(); pintar();
+  }
+
+  function botonesHistoria() {
+    $$('[data-accion=deshacer]').forEach(function (b) { b.disabled = !deshacer.length; });
+    $$('[data-accion=rehacer]').forEach(function (b) { b.disabled = !rehacer.length; });
+  }
+
+  /* Lo que cambia entre una versión y el caso de ahora, en una línea. */
+  function diferencias(a, b) {
+    var j = function (x) { return JSON.stringify(x || null); }, n = 0;
+    a.hipotesis.forEach(function (h) { var g = hip(b, h.id); if (g && j(g.prior) !== j(h.prior)) n++; });
+    a.evidencia.forEach(function (e) {
+      var f = dato(b, e.id); if (!f) return;
+      if ((e.dep || 'ind') !== (f.dep || 'ind')) n++;
+      b.hipotesis.forEach(function (h) { if (j((e.lik || {})[h.id]) !== j((f.lik || {})[h.id])) n++; });
+    });
+    var d = a.evidencia.filter(function (e) { return !dato(b, e.id); }).length + b.evidencia.filter(function (e) { return !dato(a, e.id); }).length;
+    var p = [];
+    if (n) p.push(n + (n > 1 ? ' pesos' : ' peso'));
+    if (d) p.push(d + (d > 1 ? ' datos' : ' dato'));
+    if (p.length) return p.join(' y ') + ' distinto' + (n + d > 1 ? 's' : '') + ' de ahora';
+    return j(a) === j(b) ? 'igual a ahora' : 'sólo cambian textos';
+  }
+
+  function dialogoVersiones(c) {
+    var l = vers[c.id] || [];
+    pedir({
+      titulo: 'Versiones anteriores',
+      texto: l.length ? 'Se guarda una cada diez minutos de trabajo y antes de cada reemplazo. Restaurar también se deshace.' :
+        'Todavía no hay. Se guarda una cada diez minutos de trabajo sobre el caso.',
+      cuerpo: l.length ? '<ol class="vers">' + l.map(function (v, i) {
+        return '<li><button type="submit" class="vers__b" value="' + i + '"><time>' + fecha(v.t) + '</time>' +
+          '<span>' + v.caso.evidencia.length + ' datos · ' + esc(diferencias(v.caso, c)) + '</span><b>Restaurar</b></button></li>';
+      }).join('') + '</ol>' : '',
+      cerrar: 'Cerrar'
+    }, function (i) {
+      var v = l[+i]; if (!v) return;
+      versionar(c);
+      var nuevo = clonar(v.caso); nuevo.id = c.id;
+      estado.casos[estado.casos.indexOf(c)] = nuevo;
+      ui.pagina = null;
+      guardar(); pintar();
+    });
   }
 
   function caso() {
@@ -121,26 +218,28 @@
 
   /* ── Diálogo ─────────────────────────────────────────────────────
      Reemplaza confirm() y alert(): <dialog> nativo (foco atrapado, Escape)
-     vestido de la casa. si() corre al aceptar; sin `aceptar`, es un aviso. */
+     vestido de la casa. si() corre al aceptar; sin `aceptar`, es un aviso.
+     `cuerpo` agrega HTML propio; cualquier botón con otro `value` llega a si(value). */
   function pedir(o, si) {
     var d = document.createElement('dialog');
     d.className = 'dlg';
     d.setAttribute('aria-labelledby', 'dlg-t');
     d.innerHTML = '<form method="dialog">' +
       '<p class="dlg__t" id="dlg-t">' + esc(o.titulo) + '</p>' +
-      (o.texto ? '<p class="dlg__d">' + esc(o.texto) + '</p>' : '') +
+      (o.texto ? '<p class="dlg__d">' + esc(o.texto) + '</p>' : '') + (o.cuerpo || '') +
       '<div class="dlg__acc">' +
         (o.aceptar ? '<button type="submit" value="no" class="btn">Cancelar</button>' : '') +
-        '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '" autofocus>' + esc(o.aceptar || 'Entendido') + '</button>' +
+        (o.cerrar ? '<button type="submit" value="no" class="btn" autofocus>' + esc(o.cerrar) + '</button>' :
+        '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '" autofocus>' + esc(o.aceptar || 'Entendido') + '</button>') +
       '</div></form>';
     document.body.appendChild(d);
     if (lenis) lenis.stop();
     d.addEventListener('click', function (e) { if (e.target === d) d.close('no'); }); // clic fuera
     d.addEventListener('close', function () {
       if (lenis) lenis.start();
-      var ok = d.returnValue === 'si';
+      var v = d.returnValue;
       d.remove();
-      if (ok && o.aceptar && si) si();
+      if (si && v && v !== 'no') si(v);
     });
     d.showModal();
   }
@@ -239,13 +338,21 @@
     subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
     papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     cruz: '<path d="M6 6l12 12M18 6L6 18"/>',
-    reiniciar: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5V9h4.5"/>'
+    reiniciar: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5V9h4.5"/>',
+    deshacer: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    rehacer: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+    mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
   function icono(n) {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
   }
   function boton(accion, ic, titulo, cls) {
     return '<button type="button" class="ico ' + (cls || '') + '" data-accion="' + accion + '" title="' + titulo + '" aria-label="' + titulo + '">' + icono(ic) + '</button>';
+  }
+  function itemMenu(accion, ic, texto, cls) {
+    return '<button type="button" role="menuitem" class="' + (cls || '') + '" data-accion="' + accion + '">' + icono(ic) + texto + '</button>';
   }
 
   /* ── Componentes ────────────────────────────────────────────────── */
@@ -463,12 +570,19 @@
     '<div class="barra">' +
       '<label class="barra__caso"><span class="visually-hidden">Caso</span>' + icono('libro') + '<select data-accion="elegir" aria-label="Caso">' + opciones + '</select></label>' +
       '<div class="barra__acc" role="toolbar" aria-label="Acciones del caso">' +
+        boton('deshacer', 'deshacer', 'Deshacer (Ctrl+Z)') +
+        boton('rehacer', 'rehacer', 'Rehacer (Ctrl+Mayús+Z)') +
         boton('nuevo', 'mas', 'Caso nuevo') +
         boton('duplicar', 'copiar', 'Duplicar caso') +
-        boton('reiniciar', 'reiniciar', 'Reiniciar valores') +
-        boton('exportar', 'bajar', 'Exportar como archivo') +
-        boton('importar', 'subir', 'Importar archivo') +
-        boton('borrar', 'papelera', 'Borrar este caso', 'ico--peligro') +
+        '<details class="menu"><summary class="ico" title="Más acciones" aria-label="Más acciones">' + icono('mas3') + '</summary>' +
+          '<div class="menu__lista" role="menu">' +
+            itemMenu('enlace', 'enlace', 'Copiar enlace del caso') +
+            itemMenu('versiones', 'reloj', 'Versiones anteriores') +
+            itemMenu('reiniciar', 'reiniciar', 'Reiniciar valores') +
+            itemMenu('exportar', 'bajar', 'Exportar como archivo') +
+            itemMenu('importar', 'subir', 'Importar archivo') +
+            itemMenu('borrar', 'papelera', 'Borrar este caso', 'peligro') +
+          '</div></details>' +
       '</div>' +
       '<label class="interruptor" title="Modo revelación: oculta el resultado hasta que lo reveles explícitamente">' +
         '<input type="checkbox" data-accion="sellar"' + (c.sellado ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Sellar</span></label>' +
@@ -508,6 +622,7 @@
 
     refrescar();
     vigilarHero();
+    botonesHistoria();
   }
 
   /* Mapa de calor de un dato: una celda por hipótesis, más opaca cuanto más la
@@ -952,6 +1067,7 @@
      sin depender de él (disputationes es uno; puede haber otros):
        #taller?plantilla=<id>&dato=<id>   retoma (o crea) el caso de esa plantilla y abre el dato
        #taller?caso=<JSON en base64url>    importa un caso armado afuera
+       #taller?z=<JSON deflate en base64url> lo mismo, comprimido («Copiar enlace del caso»)
        &volver=<url>&origen=<nombre>       enlace de vuelta al sitio de origen
      Se procesan una vez y la dirección vuelve a quedar limpia. */
   function enlaceProfundo(query) {
@@ -964,14 +1080,17 @@
         c = estado.casos.filter(function (x) { return plantillaDe(x) === pl; }).pop();
         if (!c) { c = desdePlantilla(pl); c.plantilla = pl.id; estado.casos.push(c); }
       }
-    } else if (q.get('caso')) {
-      try {
-        var b64 = q.get('caso').replace(/-/g, '+').replace(/_/g, '/');
-        var json = decodeURIComponent(escape(atob(b64)));
-        c = sanear(JSON.parse(json));
-        if (c) estado.casos.push(c);
-      } catch (e) { c = null; }
-      if (!c) pedir({ titulo: 'No se pudo abrir el caso', texto: 'El enlace no trae un caso de Statera válido.' });
+    } else if (q.get('caso') || q.get('z')) {
+      var dq = q.get('dato');
+      (q.get('z') ? descomprimir(q.get('z')) : Promise.resolve().then(function () {
+        return decodeURIComponent(escape(atob(q.get('caso').replace(/-/g, '+').replace(/_/g, '/'))));
+      })).then(function (json) {
+        var x = sanear(JSON.parse(json));
+        if (!x) throw new Error('forma');
+        recibir(x, dq);
+      }).catch(function () {
+        pedir({ titulo: 'No se pudo abrir el caso', texto: 'El enlace no trae un caso de Statera válido.' });
+      });
     }
     if (c) {
       estado.actual = c.id;
@@ -1077,6 +1196,7 @@
     if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
     var a = b.dataset.accion;
     var card = b.closest('[data-h]'), cardE = b.closest('[data-e]');
+    var menu = b.closest('details.menu'); if (menu) menu.open = false;
 
     switch (a) {
       case 'nuevo':
@@ -1087,7 +1207,7 @@
         d.titulo = c.titulo + ' (copia)'; d.sellado = false; d.revelado = null; d.bitacora = []; d.intuicion = null;
         estado.casos.push(d); estado.actual = d.id; break;
       case 'borrar':
-        pedir({ titulo: '¿Borrar «' + c.titulo + '»?', texto: 'No se puede deshacer, salvo que lo hayas exportado.', aceptar: 'Borrar caso', peligro: true }, function () {
+        pedir({ titulo: '¿Borrar «' + c.titulo + '»?', texto: 'Se puede deshacer mientras esta pestaña siga abierta; después, sólo si lo exportaste.', aceptar: 'Borrar caso', peligro: true }, function () {
           estado.casos = estado.casos.filter(function (x) { return x.id !== c.id; });
           if (!estado.casos.length) estado.casos.push(desdePlantilla(CASOS.vacio()));
           estado.actual = estado.casos[0].id;
@@ -1109,6 +1229,10 @@
         }, function () { reiniciarValores(c); guardar(); pintar(); });
         return;
       case 'exportar': exportar(c); return;
+      case 'enlace': copiarEnlace(c); return;
+      case 'versiones': dialogoVersiones(c); return;
+      case 'deshacer': historia(true); return;
+      case 'rehacer': historia(false); return;
       case 'importar': $('#importar').click(); return;
       case 'addHip':
         var color = CASOS.COLORES.filter(function (x) { return !c.hipotesis.some(function (h) { return h.color === x; }); })[0] || CASOS.COLORES[c.hipotesis.length % CASOS.COLORES.length];
@@ -1196,11 +1320,11 @@
 
   document.addEventListener('input', function (ev) {
     var t = ev.target, c = caso();
-    if (t.dataset.campo) { c[t.dataset.campo] = t.value; guardar(); return; }
+    if (t.dataset.campo) { c[t.dataset.campo] = t.value; guardar(t); return; }
     if (t.dataset.hcampo) {
       var h = hip(c, t.closest('[data-h]').dataset.h);
       h[t.dataset.hcampo] = t.value;
-      guardar(); // el color se repinta en 'change': repintar en cada 'input' cerraría el selector nativo
+      guardar(t); // el color se repinta en 'change': repintar en cada 'input' cerraría el selector nativo
       if (t.dataset.hcampo === 'nombre') refrescar();
       return;
     }
@@ -1209,7 +1333,7 @@
       dato(c, de)[t.dataset.ecampo] = t.value;
       var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
       if (lt) lt.textContent = t.value || 'Sin título';
-      guardar(); return;
+      guardar(t); return;
     }
     if (t.hasAttribute('data-num')) {
       var sel = t.closest('.sel');
@@ -1221,7 +1345,7 @@
       sel.classList.toggle('sel--num', v != null);
       $$('.ficha', sel).forEach(function (f) { if (v != null) { f.classList.remove('on'); f.setAttribute('aria-pressed', 'false'); } });
       $('[data-leyenda]', sel).innerHTML = leyenda(sel.dataset.escala, entrada, sel.classList.contains('sel--grande'));
-      guardar(); refrescar();
+      guardar(t); refrescar();
       return;
     }
     if (t.dataset.accion === 'buscar') {
@@ -1234,6 +1358,13 @@
   // fuera de los campos, ← y → recorren los datos
   document.addEventListener('keydown', function (ev) {
     var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
+    // Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y: en un campo de texto deshace el navegador; fuera, el caso
+    var escribe = ev.target.tagName === 'TEXTAREA' || ev.target.isContentEditable || (ev.target.tagName === 'INPUT' && /^(text|number|search)$/.test(ev.target.type));
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && /^[zy]$/i.test(ev.key) && !escribe && !$('dialog[open]')) {
+      ev.preventDefault();
+      historia(ev.key.toLowerCase() === 'z' && !ev.shiftKey);
+      return;
+    }
     if (!campo && !ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && ui.vista === 'taller' && ui.tab === 'ev') {
       var paso = $(ev.key === 'ArrowLeft' ? '.md__paso--ant' : '.md__paso--sig');
       if (paso && paso.dataset.accion === 'selDato') { ev.preventDefault(); paso.click(); }
@@ -1275,6 +1406,69 @@
     }
   });
 
+  /* ── Enlace del caso ────────────────────────────────────────────────
+     Sincronizar sin cuenta: el caso entero (notas, sello, bitácora) viaja
+     comprimido en la dirección. Al abrirlo en otro dispositivo, si el caso ya
+     está, se ofrece reemplazarlo y lo de allá queda como versión. */
+  function aB64url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function comprimir(texto) {
+    return new Response(new Blob([texto]).stream().pipeThrough(new CompressionStream('deflate-raw')))
+      .arrayBuffer().then(function (b) { return aB64url(new Uint8Array(b)); });
+  }
+  /* Entrada no confiable: se corta a 2 MB descomprimidos (un enlace chico puede inflarse mucho). */
+  function descomprimir(t) {
+    var bin = atob(t.replace(/-/g, '+').replace(/_/g, '/'));
+    var bytes = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
+    var lector = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    var partes = [], total = 0;
+    return (function leer() {
+      return lector.read().then(function (r) {
+        if (r.done) return new Blob(partes).text();
+        total += r.value.length;
+        if (total > 2e6) { lector.cancel(); throw new Error('grande'); }
+        partes.push(r.value);
+        return leer();
+      });
+    })();
+  }
+
+  function copiarEnlace(c) {
+    comprimir(JSON.stringify(c)).then(function (z) {
+      var url = location.href.split('#')[0] + '#taller?z=' + z;
+      var listo = function () {
+        pedir({ titulo: 'Enlace copiado', texto: 'Abrilo en otro dispositivo para llevarte «' + (c.titulo || 'Sin título') + '» tal como está, con sus notas' + (c.sellado ? ' y su sello' : '') + '. Si allá ya lo tenés, se ofrece reemplazarlo.' });
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(url).then(listo, function () { manual(url); });
+      manual(url);
+    }).catch(function () {
+      pedir({ titulo: 'No se pudo armar el enlace', texto: 'Este navegador no comprime. Usá «Exportar como archivo».' });
+    });
+    function manual(url) {
+      pedir({ titulo: 'Copiá el enlace', cuerpo: '<input class="dlg__url" readonly value="' + esc(url) + '" onfocus="this.select()" aria-label="Enlace del caso">' });
+    }
+  }
+
+  function recibir(x, idDato) {
+    var abrir = function () {
+      estado.actual = x.id;
+      ui.sel = idDato && dato(x, idDato) ? idDato : null; ui.tab = 'ev'; ui.pagina = null;
+      guardar(); pintar();
+    };
+    var ya = estado.casos.filter(function (c) { return c.id === x.id; })[0];
+    if (!ya) { estado.casos.push(x); return abrir(); }
+    if (JSON.stringify(sanear(ya)) === JSON.stringify(x)) { x = ya; return abrir(); }
+    estado.actual = ya.id; pintar();
+    pedir({ titulo: '¿Reemplazar «' + (ya.titulo || 'Sin título') + '»?', texto: 'Ya tenés este caso en este navegador, con otros valores. El del enlace lo reemplaza; el de acá queda en «Versiones anteriores».', aceptar: 'Reemplazar' }, function () {
+      versionar(ya);
+      estado.casos[estado.casos.indexOf(ya)] = x;
+      abrir();
+    });
+  }
+
   /* ── Exportar / importar ────────────────────────────────────────── */
 
   function exportar(c) {
@@ -1298,19 +1492,31 @@
       return null;
     };
     var color = function (v, i) { return /^#[0-9a-f]{6}$/i.test(v) ? v : CASOS.COLORES[i % CASOS.COLORES.length]; };
-    var mapa = {};
+    var fechaOk = function (v) { return typeof v === 'string' && v.length < 40 && !isNaN(Date.parse(v)) ? v : null; };
+    // los ids se conservan si son sanos y únicos: así un caso reconoce su copia y sus datos
+    var usados = {};
+    var idDe = function (v) {
+      var id = typeof v === 'string' && /^[\w-]{1,40}$/.test(v) && !usados[v] ? v : uid();
+      usados[id] = 1; return id;
+    };
+    var idCaso = idDe(x.id), mapa = {};
     var hips = x.hipotesis.slice(0, 12).map(function (h, i) {
-      var id = uid(); mapa[h && h.id] = id;
+      var id = idDe(h && h.id); if (h && h.id != null) mapa[h.id] = id;
       return { id: id, nombre: s(h && h.nombre, 120), desc: s(h && h.desc, 600), prior: ent(h && h.prior), color: color(h && h.color, i) };
     });
     var evs = x.evidencia.slice(0, 500).map(function (e) {
       var lik = {};
       if (e && e.lik) Object.keys(e.lik).forEach(function (k) { if (mapa[k]) lik[mapa[k]] = ent(e.lik[k]); });
       var dep = ['ind', 'parc', 'red'].indexOf(e && e.dep) >= 0 ? e.dep : 'ind';
-      return { id: uid(), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+      return { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
     });
-    return { id: uid(), titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
-      sellado: false, revelado: null, intuicion: null, bitacora: [] };
+    var rv = x.revelado && fechaOk(x.revelado.t) ? { t: x.revelado.t, post: (Array.isArray(x.revelado.post) ? x.revelado.post : []).slice(0, 12).map(function (p) { return Math.min(1, Math.max(0, +p || 0)); }) } : null;
+    var it = x.intuicion && x.intuicion.h != null && mapa[x.intuicion.h] ? { h: mapa[x.intuicion.h], n: s(x.intuicion.n, 8) } : null;
+    var bit = (Array.isArray(x.bitacora) ? x.bitacora : []).slice(0, 200)
+      .filter(function (b) { return b && fechaOk(b.t); }).map(function (b) { return { t: b.t, texto: s(b.texto, 400) }; });
+    var pl = CASOS.plantillas.some(function (p) { return p.id === x.plantilla; }) ? x.plantilla : undefined;
+    return { id: idCaso, plantilla: pl, titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
+      sellado: !!x.sellado, revelado: rv, intuicion: it, bitacora: bit };
   }
 
   $('#importar').addEventListener('change', function () {
@@ -1321,7 +1527,8 @@
         var datos = JSON.parse(rd.result);
         var lista = (Array.isArray(datos) ? datos : [datos]).map(sanear).filter(Boolean);
         if (!lista.length) throw new Error('forma');
-        lista.forEach(function (c) { estado.casos.push(c); });
+        // un archivo entra siempre como caso aparte, aunque sea copia de uno que ya está
+        lista.forEach(function (c) { if (estado.casos.some(function (x) { return x.id === c.id; })) c.id = uid(); estado.casos.push(c); });
         estado.actual = lista[lista.length - 1].id;
         guardar(); location.hash = '#taller'; pintar();
       } catch (e) {

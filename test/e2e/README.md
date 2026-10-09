@@ -17,6 +17,8 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `flujo.js` | taller → revelación completa → bitácora → enciclopedia, sin desborde en móvil |
 | `movil.js` | celular: descripción, pestañas con flechas, lista paginada, paleta, detalle, revisión |
 | `dlg.js` | diálogos propios: cancelar, Escape, clic fuera, aceptar; quitar el sello |
+| `sincro.js` | copiar enlace del caso → otro navegador: notas y sello, reemplazo con versión, enlace inflado rechazado |
+| `historia.js` | deshacer/rehacer con botones y teclado, escritura de corrido en un paso, caso borrado recuperado, versiones |
 | `reini.js` | reiniciar valores: plantilla con números y plantilla abierta |
 | `enlace.js` | enlaces profundos: plantilla+dato, caso por URL, `volver` saneado |
 | `editar.js`, `corto.js` | «Editar» en la revisión lleva al dato, también en casos cortos; barra en una línea |
