@@ -40,7 +40,7 @@ var CASOS = (function () {
        { u1: V(1 / 3), u2: V(2 / 3) })]);
 
   var diagnostico = caso('diagnostico', 'Diagnóstico: la falacia de la tasa base',
-    'Una enfermedad afecta al 1 % de la población. El test detecta el 90 % de los casos y da falso positivo en el 9 % de los sanos. Salís positivo. ¿Qué tan probable es que estés enfermo? La mayoría de la gente —y muchos médicos— responde «90 %».',
+    'Una enfermedad afecta al 1 % de la población. El test detecta el 90 % de los casos y da falso positivo en el 9 % de los sanos. Salís positivo. ¿Qué tan probable es que estés enfermo? La mayoría de la gente (y muchos médicos) responde «90 %».',
     [h('enf', 'Enfermo', 'Tener la enfermedad.', V(0.01), '#B4553E'),
      h('sano', 'Sano', 'No tenerla.', V(0.99), '#8FAE86')],
     [e('t1', 'Primer test: positivo', 'Sensibilidad 90 %: P(+ | enfermo) = 0,90. Falsos positivos 9 %: P(+ | sano) = 0,09. Factor de Bayes 10: fuerte. Y aun así el posterior queda lejos del 90 %, porque partía del 1 %.',
@@ -56,7 +56,7 @@ var CASOS = (function () {
        { azul: V(0.8), verde: V(0.2) })]);
 
   var dios = caso('teismo', '¿Existe Dios? Un caso acumulativo',
-    'La estructura de Swinburne (The Existence of God, 2004): cada dato es un argumento C-inductivo —sube o baja la probabilidad— y la conclusión sale de la suma, no de un argumento aislado. Plantilla abierta: todas las expectativas en «Indiferente». Poston (2020) sugiere que las teorías globales serias son pocas: teísmo, naturalismo y axiarquismo.',
+    'La estructura de Swinburne (The Existence of God, 2004): cada dato es un argumento C-inductivo (sube o baja la probabilidad) y la conclusión sale de la suma, no de un argumento aislado. Plantilla abierta: todas las expectativas en «Indiferente». Poston (2020) sugiere que las teorías globales serias son pocas: teísmo, naturalismo y axiarquismo.',
     [h('teismo', 'Teísmo', 'Existe un ser personal, omnipotente, omnisciente y perfectamente bueno, que explica todo lo demás.', null, '#C9A961'),
      h('nat', 'Naturalismo', 'No hay nada fuera del orden natural; lo físico es el último nivel de explicación.', null, '#7E9CC8'),
      h('axi', 'Axiarquismo', 'El valor mismo, sin agente, explica la existencia (Leslie, Rescher). La tercera vía de Poston (2020).', null, '#8FAE86')],

@@ -44,8 +44,8 @@ var ESCALAS = {
       implica: 'Sólo una revolución en la evidencia la movería.' }
   ],
 
-  /* Expectativa: P(E | H). La pregunta es siempre la misma —si H fuera
-     verdadera, ¿cuánto esperarías encontrar E?— y se responde hipótesis por
+  /* Expectativa: P(E | H). La pregunta es siempre la misma (si H fuera
+     verdadera, ¿cuánto esperarías encontrar E?) y se responde hipótesis por
      hipótesis. Es la probabilidad "básica" en el sentido de Climenhaga (2020):
      la de un dato condicionada a lo que lo explicaría. */
   expectativa: [

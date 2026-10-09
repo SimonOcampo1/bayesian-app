@@ -100,10 +100,10 @@ var ENCICLOPEDIA = [
 { id: 'estructura', titulo: 'La estructura de las probabilidades: el explicacionismo',
   lema: 'Qué probabilidades son básicas y cuáles se calculan a partir de otras (Climenhaga 2020).',
   cuerpo: `
-<p>Así como el peso de un objeto depende de su masa y de la gravedad, algunas probabilidades dependen de otras. Climenhaga separa dos preguntas: la <b>estructural</b> —qué probabilidades son básicas— y la <b>sustantiva</b> —qué fija el valor de las básicas—. Sin responder la primera, la segunda no sabe a qué aplicarse.</p>
+<p>Así como el peso de un objeto depende de su masa y de la gravedad, algunas probabilidades dependen de otras. Climenhaga separa dos preguntas: la <b>estructural</b> (qué probabilidades son básicas) y la <b>sustantiva</b> (qué fija el valor de las básicas). Sin responder la primera, la segunda no sabe a qué aplicarse.</p>
 <p>La <b>ortodoxia</b>, heredada de Kolmogorov, toma como básicas las probabilidades incondicionales de los mundos completos (las descripciones de estado) y define todo lo demás a partir de ellas. El <b>explicacionismo</b> responde distinto:</p>
 <blockquote>Las probabilidades básicas son las de proposiciones atómicas condicionadas a sus explicaciones directas posibles.</blockquote>
-<p>Se ordenan las variables por prioridad explicativa —causal o metafísica— en un grafo dirigido sin ciclos (una <b>red bayesiana</b>), y son básicas las probabilidades de cada nodo dados sus padres. En la urna: P(U1), P(U2), P(negra | U1), P(negra | U2). Todo lo demás, incluido el posterior, se calcula.</p>
+<p>Se ordenan las variables por prioridad explicativa (causal o metafísica) en un grafo dirigido sin ciclos (una <b>red bayesiana</b>), y son básicas las probabilidades de cada nodo dados sus padres. En la urna: P(U1), P(U2), P(negra | U1), P(negra | U2). Todo lo demás, incluido el posterior, se calcula.</p>
 <p>Seis razones a favor: encaja con la probabilidad como relación de apoyo; deja bien definidas probabilidades condicionales aunque las incondicionales no lo estén; las probabilidades que identifica como básicas son las que <b>vemos de inmediato</b> («una de tres bolas es negra»); describe cómo razonan de hecho científicos y filósofos; se integra con el cálculo de intervenciones de Pearl; y aplicado a ella, el principio de indiferencia no da resultados absurdos.</p>
 <p>Consecuencia práctica: en el teorema de Bayes la hipótesis está <i>río arriba</i> del dato. Por eso es natural preguntar «si <i>H</i> fuera verdadera, ¿cuánto esperaría <i>E</i>?» y no «¿cuánto apoya <i>E</i> a <i>H</i>?»: la primera es básica, la segunda se calcula. Como escribe Pearl, los juicios humanos sobre pocas proposiciones son rápidos y fiables, y los juicios sobre conjunciones, lentos y vacilantes.</p>
 <p class="app"><b>En esta app.</b> Por eso cada dato se pesa preguntando, hipótesis por hipótesis, qué tan esperable es. El posterior nunca se elige: se calcula.</p>`,
@@ -115,13 +115,13 @@ var ENCICLOPEDIA = [
 <p>El prior P(H | K) es la probabilidad de <i>H</i> dado el conocimiento de fondo <i>K</i>, antes de considerar el dato en cuestión. La objeción clásica al bayesianismo es que los priors son arbitrarios: cada uno pone el suyo y obtiene lo que quiere.</p>
 <p>Climenhaga (2020) responde que la distinción entre prior y verosimilitud es <b>funcional, no intrínseca</b>: una misma probabilidad es prior en un cálculo y verosimilitud en otro. Lo que importa es si una probabilidad es básica o no. Y en los casos reales, el prior de casi cualquier hipótesis <b>no es básico</b>: depende de teorías explicativamente previas. El prior del darwinismo dependía de la edad de la Tierra; el prior de la resurrección depende de si hay Dios:</p>
 <div class="formula">P(R) = P(T) · P(R | T) + P(¬T) · P(R | ¬T)</div>
-<p>Sólo las hipótesis sin nada explicativamente previo —las teorías globales— tienen un prior <b>intrínseco</b>, su probabilidad dada sólo la verdad lógica. Para estas:</p>
+<p>Sólo las hipótesis sin nada explicativamente previo (las teorías globales) tienen un prior <b>intrínseco</b>, su probabilidad dada sólo la verdad lógica. Para estas:</p>
 <ul>
 <li><b>Swinburne</b>: la simplicidad. El teísmo postula una sola persona con propiedades en grado infinito, lo más simple posible; por eso su prior no es bajo.</li>
 <li><b>Miller (2018)</b>: revisa cómo la filosofía de la ciencia mide la simplicidad y lo aplica al teísmo.</li>
-<li><b>Poston (2020)</b>: sin apelar a la simplicidad, enumera las teorías globales con virtud explicativa —teísmo, naturalismo, axiarquismo— y concluye que cada una merece un prior no trivial. De ahí que poca evidencia empírica pueda mover mucho el resultado.</li>
+<li><b>Poston (2020)</b>: sin apelar a la simplicidad, enumera las teorías globales con virtud explicativa (teísmo, naturalismo, axiarquismo) y concluye que cada una merece un prior no trivial. De ahí que poca evidencia empírica pueda mover mucho el resultado.</li>
 </ul>
-<p>La respuesta del «ahogamiento» (<i>swamping</i>) —con suficiente evidencia, priors distintos convergen— vale sólo si se acuerdan las verosimilitudes, y eso es justo lo que suele estar en disputa.</p>
+<p>La respuesta del «ahogamiento» (<i>swamping</i>), según la cual con suficiente evidencia los priors distintos convergen, vale sólo si se acuerdan las verosimilitudes, y eso es justo lo que suele estar en disputa.</p>
 <p class="app"><b>En esta app.</b> Los priors se declaran a la vista, y el análisis de sensibilidad muestra el resultado con priors iguales: si la conclusión cambia mucho, la estaba decidiendo el prior y no la evidencia (disputationes, VII.2: la carga de la prueba <i>es</i> el prior).</p>`,
   fuentes: ['climenhaga2020', 'swinburne2004', 'miller2018', 'poston2020', 'metodo'] },
 
@@ -174,14 +174,14 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>La <b>tesis lockeana</b>: creer <i>p</i> es tener un grado de creencia en <i>p</i> por encima de un umbral (digamos, 0,9). Choca con la <b>paradoja de la lotería</b> (Kyburg): de mil billetes creo de cada uno que no ganará, pero sé que alguno gana. Los umbrales verbales de esta app no resuelven la paradoja: nombran franjas de probabilidad y la actitud típica que les corresponde.</p>
 <p>La acción depende de más que la probabilidad: depende de lo que está en juego. Una apuesta razonable con probabilidad 0,3 puede ser una imprudencia con 0,9 si el costo de fallar es enorme. Por eso «qué es racional creer» y «qué es racional hacer» son preguntas distintas.</p>
-<p>Swinburne (<i>Faith and Reason</i>) distingue concepciones de la fe —como creencia, como confianza, como compromiso práctico— y sostiene que la fe que actúa sobre el supuesto de que Dios existe no exige que esa proposición supere un umbral alto de probabilidad. Sea cual sea la concepción, la pregunta probabilística sigue siendo previa: cuánto apoya la evidencia lo que se cree.</p>`,
+<p>Swinburne (<i>Faith and Reason</i>) distingue concepciones de la fe (como creencia, como confianza, como compromiso práctico) y sostiene que la fe que actúa sobre el supuesto de que Dios existe no exige que esa proposición supere un umbral alto de probabilidad. Sea cual sea la concepción, la pregunta probabilística sigue siendo previa: cuánto apoya la evidencia lo que se cree.</p>`,
   fuentes: ['kyburg1961', 'swinburneFR'] },
 
 { id: 'ibe', titulo: 'Bayes y la inferencia a la mejor explicación',
   lema: '¿Compiten, o una es la forma de la otra?',
   cuerpo: `
 <p>La <b>inferencia a la mejor explicación</b> (IBE; Lipton 2004) concluye la hipótesis que mejor explicaría los datos: la más simple, la de mayor alcance, la menos ad hoc. Muchos argumentos de filosofía de la religión se presentan así.</p>
-<p>Climenhaga sostiene que la explicación no compite con Bayes: <b>lo guía</b>. En «How Explanation Guides Confirmation» (2017) muestra cómo las consideraciones explicativas entran en la asignación de probabilidades. En «Inference to the Best Explanation Made Incoherent» (2017) argumenta que una IBE tomada como regla propia —ordenar hipótesis por bondad explicativa y tratar ese orden como orden de probabilidad— lleva a incoherencias. Y en 2020 da la pieza que faltaba: la estructura explicativa del mundo fija <i>cuáles</i> probabilidades son básicas.</p>
+<p>Climenhaga sostiene que la explicación no compite con Bayes: <b>lo guía</b>. En «How Explanation Guides Confirmation» (2017) muestra cómo las consideraciones explicativas entran en la asignación de probabilidades. En «Inference to the Best Explanation Made Incoherent» (2017) argumenta que una IBE tomada como regla propia (ordenar hipótesis por bondad explicativa y tratar ese orden como orden de probabilidad) lleva a incoherencias. Y en 2020 da la pieza que faltaba: la estructura explicativa del mundo fija <i>cuáles</i> probabilidades son básicas.</p>
 <p>El resultado es una síntesis: las virtudes explicativas importan, pero entran por los priors y las verosimilitudes, no como un premio que se suma después del cálculo.</p>`,
   fuentes: ['lipton2004', 'climenhaga2017a', 'climenhaga2017b', 'climenhaga2020'] },
 
@@ -190,7 +190,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>El teorema de Bayes es inmune al sesgo; quien carga los números no. El peligro específico es el <b>razonamiento hacia atrás</b>: mirar el resultado, no gustar de él y retocar una verosimilitud acá y otra allá hasta que cierre. Cada retoque parece razonable; la suma es un resultado elegido de antemano.</p>
 <p>La ciencia conoce el remedio: el <b>ciego</b> y el <b>prerregistro</b>. Se fijan los criterios antes de ver los datos, y el análisis se hace sin saber qué grupo es cuál.</p>
-<p class="app"><b>En esta app.</b> El modo revelación aplica las dos cosas. Mientras está sellado, se ocultan el posterior, la trayectoria y la fuerza de cada dato; se pesa un dato por vez, mirándolo a él y no al total. Antes de revelar, se declara una intuición. Y si después de revelar se cambia algo, el cambio queda en una bitácora a la vista. No elimina el sesgo en los insumos —eso sólo lo hace la nota que justifica cada número, revisable por otro—, pero elimina el más fácil.</p>
+<p class="app"><b>En esta app.</b> El modo revelación aplica las dos cosas. Mientras está sellado, se ocultan el posterior, la trayectoria y la fuerza de cada dato; se pesa un dato por vez, mirándolo a él y no al total. Antes de revelar, se declara una intuición. Y si después de revelar se cambia algo, el cambio queda en una bitácora a la vista. No elimina el sesgo en los insumos (eso sólo lo hace la nota que justifica cada número, revisable por otro), pero elimina el más fácil.</p>
 <p>La otra defensa es la <b>simetría</b>: una regla que no se aplica con la misma vara a todas las hipótesis no es una regla, es un argumento (disputationes, metodo.md).</p>`,
   fuentes: ['kahneman2011', 'metodo'] }
   ]
@@ -244,13 +244,13 @@ var ENCICLOPEDIA = [
 { id: 'metafisica', titulo: 'En metafísica: teorías globales',
   lema: 'Comparar visiones del mundo enteras con la misma balanza.',
   cuerpo: `
-<p>Las teorías metafísicas globales —teísmo, naturalismo, axiarquismo, idealismo— son hipótesis sobre la explicación última de todo. Se las puede pesar como cualquier hipótesis, con tres peculiaridades:</p>
+<p>Las teorías metafísicas globales (teísmo, naturalismo, axiarquismo, idealismo) son hipótesis sobre la explicación última de todo. Se las puede pesar como cualquier hipótesis, con tres peculiaridades:</p>
 <ul>
 <li><b>No tienen nada explicativamente previo</b>, así que su prior es intrínseco: depende de su contenido, no de otras teorías (Climenhaga 2020). De ahí la importancia de la simplicidad (Swinburne, Miller) o de la enumeración de alternativas viables (Poston).</li>
 <li><b>Su evidencia es toda la evidencia</b>: que haya algo, que sea ordenado, que haya conciencia, valor, mal. El requisito de evidencia total impide elegir sólo los datos convenientes.</li>
 <li><b>Su evidencia es vieja</b> (ver <a href="#enciclopedia/evidencia-vieja">La evidencia vieja</a>).</li>
 </ul>
-<p>Oppy (2006) propone otra vía: comparar teorías por sus virtudes teóricas —simplicidad, alcance, ajuste con los datos— sin números. La diferencia con el enfoque bayesiano es menor de lo que parece: las mismas virtudes, sin la obligación de hacerlas consistentes entre sí.</p>
+<p>Oppy (2006) propone otra vía: comparar teorías por sus virtudes teóricas (simplicidad, alcance, ajuste con los datos) sin números. La diferencia con el enfoque bayesiano es menor de lo que parece: las mismas virtudes, sin la obligación de hacerlas consistentes entre sí.</p>
 <p>Poston (2020) agrega una consecuencia: si sólo hay unas pocas teorías globales viables, cada una tiene un prior no trivial, y entonces <b>poca evidencia empírica puede mover mucho</b> el posterior.</p>`,
   fuentes: ['poston2020', 'miller2018', 'swinburne2004', 'oppy2006', 'climenhaga2020'] },
 
@@ -262,7 +262,7 @@ var ENCICLOPEDIA = [
 <li><b>Cosmológico.</b> P(existe un universo contingente | teísmo) contra lo mismo bajo naturalismo. Swinburne: un agente con razones para crear lo hace más esperable que un hecho bruto.</li>
 <li><b>Ajuste fino.</b> El caso más trabajado. Collins (2009) lo formula con el principio de verosimilitud: un universo que permite la vida es mucho más esperable con un diseñador que en un universo único sin él. Swinburne (2005) agrega que el teísmo tiene un prior alto por simplicidad y que, dada la forma de las leyes, sólo un ajuste fino permite cuerpos humanoides. Donahue responde a tres argumentos de que el ajuste sería evidencia <i>en contra</i> del diseño.</li>
 <li><b>Conciencia y moral.</b> Datos que el naturalismo tendría que esperar con baja probabilidad si no se reducen a lo físico.</li>
-<li><b>Deseo.</b> Simek (2022) pasa por Bayes el argumento de C. S. Lewis —«si encuentro en mí un deseo que nada en este mundo puede satisfacer…»— y muestra que el enfoque permite saltear la disputa sobre si esos deseos son naturales o artificiales.</li>
+<li><b>Deseo.</b> Simek (2022) pasa por Bayes el argumento de C. S. Lewis («si encuentro en mí un deseo que nada en este mundo puede satisfacer…») y muestra que el enfoque permite saltear la disputa sobre si esos deseos son naturales o artificiales.</li>
 <li><b>Experiencia religiosa.</b> Principio de credulidad (Swinburne): lo que parece ser, probablemente es, salvo razones en contra. Pesa poco y es derrotable.</li>
 </ul>
 <p class="app"><b>En esta app.</b> La plantilla «¿Existe Dios?» trae estos datos con las razones de cada lado en la nota y todas las expectativas en «Indiferente»: el peso lo pone quien la usa.</p>`,
@@ -271,7 +271,7 @@ var ENCICLOPEDIA = [
 { id: 'religion-mal', titulo: 'En religión II: el mal, el ocultamiento y el escepticismo teísta',
   lema: 'Los argumentos en contra, con la misma balanza.',
   cuerpo: `
-<p><b>Del argumento lógico al evidencial.</b> El argumento lógico del mal (Dios y el mal son incompatibles) está casi abandonado. Rowe (1979) lo vuelve evidencial: hay males que no parecen servir a ningún bien. Draper (1989) le da forma bayesiana: el patrón de dolor y placer que observamos es más esperable bajo la <i>hipótesis de indiferencia</i> —la naturaleza no es fruto de agentes benévolos ni malévolos— que bajo el teísmo.</p>
+<p><b>Del argumento lógico al evidencial.</b> El argumento lógico del mal (Dios y el mal son incompatibles) está casi abandonado. Rowe (1979) lo vuelve evidencial: hay males que no parecen servir a ningún bien. Draper (1989) le da forma bayesiana: el patrón de dolor y placer que observamos es más esperable bajo la <i>hipótesis de indiferencia</i> (la naturaleza no es fruto de agentes benévolos ni malévolos) que bajo el teísmo.</p>
 <p>La estructura, en la presentación de Climenhaga (2025):</p>
 <div class="formula">(1) P(E | T&K) &lt; P(E | ¬T&K) &nbsp;⇒&nbsp; (2) P(T | E&K) &lt; P(T | K)</div>
 <p>(2) es matemática; todo se juega en (1). Tres respuestas: una <b>teodicea</b> sube P(E | T) dando razones por las que Dios permitiría ese mal; se <b>acepta (1)</b> y se sostiene que otros datos lo compensan; o se declara P(E | T) <b>inescrutable</b> (escepticismo teísta). Climenhaga muestra que la tercera sale cara: arrastra al posterior del teísmo a la inescrutabilidad y, con él, al agnosticismo.</p>
@@ -314,7 +314,7 @@ var ENCICLOPEDIA = [
 <li><b>La hipótesis comodín.</b> El teorema exige hipótesis que agoten las posibilidades. Si la verdadera no está en la lista, el cálculo reparte la probabilidad entre las falsas (Shimony). Conviene agregar una hipótesis «otra» cuando el espacio no está cerrado.</li>
 <li><b>Omnisciencia lógica.</b> El cálculo supone que sabemos todas las consecuencias de lo que sabemos. Nadie las sabe.</li>
 <li><b>Basura entra, basura sale.</b> El teorema transmite fielmente lo que se le da. Su valor está en obligar a dar cada insumo por separado, con su razón.</li>
-<li><b>La objeción apofática.</b> Si lo que se pesa no se deja pesar —si Dios no es una hipótesis entre otras— el método se aplica a una imagen de la pregunta, no a la pregunta.</li>
+<li><b>La objeción apofática.</b> Si lo que se pesa no se deja pesar (si Dios no es una hipótesis entre otras), el método se aplica a una imagen de la pregunta, no a la pregunta.</li>
 </ul>
 <p>Ninguna de estas objeciones favorece a una alternativa no bayesiana que haga mejor lo mismo: casi todas se aplican igual a cualquier razonamiento sobre evidencia incierta. Lo que el bayesianismo agrega es hacerlas visibles.</p>`,
   fuentes: ['shimony1970', 'howson2006'] }

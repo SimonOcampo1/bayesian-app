@@ -101,6 +101,7 @@
     if (p > 0.999) return '> 99,9 %';
     return (p * 100).toLocaleString('es', { maximumFractionDigits: p < 0.1 || p > 0.9 ? 1 : 0 }) + ' %';
   }
+  function pctGrande(p) { return esc(pct(p)).replace(/\s?%$/, '<small>%</small>'); }
   function num(x) { return (+x).toLocaleString('es', { maximumFractionDigits: 3 }); }
   function factorTxt(f) {
     if (f >= 1000) return '× ' + Math.round(f).toLocaleString('es');
@@ -148,7 +149,7 @@
       var on = n.k === actual;
       var alto = n.inescrutable ? 100 : Math.max(6, Math.round(Math.sqrt(n.p) * 100));
       return '<button type="button" class="ficha' + (on ? ' on' : '') + (n.inescrutable ? ' ficha--x' : '') +
-        '" data-nivel="' + n.k + '" aria-pressed="' + on + '" title="' + esc(n.nombre + ' — ' + n.sentido) + '">' +
+        '" data-nivel="' + n.k + '" aria-pressed="' + on + '" title="' + esc(n.nombre + ': ' + n.sentido) + '">' +
         '<span class="ficha__barra" style="height:' + alto + '%"></span>' +
         '<span class="ficha__nombre">' + esc(n.nombre) + '</span></button>';
     }).join('');
@@ -161,10 +162,10 @@
   }
 
   function leyenda(escala, entrada, completa) {
-    if (entrada && entrada.v != null && entrada.v !== '') return '<b>' + num(entrada.v) + '</b> — valor numérico directo.';
+    if (entrada && entrada.v != null && entrada.v !== '') return '<b>' + num(entrada.v) + '</b>: valor numérico directo.';
     var n = ESCALAS.nivel(escala, entrada && entrada.n) || ESCALAS.nivel(escala, escala === 'credencia' ? 'c5' : 'e4');
     var franja = n.inescrutable ? 'entre ' + pct(n.lo) + ' y ' + pct(n.hi) : '≈ ' + pct(n.p);
-    return '<b>' + esc(n.nombre) + '</b> <span class="sel__franja">' + franja + '</span> — ' + esc(n.sentido) +
+    return '<b>' + esc(n.nombre) + '</b> <span class="sel__franja">' + franja + '</span>. ' + esc(n.sentido) +
       (completa ? ' <span class="sel__implica">' + esc(n.implica) + '</span>' : '');
   }
 
@@ -217,7 +218,7 @@
     return '<div class="dist-g">' + post.map(function (x, i) {
       var p = x.p, h = hips[i];
       return '<span class="dist-g__t' + (p < 0.12 ? ' estrecho' : '') + '" style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + h.color + '" title="' + esc(h.nombre) + ': ' + pct(p) + ' · ' + esc(x.nivel.nombre) + '">' +
-        (p >= 0.05 ? '<b data-contar="' + p + '">' + pct(p) + '</b>' : '') +
+        (p >= 0.05 ? '<b data-contar="' + p + '">' + pctGrande(p) + '</b>' : '') +
         (p >= 0.12 ? '<span class="dist-g__n">' + esc(h.nombre) + '</span>' : '') +
         (p >= 0.2 ? '<i>' + esc(x.nivel.nombre) + '</i>' : '') + '</span>';
     }).join('') +
@@ -463,7 +464,7 @@
   }
 
   function fuerzaHtml(c, it, corta) {
-    if (it.favorece < 0) return corta ? '<span class="fz fz--nula">—</span>' :
+    if (it.favorece < 0) return corta ? '<span class="fz fz--nula">×1</span>' :
       '<span class="fz fz--nula">No discrimina</span> <span class="fz__d">todas las hipótesis lo esperan igual</span>';
     var hf = c.hipotesis[it.favorece], hd = c.hipotesis[it.desfavorece];
     var cls = 'fz fz--' + it.fuerza.nombre.toLowerCase().replace(' ', '-');
@@ -576,7 +577,7 @@
   function pasoDato(c, k) {
     var e = c.evidencia[k];
     var deps = ESCALAS.dependencia.map(function (d) {
-      return '<option value="' + d.k + '"' + ((e.dep || 'ind') === d.k ? ' selected' : '') + '>' + d.nombre + ' — ' + d.sentido + '</option>';
+      return '<option value="' + d.k + '"' + ((e.dep || 'ind') === d.k ? ' selected' : '') + '>' + d.nombre + ': ' + d.sentido + '</option>';
     }).join('');
     return '<article class="rev__dato" data-e="' + e.id + '">' +
       '<p class="rev__eti">E' + (k + 1) + '</p>' +
@@ -620,7 +621,7 @@
       var acerto = ih === r.lider;
       var real = r.post[ih].p;
       cmp = '<div class="cmp"><h3 class="res__t">Tu intuición</h3><p>Esperabas <b style="color:' + H[ih].color + '">' + esc(H[ih].nombre) + '</b> como <b>' + esc(esperado.nombre) + '</b> (≈ ' + pct(esperado.p) + '). ' +
-        'Resultó ' + pct(real) + ' — <i>' + esc(ESCALAS.leer(real).nombre.toLowerCase()) + '</i>' +
+        'Resultó ' + pct(real) + ' (<i>' + esc(ESCALAS.leer(real).nombre.toLowerCase()) + '</i>)' +
         (acerto ? ', y es la más probable.' : '; la más probable es <b style="color:' + H[r.lider].color + '">' + esc(H[r.lider].nombre) + '</b>.') + '</p>' +
         '<p class="res__nota">' + (Math.abs(real - esperado.p) < 0.1 ? 'Tu intuición y tu evaluación dato por dato coinciden.' :
           'La diferencia entre intuición y cálculo vale como pregunta: ¿qué sabía tu intuición que no cargaste como dato, o qué pesó en ella que no resistiría la nota?') + '</p></div>';
@@ -642,8 +643,9 @@
       var fin = +el.dataset.contar, t0 = performance.now(), dur = 1600;
       (function paso(t) {
         var x = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - x, 3);
-        el.textContent = pct(fin * e);
-        if (x < 1) requestAnimationFrame(paso); else el.textContent = pct(fin);
+        var f = el.closest('.dist-g') ? pctGrande : pct;
+        el.innerHTML = f(fin * e);
+        if (x < 1) requestAnimationFrame(paso); else el.innerHTML = f(fin);
       })(t0);
     });
     setTimeout(function () { v.classList.remove('revelando'); }, 2600);
