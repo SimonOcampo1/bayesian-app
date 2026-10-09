@@ -16,7 +16,7 @@
   /* ── Estado ─────────────────────────────────────────────────────── */
 
   var estado = cargar();
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, recienRevelado: false };
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -312,7 +312,7 @@
       '<section class="seccion">' +
         '<p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
         '<div class="md">' +
-          '<nav class="md__lista" aria-label="Datos">' + c.evidencia.map(function (e, k) { return itemDato(c, e, k); }).join('') +
+          '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c) +
             '<button type="button" class="agregar agregar--lista" data-accion="addDato">+ Agregar dato</button></nav>' +
           '<div class="md__det">' + detalleDato(c) + '</div>' +
         '</div>' +
@@ -341,14 +341,49 @@
       '<span class="li__fz" data-lifz></span></button>';
   }
 
+  var POR_PAGINA = 12;
+
+  /* La lista se pagina: con 35 datos, una columna infinita no se recorre. La
+     página es la del dato seleccionado, salvo que se haya hojeado a mano. */
+  function listaPaginada(c) {
+    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / POR_PAGINA));
+    var ks = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
+    if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / POR_PAGINA);
+    ui.pagina = Math.min(Math.max(0, ui.pagina), paginas - 1);
+    var desde = ui.pagina * POR_PAGINA;
+    var items = c.evidencia.slice(desde, desde + POR_PAGINA).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
+    var pager = '';
+    if (paginas > 1) {
+      pager = '<div class="pager">' +
+        '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina - 1) + '"' + (ui.pagina ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>';
+      for (var i = 0; i < paginas; i++) {
+        var a = i * POR_PAGINA + 1, b = Math.min(n, (i + 1) * POR_PAGINA);
+        pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="E' + a + '–E' + b + '">' + (i + 1) + '</button>';
+      }
+      pager += '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina + 1) + '"' + (ui.pagina < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button>' +
+        '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + POR_PAGINA) + '</span></div>';
+    }
+    return pager + items;
+  }
+
+  function vecino(c, k, lado) {
+    if (k < 0) return '<span></span>';
+    var e = c.evidencia[k];
+    return '<button type="button" class="md__paso md__paso--' + lado + '" data-accion="selDato" data-id="' + e.id + '" title="' + esc(e.titulo) + '">' +
+      (lado === 'ant' ? '<span class="md__flecha">←</span>' : '') +
+      '<span class="md__vt"><small>E' + (k + 1) + '</small><b>' + esc(e.titulo || 'Sin título') + '</b></span>' +
+      (lado === 'sig' ? '<span class="md__flecha">→</span>' : '') + '</button>';
+  }
+
   function detalleDato(c) {
     var k = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
     if (k < 0) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
     return tarjetaDato(c, c.evidencia[k], k) +
-      '<nav class="md__nav">' +
-        (k > 0 ? '<button type="button" class="btn" data-accion="selDato" data-id="' + c.evidencia[k - 1].id + '">← E' + k + '</button>' : '<span></span>') +
-        '<span class="md__pos">' + (k + 1) + ' / ' + c.evidencia.length + '</span>' +
-        (k < c.evidencia.length - 1 ? '<button type="button" class="btn" data-accion="selDato" data-id="' + c.evidencia[k + 1].id + '">E' + (k + 2) + ' →</button>' : '<button type="button" class="btn" data-accion="addDato">+ Dato</button>') +
+      '<nav class="md__nav" aria-label="Recorrer datos">' +
+        vecino(c, k - 1, 'ant') +
+        '<span class="md__pos">' + (k + 1) + '<small> / ' + c.evidencia.length + '</small></span>' +
+        (k < c.evidencia.length - 1 ? vecino(c, k + 1, 'sig') :
+          '<button type="button" class="md__paso md__paso--sig" data-accion="addDato"><span class="md__flecha">+</span><span class="md__vt"><b>Nuevo dato</b></span></button>') +
       '</nav>';
   }
 
@@ -769,7 +804,7 @@
       case 'addDato':
         var ne = { id: uid(), titulo: '', nota: '', lik: {}, dep: 'ind' };
         c.evidencia.push(ne); anotar(c, 'Dato agregado (E' + c.evidencia.length + ')');
-        ui.sel = ne.id; ui.tab = 'ev';
+        ui.sel = ne.id; ui.tab = 'ev'; ui.pagina = null;
         guardar(); pintar();
         var el = $('[data-e="' + ne.id + '"] .ev__titulo'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
         return;
@@ -786,8 +821,9 @@
         ui.resTab = b.dataset.t;
         if (ui.vista === 'taller') { refrescar(); return; }
         break;
+      case 'pagina': ui.pagina = +b.dataset.p; break;
       case 'selDato':
-        ui.sel = b.dataset.id; ui.tab = 'ev';
+        ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null;
         if (ui.vista !== 'taller') { location.hash = '#taller'; return; }
         pintar();
         var det = $('.md__det');
@@ -853,15 +889,22 @@
     }
   });
 
-  // el título del dato es una línea aunque se escriba en un textarea
+  // el título del dato es una línea aunque se escriba en un textarea;
+  // fuera de los campos, ← y → recorren los datos
   document.addEventListener('keydown', function (ev) {
+    var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
+    if (!campo && !ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && ui.vista === 'taller' && ui.tab === 'ev') {
+      var paso = $(ev.key === 'ArrowLeft' ? '.md__paso--ant' : '.md__paso--sig');
+      if (paso && paso.dataset.accion === 'selDato') { ev.preventDefault(); paso.click(); }
+      return;
+    }
     if (ev.key === 'Enter' && (ev.target.classList.contains('rev__titulo') || ev.target.classList.contains('ev__titulo'))) ev.preventDefault();
   });
 
   document.addEventListener('change', function (ev) {
     var t = ev.target, c = caso();
     if (t.dataset.hcampo === 'color') { pintar(); return; }
-    if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.paso = 0; guardar(); pintar(); return; }
+    if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.sel = null; ui.pagina = null; ui.paso = 0; guardar(); pintar(); return; }
     if (t.dataset.accion === 'sellar') {
       if (!t.checked && c.sellado && !c.revelado && !confirm('¿Quitar el sello sin revelar? Vas a ver el resultado sin pasar por la revelación.')) { t.checked = true; return; }
       c.sellado = t.checked;
