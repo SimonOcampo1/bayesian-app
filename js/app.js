@@ -625,7 +625,8 @@
       '<div class="enc">' +
         '<aside class="enc__indice">' +
           '<input type="search" class="enc__buscar" placeholder="Buscar en la enciclopedia" value="' + esc(ui.encQ) + '" data-accion="buscar" aria-label="Buscar">' +
-          '<nav data-indice>' + indice(actual.e.id) + '</nav>' +
+          '<details class="enc__menu"' + (window.matchMedia('(min-width: 861px)').matches || ui.encQ ? ' open' : '') + '><summary>Índice <small>' + esc(actual.e.titulo) + '</small></summary>' +
+          '<nav data-indice>' + indice(actual.e.id) + '</nav></details>' +
         '</aside>' +
         '<article class="enc__art">' +
           '<p class="enc__seccion">' + esc(actual.s.titulo) + '</p>' +
