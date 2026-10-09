@@ -73,9 +73,10 @@ option:checked { background: oklch(0.36 0.085 38); color: var(--tx); }
   option { padding: 7px 12px; border-radius: 2px; font-family: inherit; }
   option::checkmark { display: none; }
   /* hover en rúbrica oscura: el acento se ve y la letra clara mantiene contraste */
-  option:hover, option:focus-visible { background: oklch(0.40 0.095 38); color: var(--tx); outline: none; }
-  option:checked { background: oklch(0.27 0.025 38); color: var(--rubrica-2); }
-  option:checked:hover, option:checked:focus-visible { background: oklch(0.40 0.095 38); color: var(--tx); }
+  /* como la columna de datos: la seleccionada firme, el hover más translúcido */
+  option:hover, option:focus-visible { background: oklch(0.40 0.095 38 / .22); color: var(--tx); outline: none; }
+  option:checked { background: oklch(0.36 0.085 38 / .9); color: var(--tx); box-shadow: inset 0 0 0 1px oklch(0.55 0.13 38 / .45); }
+  option:checked:hover, option:checked:focus-visible { background: oklch(0.40 0.095 38 / .95); }
 }
 input, textarea, select { caret-color: var(--rubrica-2); }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 1px solid var(--rubrica-2); outline-offset: 1px; }
@@ -171,7 +172,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
   display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
   padding: 8px 12px; border-radius: var(--r); font-family: var(--display); font-size: 1.08rem; color: var(--tx-2);
 }
-.menu__lista button:hover { background: oklch(0.40 0.095 38); color: var(--tx); }
+.menu__lista button:hover { background: oklch(0.40 0.095 38 / .22); color: var(--tx); }
 
 .interruptor { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx-2); }
 .interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -557,9 +558,11 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .enc__buscar { width: 100%; background: var(--card); border: 1px solid var(--linea-n); border-radius: var(--r); padding: 8px 12px; margin-bottom: 18px; }
 .enc__sec { font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--rubrica); margin: 18px 0 6px; }
 .enc__indice ul { list-style: none; margin: 0; padding: 0; }
-.subtabs--enc { margin: 0 0 12px; flex-wrap: wrap; overflow: visible; row-gap: 0; }
-.subtabs--enc button { padding: 7px 0 8px; margin-right: 14px; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
-.subtabs--enc button.on { color: var(--rubrica-2); }
+.enc__pag { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--linea); }
+.enc__pag .ico { font-size: 1.5rem; line-height: 1; color: var(--tx-3); }
+.enc__pag .ico:hover { color: var(--rubrica-2); }
+.enc__pag-t { margin: 0; text-align: center; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rubrica-2); }
+.enc__pag-t small { display: block; margin-top: 3px; font-family: var(--datos); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: none; color: var(--tx-4); }
 .enc__lista { animation: aparecer-suave .2s ease-out; }
 @keyframes aparecer-suave { from { opacity: 0; } to { opacity: 1; } }
 .enc__indice a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid var(--linea-n); text-decoration: none; color: var(--tx-3); font-family: var(--display); font-size: 1.08rem; line-height: 1.3; }

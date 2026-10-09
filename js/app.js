@@ -735,10 +735,12 @@
     }
     var deActivo = ENCICLOPEDIA.findIndex(function (s) { return s.entradas.some(function (e) { return e.id === activo; }); });
     var k = ui.encSec == null ? Math.max(0, deActivo) : ui.encSec;
-    return '<div class="subtabs subtabs--enc" role="tablist">' + ENCICLOPEDIA.map(function (s, i) {
-        return '<button type="button" role="tab" aria-selected="' + (i === k) + '" class="' + (i === k ? 'on' : '') + '" data-accion="encSec" data-i="' + i + '">' +
-          esc(s.titulo) + ' <small>' + s.entradas.length + '</small></button>';
-      }).join('') + '</div>' +
+    var n = ENCICLOPEDIA.length, ant = (k - 1 + n) % n, sig = (k + 1) % n;
+    return '<div class="enc__pag">' +
+        '<button type="button" class="ico" data-accion="encSec" data-i="' + ant + '" aria-label="Sección anterior: ' + esc(ENCICLOPEDIA[ant].titulo) + '" title="' + esc(ENCICLOPEDIA[ant].titulo) + '">‹</button>' +
+        '<p class="enc__pag-t" aria-live="polite">' + esc(ENCICLOPEDIA[k].titulo) + '<small>' + (k + 1) + ' / ' + n + ' · ' + ENCICLOPEDIA[k].entradas.length + ' entradas</small></p>' +
+        '<button type="button" class="ico" data-accion="encSec" data-i="' + sig + '" aria-label="Sección siguiente: ' + esc(ENCICLOPEDIA[sig].titulo) + '" title="' + esc(ENCICLOPEDIA[sig].titulo) + '">›</button>' +
+      '</div>' +
       '<ul class="enc__lista">' + ENCICLOPEDIA[k].entradas.map(item).join('') + '</ul>';
   }
 
