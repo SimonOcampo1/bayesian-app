@@ -10,6 +10,39 @@
   'use strict';
 
   var CLAVE = 'statera.v1';
+
+  /* Desplazamiento suave: Lenis con los mismos parámetros que disputationes y
+     la Encyclopaedia Theologica. Sin GSAP, lo mueve su propio requestAnimationFrame.
+     Si el CDN no carga (sin red), queda el desplazamiento nativo. */
+  var lenis = null;
+  if (typeof Lenis !== 'undefined') {
+    lenis = new Lenis({
+      duration: 1.4,
+      easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
+      smoothWheel: true,
+      smoothTouch: false
+    });
+    window.lenis = lenis;
+    (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
+
+    // Si se agarra la barra de scroll nativa en medio de un scrollTo, el SO y
+    // Lenis se pelean cuadro a cuadro. Un clic a la derecha de clientWidth cae
+    // sobre la barra: Lenis se detiene y le cede el arrastre al navegador.
+    document.addEventListener('pointerdown', function (e) {
+      if (e.clientX > document.documentElement.clientWidth) lenis.stop();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      document.addEventListener(t, function () { lenis.start(); });
+    });
+  }
+
+  /* Todo desplazamiento programático pasa por acá, para que Lenis no se desincronice.
+     destino: un número (y) o un elemento; inmediato: sin animación. */
+  function desplazar(destino, inmediato, offset) {
+    if (lenis) return lenis.scrollTo(destino, { immediate: !!inmediato, offset: offset || 0, force: true });
+    if (typeof destino === 'number') window.scrollTo(0, destino);
+    else window.scrollTo({ top: destino.getBoundingClientRect().top + window.scrollY + (offset || 0), behavior: inmediato ? 'auto' : 'smooth' });
+  }
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -173,9 +206,22 @@
      nombre dentro de cada tramo cuando cabe. */
   function barraHero(dist, hips) {
     return '<div class="hero__barra">' + dist.map(function (p, i) {
-      return '<span style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + hips[i].color + '" title="' + esc(hips[i].nombre) + ': ' + pct(p) + '">' +
-        (p > 0.05 ? '<b>' + pct(p) + '</b>' : '') + (p > 0.16 ? '<small>' + esc(hips[i].nombre) + '</small>' : '') + '</span>';
+      return '<span style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + hips[i].color + '" title="' + esc(hips[i].nombre) + ': ' + pct(p) + '"></span>';
     }).join('') + '</div>';
+  }
+
+  /* La barra principal: la distribución entera, alta, con todo lo que hace
+     falta leer dentro de cada tramo (porcentaje, nombre, nivel). Lo que no
+     cabe va a la leyenda de abajo, y sólo eso. */
+  function barraGrande(post, hips) {
+    return '<div class="dist-g">' + post.map(function (x, i) {
+      var p = x.p, h = hips[i];
+      return '<span class="dist-g__t' + (p < 0.12 ? ' estrecho' : '') + '" style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + h.color + '" title="' + esc(h.nombre) + ': ' + pct(p) + ' · ' + esc(x.nivel.nombre) + '">' +
+        (p >= 0.05 ? '<b data-contar="' + p + '">' + pct(p) + '</b>' : '') +
+        (p >= 0.12 ? '<span class="dist-g__n">' + esc(h.nombre) + '</span>' : '') +
+        (p >= 0.2 ? '<i>' + esc(x.nivel.nombre) + '</i>' : '') + '</span>';
+    }).join('') +
+    '<span class="dist-g__guias" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></span></div>';
   }
 
   var PESTANAS_RES = [['tray', 'Trayectoria'], ['sens', 'Sensibilidad'], ['imp', 'Influencia'], ['bit', 'Bitácora']];
@@ -187,16 +233,12 @@
     var uni = Bayes.calcular(c, { uniforme: true });
     var dPrior = Math.abs(r.post[a].p - uni.post[a].p);
 
-    var tarjetas = orden.map(function (i, pos) {
+    // Leyenda: sólo lo que la barra no muestra (tramos angostos, bandas)
+    var leyenda = orden.filter(function (i) { return r.post[i].p < 0.2 || r.post[i].hi - r.post[i].lo > 0.005; }).map(function (i) {
       var x = r.post[i], h = H[i], conBanda = x.hi - x.lo > 0.005;
-      return '<div class="rc' + (pos === 0 ? ' rc--lider' : '') + '" style="--c:' + h.color + '">' +
-        '<span class="rc__n"><i></i>' + esc(h.nombre) + '</span>' +
-        '<span class="rc__p" data-contar="' + x.p + '">' + pct(x.p) + '</span>' +
-        '<span class="rc__nivel">' + esc(x.nivel.nombre) + '</span>' +
-        '<span class="rc__pista">' + (conBanda ? '<span class="rc__banda" style="left:' + (x.lo * 100) + '%;width:' + ((x.hi - x.lo) * 100) + '%"></span>' : '') +
-          '<span class="rc__barra" style="width:' + (x.p * 100) + '%"></span></span>' +
-        (conBanda ? '<span class="rc__rango">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') +
-      '</div>';
+      var enBarra = x.p >= 0.2; // ya se lee dentro de su tramo: sólo falta la banda
+      return '<span class="ley" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + (enBarra ? '' : ' <b>' + pct(x.p) + '</b> <em>' + esc(x.nivel.nombre) + '</em>') +
+        (conBanda ? ' <span class="ley__banda">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') + '</span>';
     }).join('');
 
     var avisos = [];
@@ -219,10 +261,10 @@
     return '' +
       '<div class="hero__dist">' +
         '<div class="hero__prior"><span>Prior</span>' + barraApilada(r.priors, H, 'apilada--fina') + '</div>' +
-        barraHero(r.post.map(function (x) { return x.p; }), H) +
+        barraGrande(r.post, H) +
         '<div class="hero__eje"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>' +
       '</div>' +
-      '<div class="rcs">' + tarjetas + '</div>' +
+      (leyenda ? '<div class="leyendas">' + leyenda + '</div>' : '') +
       (b != null ? '<p class="res__odds">' + esc(H[a].nombre) + ' frente a ' + esc(H[b].nombre) + ': <b>' + Bayes.odds(r.post[a].p, r.post[b].p) + '</b></p>' : '') +
       (avisos.length ? '<div class="avisos">' + avisos.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '') +
       '<div class="subtabs subtabs--res" role="tablist">' + tabs.map(function (t) {
@@ -280,7 +322,7 @@
       '<label class="barra__caso"><span class="visually-hidden">Caso</span>' + icono('libro') + '<select data-accion="elegir" aria-label="Caso">' + opciones + '</select></label>' +
       '<div class="barra__acc" role="toolbar" aria-label="Acciones del caso">' +
         boton('nuevo', 'mas', 'Caso nuevo') +
-        '<details class="menu"><summary class="ico" title="Plantillas" aria-label="Plantillas">' + icono('capas') + '</summary><div class="menu__lista"><p class="menu__t">Plantillas</p>' + plantillas + '</div></details>' +
+        '<details class="menu"><summary class="ico" title="Plantillas" aria-label="Plantillas">' + icono('capas') + '</summary><div class="menu__lista" data-lenis-prevent><p class="menu__t">Plantillas</p>' + plantillas + '</div></details>' +
         boton('duplicar', 'copiar', 'Duplicar caso') +
         boton('exportar', 'bajar', 'Exportar como archivo') +
         boton('importar', 'subir', 'Importar archivo') +
@@ -292,7 +334,7 @@
 
     '<header class="caso-cab">' +
       '<input class="caso-cab__titulo" data-campo="titulo" value="' + esc(c.titulo) + '" placeholder="Título del caso" aria-label="Título del caso">' +
-      '<textarea class="caso-cab__desc" data-campo="desc" rows="2" placeholder="La pregunta, el contexto, el conocimiento de fondo que se da por sentado." aria-label="Descripción">' + esc(c.desc) + '</textarea>' +
+      '<textarea data-lenis-prevent class="caso-cab__desc" data-campo="desc" rows="2" placeholder="La pregunta, el contexto, el conocimiento de fondo que se da por sentado." aria-label="Descripción">' + esc(c.desc) + '</textarea>' +
     '</header>' +
 
     '<section class="hero" data-hero aria-live="polite"></section>' +
@@ -410,7 +452,7 @@
         '<textarea class="ev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato, como un hecho: «la tumba fue hallada vacía»" aria-label="Dato">' + esc(e.titulo) + '</textarea>' +
         '<button type="button" class="quitar" data-accion="quitarDato" title="Quitar dato" aria-label="Quitar dato">×</button>' +
       '</div>' +
-      '<textarea class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
+      '<textarea data-lenis-prevent class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
       '<div class="ev__filas">' + c.hipotesis.map(function (h) {
         return '<div class="ev__fila" style="--c:' + h.color + '"><span class="ev__h"><i></i>' + esc(h.nombre) + '</span>' +
           selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>';
@@ -470,7 +512,7 @@
       mini.classList.toggle('on', !es[0].isIntersecting && es[0].boundingClientRect.top < 0);
     }, { rootMargin: '-64px 0px 0px 0px' });
     observador.observe(hero);
-    mini.onclick = function () { hero.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    mini.onclick = function () { desplazar(hero, false, -80); };
   }
 
   /* ── Vista: Revelación ──────────────────────────────────────────── */
@@ -539,7 +581,7 @@
     return '<article class="rev__dato" data-e="' + e.id + '">' +
       '<p class="rev__eti">E' + (k + 1) + '</p>' +
       '<h1 class="rev__h"><textarea class="rev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato" aria-label="Dato">' + esc(e.titulo) + '</textarea></h1>' +
-      '<textarea class="rev__nota" rows="3" data-ecampo="nota" placeholder="La razón de los pesos." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
+      '<textarea data-lenis-prevent class="rev__nota" rows="3" data-ecampo="nota" placeholder="La razón de los pesos." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
       '<p class="rev__guia">Hipótesis por hipótesis: <i>si fuera verdadera, ¿cuánto esperarías encontrar esto?</i> Mirá el dato, no el total.</p>' +
       c.hipotesis.map(function (h) {
         return '<div class="rev__fila" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
@@ -623,7 +665,7 @@
 
     v.innerHTML = '' +
       '<div class="enc">' +
-        '<aside class="enc__indice">' +
+        '<aside class="enc__indice" data-lenis-prevent>' +
           '<input type="search" class="enc__buscar" placeholder="Buscar en la enciclopedia" value="' + esc(ui.encQ) + '" data-accion="buscar" aria-label="Buscar">' +
           '<details class="enc__menu"' + (window.matchMedia('(min-width: 861px)').matches || ui.encQ ? ' open' : '') + '><summary>Índice <small>' + esc(actual.e.titulo) + '</small></summary>' +
           '<nav data-indice>' + indice(actual.e.id) + '</nav></details>' +
@@ -710,7 +752,7 @@
       else if (!c.sellado) { c.sellado = true; ui.paso = 0; guardar(); }
     }
     pintar();
-    window.scrollTo(0, 0);
+    desplazar(0, true);
   }
 
   function pintar() {
@@ -807,7 +849,7 @@
         c.evidencia.push(ne); anotar(c, 'Dato agregado (E' + c.evidencia.length + ')');
         ui.sel = ne.id; ui.tab = 'ev'; ui.pagina = null;
         guardar(); pintar();
-        var el = $('[data-e="' + ne.id + '"] .ev__titulo'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        var el = $('[data-e="' + ne.id + '"] .ev__titulo'); if (el) { el.focus({ preventScroll: true }); desplazar(el.closest('.ev'), false, -120); }
         return;
       case 'quitarDato':
         var e = dato(c, cardE.dataset.e);
@@ -828,10 +870,10 @@
         if (ui.vista !== 'taller') { location.hash = '#taller'; return; }
         pintar();
         var det = $('.md__det');
-        if (det && det.getBoundingClientRect().top < 64) det.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (det && det.getBoundingClientRect().top < 64) desplazar(det, false, -110);
         return;
-      case 'pasoAdelante': ui.paso++; pintar(); window.scrollTo(0, 0); return;
-      case 'pasoAtras': ui.paso = Math.max(0, ui.paso - 1); pintar(); window.scrollTo(0, 0); return;
+      case 'pasoAdelante': ui.paso++; pintar(); desplazar(0, true); return;
+      case 'pasoAtras': ui.paso = Math.max(0, ui.paso - 1); pintar(); desplazar(0, true); return;
       case 'irPaso': ui.paso = +b.dataset.i; pintar(); return;
       case 'intuH':
         c.intuicion = c.intuicion || {};
