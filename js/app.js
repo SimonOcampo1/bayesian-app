@@ -39,7 +39,7 @@
   /* Todo desplazamiento programático pasa por acá, para que Lenis no se desincronice.
      destino: un número (y) o un elemento; inmediato: sin animación. */
   function desplazar(destino, inmediato, offset) {
-    if (lenis) return lenis.scrollTo(destino, { immediate: !!inmediato, offset: offset || 0, force: true });
+    if (lenis) { lenis.resize(); return lenis.scrollTo(destino, { immediate: !!inmediato, offset: offset || 0, force: true }); }
     if (typeof destino === 'number') window.scrollTo(0, destino);
     else window.scrollTo({ top: destino.getBoundingClientRect().top + window.scrollY + (offset || 0), behavior: inmediato ? 'auto' : 'smooth' });
   }
@@ -232,7 +232,6 @@
   var ICONOS = {
     libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
     mas: '<path d="M12 5v14M5 12h14"/>',
-    capas: '<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',
     copiar: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
     bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
@@ -450,12 +449,12 @@
 
   function pintarTaller() {
     var c = caso(), v = $('#v-taller');
-    var opciones = estado.casos.map(function (x) {
+    // una sola lista: los casos propios y, aparte, una copia limpia de cada plantilla
+    var opciones = '<optgroup label="Tus casos">' + estado.casos.map(function (x) {
       return '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.titulo || 'Sin título') + '</option>';
-    }).join('');
-    var plantillas = CASOS.plantillas.map(function (p, i) {
-      return '<button type="button" data-accion="plantilla" data-i="' + i + '">' + esc(p.titulo) + '</button>';
-    }).join('');
+    }).join('') + '</optgroup><optgroup label="Nuevo desde plantilla">' + CASOS.plantillas.map(function (pl, i) {
+      return '<option value="plantilla:' + i + '">+ ' + esc(pl.titulo) + '</option>';
+    }).join('') + '</optgroup>';
     if (!dato(c, ui.sel)) ui.sel = c.evidencia.length ? c.evidencia[0].id : null;
 
     v.innerHTML = '' +
@@ -463,7 +462,6 @@
       '<label class="barra__caso"><span class="visually-hidden">Caso</span>' + icono('libro') + '<select data-accion="elegir" aria-label="Caso">' + opciones + '</select></label>' +
       '<div class="barra__acc" role="toolbar" aria-label="Acciones del caso">' +
         boton('nuevo', 'mas', 'Caso nuevo') +
-        '<details class="menu"><summary class="ico" title="Plantillas" aria-label="Plantillas">' + icono('capas') + '</summary><div class="menu__lista" data-lenis-prevent><p class="menu__t">Plantillas</p>' + plantillas + '</div></details>' +
         boton('duplicar', 'copiar', 'Duplicar caso') +
         boton('reiniciar', 'reiniciar', 'Reiniciar valores') +
         boton('exportar', 'bajar', 'Exportar como archivo') +
@@ -1035,11 +1033,6 @@
       case 'nuevo':
         var n = desdePlantilla(CASOS.vacio());
         estado.casos.push(n); estado.actual = n.id; break;
-      case 'plantilla':
-        var p = desdePlantilla(CASOS.plantillas[+b.dataset.i]);
-        p.plantilla = CASOS.plantillas[+b.dataset.i].id;
-        estado.casos.push(p); estado.actual = p.id;
-        b.closest('details').open = false; break;
       case 'duplicar':
         var d = desdePlantilla(c);
         d.titulo = c.titulo + ' (copia)'; d.sellado = false; d.revelado = null; d.bitacora = []; d.intuicion = null;
@@ -1204,6 +1197,12 @@
   document.addEventListener('change', function (ev) {
     var t = ev.target, c = caso();
     if (t.dataset.hcampo === 'color') { pintar(); return; }
+    if (t.dataset.accion === 'elegir' && t.value.indexOf('plantilla:') === 0) {
+      var i = +t.value.split(':')[1], np = desdePlantilla(CASOS.plantillas[i]);
+      np.plantilla = CASOS.plantillas[i].id;
+      estado.casos.push(np); estado.actual = np.id; ui.sel = null; ui.pagina = null; ui.paso = 0;
+      guardar(); pintar(); return;
+    }
     if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.sel = null; ui.pagina = null; ui.paso = 0; guardar(); pintar(); return; }
     if (t.dataset.accion === 'sellar') {
       var aplicar = function () {
