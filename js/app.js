@@ -56,6 +56,7 @@
 
   function desdePlantilla(p) {
     var c = clonar(p);
+    if (p.id && !c.plantilla) c.plantilla = p.id; // de qué plantilla salió: sirve para reiniciar
     c.id = uid();
     c.hipotesis.forEach(function (h) { if (!h.id) h.id = uid(); });
     c.evidencia.forEach(function (e) { if (!e.id) e.id = uid(); });
@@ -79,6 +80,29 @@
     var c = estado.casos.filter(function (x) { return x.id === estado.actual; })[0];
     if (!c) { c = estado.casos[0]; estado.actual = c.id; }
     return c;
+  }
+
+  /* La plantilla de la que salió un caso: por el campo guardado o, en casos
+     guardados antes de que existiera, por el título. */
+  function plantillaDe(c) {
+    return CASOS.plantillas.filter(function (p) { return p.id === c.plantilla; })[0] ||
+      CASOS.plantillas.filter(function (p) { return p.titulo === c.titulo; })[0] || null;
+  }
+
+  /* Vuelve los números a su punto de partida. Textos y notas no se tocan.
+     Lo que no está en la plantilla (o si no hay plantilla) queda neutral. */
+  function reiniciarValores(c) {
+    var p = plantillaDe(c);
+    c.hipotesis.forEach(function (h) {
+      var ph = p && p.hipotesis.filter(function (x) { return x.id === h.id; })[0];
+      h.prior = ph && ph.prior ? clonar(ph.prior) : { n: 'c5' };
+    });
+    c.evidencia.forEach(function (e) {
+      var pe = p && p.evidencia.filter(function (x) { return x.id === e.id; })[0];
+      e.lik = pe ? clonar(pe.lik || {}) : {};
+      e.dep = pe ? (pe.dep || 'ind') : 'ind';
+    });
+    anotar(c, 'Valores reiniciados' + (p ? ' a los de la plantilla' : ' a neutral'));
   }
 
   function hip(c, id) { return c.hipotesis.filter(function (h) { return h.id === id; })[0]; }
@@ -213,7 +237,8 @@
     bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
     papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-    cruz: '<path d="M6 6l12 12M18 6L6 18"/>'
+    cruz: '<path d="M6 6l12 12M18 6L6 18"/>',
+    reiniciar: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5V9h4.5"/>'
   };
   function icono(n) {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
@@ -440,6 +465,7 @@
         boton('nuevo', 'mas', 'Caso nuevo') +
         '<details class="menu"><summary class="ico" title="Plantillas" aria-label="Plantillas">' + icono('capas') + '</summary><div class="menu__lista" data-lenis-prevent><p class="menu__t">Plantillas</p>' + plantillas + '</div></details>' +
         boton('duplicar', 'copiar', 'Duplicar caso') +
+        boton('reiniciar', 'reiniciar', 'Reiniciar valores') +
         boton('exportar', 'bajar', 'Exportar como archivo') +
         boton('importar', 'subir', 'Importar archivo') +
         boton('borrar', 'papelera', 'Borrar este caso', 'ico--peligro') +
@@ -1011,6 +1037,7 @@
         estado.casos.push(n); estado.actual = n.id; break;
       case 'plantilla':
         var p = desdePlantilla(CASOS.plantillas[+b.dataset.i]);
+        p.plantilla = CASOS.plantillas[+b.dataset.i].id;
         estado.casos.push(p); estado.actual = p.id;
         b.closest('details').open = false; break;
       case 'duplicar':
@@ -1024,6 +1051,20 @@
           estado.actual = estado.casos[0].id;
           guardar(); pintar();
         });
+        return;
+      case 'reiniciar':
+        var pl = plantillaDe(c);
+        // una plantilla "con valores" trae números propios; las abiertas vienen en neutral
+        var conValores = pl && (pl.hipotesis.some(function (x) { return x.prior && x.prior.n !== 'c5'; }) || pl.evidencia.some(function (x) { return Object.keys(x.lik || {}).length; }));
+        pedir({
+          titulo: '¿Reiniciar los valores?',
+          texto: (conValores ?
+            'Vuelven los priors, las expectativas y la independencia originales de «' + pl.titulo + '».' :
+            pl ? 'Todos los priors vuelven a Equilibrio y todas las expectativas a Indiferente; la independencia de cada dato, a la de la plantilla.' :
+            'Todos los priors vuelven a Equilibrio, todas las expectativas a Indiferente y cada dato a Independiente.') +
+            ' Títulos, descripciones y notas se conservan.',
+          aceptar: 'Reiniciar valores', peligro: true
+        }, function () { reiniciarValores(c); guardar(); pintar(); });
         return;
       case 'exportar': exportar(c); return;
       case 'importar': $('#importar').click(); return;

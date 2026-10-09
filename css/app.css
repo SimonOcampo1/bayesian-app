@@ -810,3 +810,16 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
   .mini { height: 46px; gap: 12px; }
   .mini__t { font-size: 0.9rem; }
 }
+
+/* barra de acciones en una sola línea también en celular; botones del diálogo sin partirse */
+.dlg__acc { flex-wrap: wrap; }
+.dlg__acc .btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .barra { column-gap: 8px; }
+  .barra__acc .ico, .barra__acc .menu > .ico { width: 32px; height: 32px; }
+  .barra__acc .i { width: 18px; height: 18px; }
+  .interruptor { gap: 8px; }
+}
+@media (max-width: 380px) {
+  .interruptor__t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
