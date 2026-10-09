@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statera — balanza bayesiana</title>
+<meta name="description" content="Pesar hipótesis a la luz de la evidencia con el teorema de Bayes: umbrales granulares, modo revelación y una enciclopedia del razonamiento bayesiano en filosofía, metafísica y religión.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23B4553E' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M16 4v24M8 28h16M5 9h22'/%3E%3Cpath d='M5 9l-3 9h6zM27 9l-3 9h6z'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="top">
+  <div class="top__in">
+    <a class="marca" href="#taller">
+      <svg class="marca__icono" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v24M9 28h14M5 9h22"/><path d="M5 9l-3.2 9h6.4zM27 9l-3.2 9h6.4z"/><circle cx="16" cy="4" r="1.4"/></g></svg>
+      <span class="marca__nombre">Statera</span>
+      <span class="marca__sub">balanza bayesiana</span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#taller" data-nav="taller">Taller</a>
+      <a href="#revelacion" data-nav="revelacion">Revelación</a>
+      <a href="#enciclopedia" data-nav="enciclopedia">Enciclopedia</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <section id="v-taller" class="vista" hidden></section>
+  <section id="v-revelacion" class="vista" hidden></section>
+  <section id="v-enciclopedia" class="vista" hidden></section>
+</main>
+
+<footer class="pie">
+  <p>P(H | E) ∝ P(H) · P(E | H) — <i>pondus non numerus</i>. Los casos se guardan sólo en este navegador.</p>
+</footer>
+
+<input type="file" id="importar" accept="application/json,.json" hidden>
+
+<script src="js/escalas.js"></script>
+<script src="js/bayes.js"></script>
+<script src="js/casos.js"></script>
+<script src="js/enciclopedia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

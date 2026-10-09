@@ -1,0 +1,937 @@
+/* La interfaz. Tres vistas sobre el mismo caso: el Taller (todo a la vista),
+   la Revelación (un dato por vez, resultado sellado) y la Enciclopedia.
+
+   Dos clases de repintado: `pintar()` rehace la vista entera (cambio de
+   estructura: caso, hipótesis o datos agregados o quitados); `refrescar()`
+   sólo actualiza lo derivado (resultados, fuerzas, selección de niveles) y no
+   toca los campos de texto, para no robar el foco mientras se escribe. */
+
+(function () {
+  'use strict';
+
+  var CLAVE = 'statera.v1';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ── Estado ─────────────────────────────────────────────────────── */
+
+  var estado = cargar();
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, recienRevelado: false };
+
+  function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
+  function clonar(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function desdePlantilla(p) {
+    var c = clonar(p);
+    c.id = uid();
+    c.hipotesis.forEach(function (h) { if (!h.id) h.id = uid(); });
+    c.evidencia.forEach(function (e) { if (!e.id) e.id = uid(); });
+    return c;
+  }
+
+  function cargar() {
+    try {
+      var s = JSON.parse(localStorage.getItem(CLAVE));
+      if (s && s.casos && s.casos.length) return s;
+    } catch (e) { /* almacenamiento bloqueado o corrupto: se arranca de cero */ }
+    var casos = CASOS.plantillas.map(desdePlantilla);
+    return { casos: casos, actual: casos[casos.length - 1].id };
+  }
+
+  function guardar() {
+    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) { /* sin persistencia */ }
+  }
+
+  function caso() {
+    var c = estado.casos.filter(function (x) { return x.id === estado.actual; })[0];
+    if (!c) { c = estado.casos[0]; estado.actual = c.id; }
+    return c;
+  }
+
+  function hip(c, id) { return c.hipotesis.filter(function (h) { return h.id === id; })[0]; }
+  function dato(c, id) { return c.evidencia.filter(function (e) { return e.id === id; })[0]; }
+
+  /* Lo que se cambia después de revelar queda escrito. */
+  function anotar(c, texto) {
+    if (!c.revelado) return;
+    c.bitacora = c.bitacora || [];
+    c.bitacora.unshift({ t: new Date().toISOString(), texto: texto });
+  }
+
+  function oculto(c) { return c.sellado && !c.revelado; }
+
+  /* ── Formato ────────────────────────────────────────────────────── */
+
+  function pct(p) { return pctBase(p); }
+  function pctBase(p) {
+    if (p < 0.001) return '< 0,1 %';
+    if (p > 0.999) return '> 99,9 %';
+    return (p * 100).toLocaleString('es', { maximumFractionDigits: p < 0.1 || p > 0.9 ? 1 : 0 }) + ' %';
+  }
+  function num(x) { return (+x).toLocaleString('es', { maximumFractionDigits: 3 }); }
+  function factorTxt(f) {
+    if (f >= 1000) return '× ' + Math.round(f).toLocaleString('es');
+    return '× ' + f.toLocaleString('es', { maximumFractionDigits: f < 10 ? 1 : 0 });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function fecha(iso) {
+    return new Date(iso).toLocaleString('es', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function nivelTxt(entrada, escala) {
+    if (entrada && entrada.v != null && entrada.v !== '') return num(entrada.v);
+    var n = ESCALAS.nivel(escala, entrada && entrada.n);
+    return n ? n.nombre : (escala === 'credencia' ? 'Equilibrio' : 'Indiferente');
+  }
+
+  /* Íconos de trazo, 24×24, en el color del texto. */
+  var ICONOS = {
+    libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
+    capas: '<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+    copiar: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+    bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+    papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+  };
+  function icono(n) {
+    return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
+  }
+  function boton(accion, ic, titulo, cls) {
+    return '<button type="button" class="ico ' + (cls || '') + '" data-accion="' + accion + '" title="' + titulo + '" aria-label="' + titulo + '">' + icono(ic) + '</button>';
+  }
+
+  /* ── Componentes ────────────────────────────────────────────────── */
+
+  /* Selector de nivel: una fila de fichas, cada una con su barrita de altura
+     proporcional al valor. `ref` identifica qué se está fijando. */
+  function selector(escala, entrada, ref, color, grande) {
+    var niveles = ESCALAS[escala];
+    var actual = entrada && entrada.v != null && entrada.v !== '' ? null : (entrada && entrada.n) || (escala === 'credencia' ? 'c5' : 'e4');
+    var fichas = niveles.map(function (n) {
+      var on = n.k === actual;
+      var alto = n.inescrutable ? 100 : Math.max(6, Math.round(Math.sqrt(n.p) * 100));
+      return '<button type="button" class="ficha' + (on ? ' on' : '') + (n.inescrutable ? ' ficha--x' : '') +
+        '" data-nivel="' + n.k + '" aria-pressed="' + on + '" title="' + esc(n.nombre + ' — ' + n.sentido) + '">' +
+        '<span class="ficha__barra" style="height:' + alto + '%"></span>' +
+        '<span class="ficha__nombre">' + esc(n.nombre) + '</span></button>';
+    }).join('');
+    var v = entrada && entrada.v != null && entrada.v !== '' ? entrada.v : '';
+    return '<div class="sel' + (grande ? ' sel--grande' : '') + (v !== '' ? ' sel--num' : '') + '" data-ref="' + ref + '" data-escala="' + escala + '" style="--c:' + color + '">' +
+      '<div class="sel__fichas" role="group">' + fichas + '</div>' +
+      '<label class="sel__num"><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label>' +
+      '<p class="sel__leyenda" data-leyenda>' + leyenda(escala, entrada, grande) + '</p>' +
+      '</div>';
+  }
+
+  function leyenda(escala, entrada, completa) {
+    if (entrada && entrada.v != null && entrada.v !== '') return '<b>' + num(entrada.v) + '</b> — valor numérico directo.';
+    var n = ESCALAS.nivel(escala, entrada && entrada.n) || ESCALAS.nivel(escala, escala === 'credencia' ? 'c5' : 'e4');
+    var franja = n.inescrutable ? 'entre ' + pct(n.lo) + ' y ' + pct(n.hi) : '≈ ' + pct(n.p);
+    return '<b>' + esc(n.nombre) + '</b> <span class="sel__franja">' + franja + '</span> — ' + esc(n.sentido) +
+      (completa ? ' <span class="sel__implica">' + esc(n.implica) + '</span>' : '');
+  }
+
+  function barraApilada(dist, hips, cls) {
+    return '<div class="apilada ' + (cls || '') + '">' + dist.map(function (p, i) {
+      return '<span style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + hips[i].color + '" title="' + esc(hips[i].nombre) + ': ' + pct(p) + '">' +
+        (p > 0.08 ? '<em>' + pct(p) + '</em>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  /* Trayectoria: área apilada de los posteriors, dato a dato. */
+  function trayectoria(tray, hips, alto, evs) {
+    var W = 1000, H = alto || 150, n = tray.length;
+    if (n < 2) return '<p class="vacio">La trayectoria aparece con el primer dato.</p>';
+    var x = function (k) { return (k / (n - 1)) * W; };
+    var acum = tray.map(function () { return 0; });
+    var capas = hips.map(function (h, i) {
+      var arriba = tray.map(function (d, k) { return acum[k] + d[i]; });
+      var pts = arriba.map(function (v, k) { return x(k).toFixed(1) + ',' + (H - v * H).toFixed(1); });
+      var base = acum.map(function (v, k) { return x(k).toFixed(1) + ',' + (H - v * H).toFixed(1); }).reverse();
+      acum = arriba;
+      return '<path d="M' + pts.concat(base).join(' L') + 'Z" fill="' + h.color + '" fill-opacity=".78" stroke="' + h.color + '" stroke-width=".6"><title>' + esc(h.nombre) + '</title></path>';
+    }).join('');
+    var marcas = '';
+    for (var k = 0; k < n; k++) {
+      if (n <= 40 || k % Math.ceil(n / 20) === 0 || k === n - 1)
+        marcas += '<line x1="' + x(k) + '" x2="' + x(k) + '" y1="0" y2="' + H + '" class="tray__linea"/>';
+    }
+    return '<svg class="tray" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Trayectoria de los posteriors">' + capas + marcas +
+      '<line x1="0" x2="' + W + '" y1="' + H / 2 + '" y2="' + H / 2 + '" class="tray__medio"/></svg>' +
+      '<div class="tray__ejes">' + (n <= 25 ? tray.map(function (_, k) {
+        return '<span' + (k && evs && evs[k - 1] ? ' title="' + esc(evs[k - 1].titulo) + '"' : '') + '>' + (k ? 'E' + k : 'prior') + '</span>';
+      }).join('') : '<span>prior</span><span>E' + (n - 1) + '</span>') + '</div>';
+  }
+
+  /* ── Resultados ─────────────────────────────────────────────────── */
+
+  /* La barra principal: la distribución entera, grande, con el porcentaje y el
+     nombre dentro de cada tramo cuando cabe. */
+  function barraHero(dist, hips) {
+    return '<div class="hero__barra">' + dist.map(function (p, i) {
+      return '<span style="flex-grow:' + Math.max(p, 0.0001) + ';--c:' + hips[i].color + '" title="' + esc(hips[i].nombre) + ': ' + pct(p) + '">' +
+        (p > 0.05 ? '<b>' + pct(p) + '</b>' : '') + (p > 0.16 ? '<small>' + esc(hips[i].nombre) + '</small>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  var PESTANAS_RES = [['tray', 'Trayectoria'], ['sens', 'Sensibilidad'], ['imp', 'Influencia'], ['bit', 'Bitácora']];
+
+  function resultados(c, r) {
+    var H = c.hipotesis;
+    var orden = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
+    var a = orden[0], b = orden[1];
+    var uni = Bayes.calcular(c, { uniforme: true });
+    var dPrior = Math.abs(r.post[a].p - uni.post[a].p);
+
+    var tarjetas = orden.map(function (i, pos) {
+      var x = r.post[i], h = H[i], conBanda = x.hi - x.lo > 0.005;
+      return '<div class="rc' + (pos === 0 ? ' rc--lider' : '') + '" style="--c:' + h.color + '">' +
+        '<span class="rc__n"><i></i>' + esc(h.nombre) + '</span>' +
+        '<span class="rc__p" data-contar="' + x.p + '">' + pct(x.p) + '</span>' +
+        '<span class="rc__nivel">' + esc(x.nivel.nombre) + '</span>' +
+        '<span class="rc__pista">' + (conBanda ? '<span class="rc__banda" style="left:' + (x.lo * 100) + '%;width:' + ((x.hi - x.lo) * 100) + '%"></span>' : '') +
+          '<span class="rc__barra" style="width:' + (x.p * 100) + '%"></span></span>' +
+        (conBanda ? '<span class="rc__rango">banda ' + pct(x.lo) + ' – ' + pct(x.hi) + '</span>' : '') +
+      '</div>';
+    }).join('');
+
+    var avisos = [];
+    if (r.inescrutables) avisos.push(r.inescrutables + ' verosimilitud' + (r.inescrutables > 1 ? 'es inescrutables' : ' inescrutable') + ': la banda muestra lo que cuestan (Climenhaga 2025).');
+    if (dPrior > 0.15) avisos.push('Con priors iguales, «' + esc(H[a].nombre) + '» cambia ' + Math.round(dPrior * 100) + ' puntos: el prior está decidiendo buena parte del resultado.');
+
+    var tabs = PESTANAS_RES.filter(function (t) { return t[0] !== 'bit' || c.revelado; });
+    if (!tabs.some(function (t) { return t[0] === ui.resTab; })) ui.resTab = 'tray';
+
+    var panel;
+    if (ui.resTab === 'tray') panel = trayectoria(r.tray, H, 190, c.evidencia);
+    else if (ui.resTab === 'sens') panel =
+      '<div class="dist"><span class="dist__et">Tus priors</span>' + barraApilada(r.post.map(function (x) { return x.p; }), H) + '</div>' +
+      '<div class="dist"><span class="dist__et">Priors iguales</span>' + barraApilada(uni.post.map(function (x) { return x.p; }), H) + '</div>' +
+      '<p class="res__nota">Mismos datos, dos puntos de partida. Si las barras se parecen, decide la evidencia; si no, decide el prior' +
+      (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>';
+    else if (ui.resTab === 'imp') panel = influencia(c, r, a);
+    else panel = bitacora(c);
+
+    return '' +
+      '<div class="hero__dist">' +
+        '<div class="hero__prior"><span>Prior</span>' + barraApilada(r.priors, H, 'apilada--fina') + '</div>' +
+        barraHero(r.post.map(function (x) { return x.p; }), H) +
+        '<div class="hero__eje"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>' +
+      '</div>' +
+      '<div class="rcs">' + tarjetas + '</div>' +
+      (b != null ? '<p class="res__odds">' + esc(H[a].nombre) + ' frente a ' + esc(H[b].nombre) + ': <b>' + Bayes.odds(r.post[a].p, r.post[b].p) + '</b></p>' : '') +
+      (avisos.length ? '<div class="avisos">' + avisos.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '') +
+      '<div class="subtabs subtabs--res" role="tablist">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" aria-selected="' + (t[0] === ui.resTab) + '" class="' + (t[0] === ui.resTab ? 'on' : '') + '" data-accion="resTab" data-t="' + t[0] + '">' + t[1] +
+          (t[0] === 'bit' && (c.bitacora || []).length ? ' <small>' + c.bitacora.length + '</small>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="hero__panel">' + panel + '</div>';
+  }
+
+  function influencia(c, r, a) {
+    var H = c.hipotesis;
+    var imp = r.items.map(function (it, k) { return { k: k, it: it }; })
+      .filter(function (o) { return Math.abs(o.it.impacto) > 0.0005; })
+      .sort(function (p, q) { return Math.abs(q.it.impacto) - Math.abs(p.it.impacto); })
+      .slice(0, 10);
+    if (!imp.length) return '<p class="vacio">Ningún dato mueve todavía a «' + esc(H[a].nombre) + '».</p>';
+    var max = Math.abs(imp[0].it.impacto);
+    return '<p class="res__nota">Cuánto cambiaría «' + esc(H[a].nombre) + '» si se quitara cada dato.</p><div class="imps">' + imp.map(function (o) {
+      var e = c.evidencia[o.k], sube = o.it.impacto > 0;
+      return '<button type="button" class="imp" data-accion="selDato" data-id="' + e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(e.titulo || 'Sin título') + '</span>' +
+        '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.it.impacto) / max * 100) + '%"></span></span>' +
+        '<span class="imp__v">' + (sube ? '+' : '−') + (Math.abs(o.it.impacto) * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' pp</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function bitacora(c) {
+    var b = c.bitacora || [];
+    return '<p class="res__nota">Revelado el ' + fecha(c.revelado.t) + '. ' +
+      (b.length ? b.length + ' ajuste' + (b.length > 1 ? 's' : '') + ' después:' : 'Sin ajustes desde la revelación.') + '</p>' +
+      (b.length ? '<ul class="bitacora">' + b.slice(0, 30).map(function (x) { return '<li><time>' + fecha(x.t) + '</time> ' + esc(x.texto) + '</li>'; }).join('') + '</ul>' : '');
+  }
+
+  function velo(c) {
+    var n = c.evidencia.length;
+    return '<div class="velo"><div class="sello" aria-hidden="true"><span>Σ</span></div>' +
+      '<div><p class="velo__t">Resultado sellado</p>' +
+      '<p class="velo__d">Pesá cada dato por sí mismo. El posterior, la trayectoria y la fuerza de cada dato quedan ocultos hasta que decidas revelarlos.</p></div>' +
+      '<a class="btn btn--rubrica" href="#revelacion">Ir a la revelación' + (n ? ' (' + n + ' datos)' : '') + '</a></div>';
+  }
+
+  /* ── Vista: Taller ──────────────────────────────────────────────── */
+
+  function pintarTaller() {
+    var c = caso(), v = $('#v-taller');
+    var opciones = estado.casos.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.titulo || 'Sin título') + '</option>';
+    }).join('');
+    var plantillas = CASOS.plantillas.map(function (p, i) {
+      return '<button type="button" data-accion="plantilla" data-i="' + i + '">' + esc(p.titulo) + '</button>';
+    }).join('');
+    if (!dato(c, ui.sel)) ui.sel = c.evidencia.length ? c.evidencia[0].id : null;
+
+    v.innerHTML = '' +
+    '<div class="barra">' +
+      '<label class="barra__caso"><span class="visually-hidden">Caso</span>' + icono('libro') + '<select data-accion="elegir" aria-label="Caso">' + opciones + '</select></label>' +
+      '<div class="barra__acc" role="toolbar" aria-label="Acciones del caso">' +
+        boton('nuevo', 'mas', 'Caso nuevo') +
+        '<details class="menu"><summary class="ico" title="Plantillas" aria-label="Plantillas">' + icono('capas') + '</summary><div class="menu__lista"><p class="menu__t">Plantillas</p>' + plantillas + '</div></details>' +
+        boton('duplicar', 'copiar', 'Duplicar caso') +
+        boton('exportar', 'bajar', 'Exportar como archivo') +
+        boton('importar', 'subir', 'Importar archivo') +
+        boton('borrar', 'papelera', 'Borrar este caso', 'ico--peligro') +
+      '</div>' +
+      '<label class="interruptor" title="Modo revelación: oculta el resultado hasta que lo reveles explícitamente">' +
+        '<input type="checkbox" data-accion="sellar"' + (c.sellado ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Sellar</span></label>' +
+    '</div>' +
+
+    '<header class="caso-cab">' +
+      '<input class="caso-cab__titulo" data-campo="titulo" value="' + esc(c.titulo) + '" placeholder="Título del caso" aria-label="Título del caso">' +
+      '<textarea class="caso-cab__desc" data-campo="desc" rows="2" placeholder="La pregunta, el contexto, el conocimiento de fondo que se da por sentado." aria-label="Descripción">' + esc(c.desc) + '</textarea>' +
+    '</header>' +
+
+    '<section class="hero" data-hero aria-live="polite"></section>' +
+
+    '<div class="subtabs subtabs--main" role="tablist">' +
+      '<button type="button" role="tab" aria-selected="' + (ui.tab === 'ev') + '" class="' + (ui.tab === 'ev' ? 'on' : '') + '" data-accion="tab" data-t="ev"><span class="seccion__num">II</span> Evidencia <small>' + c.evidencia.length + '</small></button>' +
+      '<button type="button" role="tab" aria-selected="' + (ui.tab === 'hip') + '" class="' + (ui.tab === 'hip' ? 'on' : '') + '" data-accion="tab" data-t="hip"><span class="seccion__num">I</span> Hipótesis y priors <small>' + c.hipotesis.length + '</small></button>' +
+    '</div>' +
+
+    (ui.tab === 'hip' ?
+      '<section class="seccion">' +
+        '<p class="seccion__ayuda">Excluyentes entre sí. Su prior: qué tan probable es cada una antes de los datos. <a href="#enciclopedia/priors">¿De dónde sale un prior?</a></p>' +
+        '<div class="hips">' + c.hipotesis.map(function (h) { return tarjetaHip(c, h); }).join('') + '</div>' +
+        '<button type="button" class="agregar" data-accion="addHip">+ Agregar hipótesis</button>' +
+      '</section>'
+    :
+      '<section class="seccion">' +
+        '<p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
+        '<div class="md">' +
+          '<nav class="md__lista" aria-label="Datos">' + c.evidencia.map(function (e, k) { return itemDato(c, e, k); }).join('') +
+            '<button type="button" class="agregar agregar--lista" data-accion="addDato">+ Agregar dato</button></nav>' +
+          '<div class="md__det">' + detalleDato(c) + '</div>' +
+        '</div>' +
+      '</section>') +
+
+    '<div class="mini" data-mini aria-hidden="true"></div>';
+
+    refrescar();
+    vigilarHero();
+  }
+
+  /* Mapa de calor de un dato: una celda por hipótesis, más opaca cuanto más la
+     espera. Son insumos, no resultados, así que se ven aun sellado. */
+  function calor(c, e) {
+    return c.hipotesis.map(function (h) {
+      var L = Bayes.valor(e.lik && e.lik[h.id], 'expectativa');
+      return '<i class="' + (L.inescrutable ? 'x' : '') + '" style="--c:' + h.color + ';opacity:' + (L.inescrutable ? 1 : (0.12 + 0.88 * Math.sqrt(L.p)).toFixed(2)) + '" title="' + esc(h.nombre + ': ' + nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '"></i>';
+    }).join('');
+  }
+
+  function itemDato(c, e, k) {
+    return '<button type="button" class="li' + (e.id === ui.sel ? ' on' : '') + '" data-accion="selDato" data-id="' + e.id + '">' +
+      '<span class="li__n">E' + (k + 1) + '</span>' +
+      '<span class="li__t">' + esc(e.titulo || 'Sin título') + '</span>' +
+      '<span class="li__calor">' + calor(c, e) + '</span>' +
+      '<span class="li__fz" data-lifz></span></button>';
+  }
+
+  function detalleDato(c) {
+    var k = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
+    if (k < 0) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
+    return tarjetaDato(c, c.evidencia[k], k) +
+      '<nav class="md__nav">' +
+        (k > 0 ? '<button type="button" class="btn" data-accion="selDato" data-id="' + c.evidencia[k - 1].id + '">← E' + k + '</button>' : '<span></span>') +
+        '<span class="md__pos">' + (k + 1) + ' / ' + c.evidencia.length + '</span>' +
+        (k < c.evidencia.length - 1 ? '<button type="button" class="btn" data-accion="selDato" data-id="' + c.evidencia[k + 1].id + '">E' + (k + 2) + ' →</button>' : '<button type="button" class="btn" data-accion="addDato">+ Dato</button>') +
+      '</nav>';
+  }
+
+  function tarjetaHip(c, h) {
+    return '<article class="hip" data-h="' + h.id + '" style="--c:' + h.color + '">' +
+      '<div class="hip__cab">' +
+        '<label class="hip__color" title="Color"><input type="color" value="' + h.color + '" data-hcampo="color"></label>' +
+        '<input class="hip__nombre" value="' + esc(h.nombre) + '" data-hcampo="nombre" placeholder="Nombre de la hipótesis" aria-label="Nombre">' +
+        '<span class="hip__prior" data-priornorm></span>' +
+        (c.hipotesis.length > 2 ? '<button type="button" class="quitar" data-accion="quitarHip" title="Quitar hipótesis" aria-label="Quitar hipótesis">×</button>' : '') +
+      '</div>' +
+      '<textarea class="hip__desc" rows="1" data-hcampo="desc" placeholder="Qué afirma, en una línea." aria-label="Descripción">' + esc(h.desc) + '</textarea>' +
+      '<div class="hip__sel"><span class="et">Prior</span>' + selector('credencia', h.prior, 'prior:' + h.id, h.color) + '</div>' +
+    '</article>';
+  }
+
+  function tarjetaDato(c, e, k) {
+    var deps = ESCALAS.dependencia.map(function (d) {
+      return '<option value="' + d.k + '"' + ((e.dep || 'ind') === d.k ? ' selected' : '') + '>' + d.nombre + '</option>';
+    }).join('');
+    return '<article class="ev" data-e="' + e.id + '">' +
+      '<div class="ev__cab">' +
+        '<span class="ev__num">E' + (k + 1) + '</span>' +
+        '<textarea class="ev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato, como un hecho: «la tumba fue hallada vacía»" aria-label="Dato">' + esc(e.titulo) + '</textarea>' +
+        '<button type="button" class="quitar" data-accion="quitarDato" title="Quitar dato" aria-label="Quitar dato">×</button>' +
+      '</div>' +
+      '<textarea class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
+      '<div class="ev__filas">' + c.hipotesis.map(function (h) {
+        return '<div class="ev__fila" style="--c:' + h.color + '"><span class="ev__h"><i></i>' + esc(h.nombre) + '</span>' +
+          selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>';
+      }).join('') + '</div>' +
+      '<div class="ev__pie"><label class="ev__dep"><span>Independencia</span><select data-ecampo="dep">' + deps + '</select></label>' +
+      '<span class="ev__fuerza" data-fuerza></span></div>' +
+    '</article>';
+  }
+
+  function fuerzaHtml(c, it, corta) {
+    if (it.favorece < 0) return corta ? '<span class="fz fz--nula">—</span>' :
+      '<span class="fz fz--nula">No discrimina</span> <span class="fz__d">todas las hipótesis lo esperan igual</span>';
+    var hf = c.hipotesis[it.favorece], hd = c.hipotesis[it.desfavorece];
+    var cls = 'fz fz--' + it.fuerza.nombre.toLowerCase().replace(' ', '-');
+    if (corta) return '<span class="' + cls + '" style="--c:' + hf.color + '" title="Favorece a ' + esc(hf.nombre) + ' ' + factorTxt(it.factor) + '">' + factorTxt(it.factor) + '</span>';
+    return 'Favorece a <b style="color:' + hf.color + '">' + esc(hf.nombre) + '</b> frente a <b style="color:' + hd.color + '">' + esc(hd.nombre) + '</b> ' +
+      '<span class="fz">' + factorTxt(it.factor) + '</span> <span class="' + cls + '">' + it.fuerza.nombre + '</span>';
+  }
+
+  /* Actualiza todo lo derivado sin tocar los campos. */
+  function refrescar() {
+    var c = caso(), r = Bayes.calcular(c), sell = oculto(c);
+
+    $$('[data-h]').forEach(function (el) {
+      var i = c.hipotesis.findIndex(function (h) { return h.id === el.dataset.h; });
+      var p = $('[data-priornorm]', el);
+      if (p && i >= 0) p.textContent = 'prior ' + pct(r.priors[i]);
+    });
+
+    c.evidencia.forEach(function (e, k) {
+      var it = r.items[k];
+      var li = $('.li[data-id="' + e.id + '"]');
+      if (li) {
+        $('.li__calor', li).innerHTML = calor(c, e);
+        $('[data-lifz]', li).innerHTML = sell ? '' : fuerzaHtml(c, it, true);
+      }
+      var f = $('[data-e="' + e.id + '"] [data-fuerza]');
+      if (f) f.innerHTML = sell ? '<span class="oculto">fuerza sellada</span>' : fuerzaHtml(c, it);
+    });
+
+    var hero = $('[data-hero]');
+    if (hero) hero.innerHTML = sell ? velo(c) : resultados(c, r);
+
+    var mini = $('[data-mini]');
+    if (mini) mini.innerHTML = sell ? '<span class="mini__sello">Σ</span><span class="mini__t">Resultado sellado</span>' :
+      barraHero(r.post.map(function (x) { return x.p; }), c.hipotesis) +
+      '<span class="mini__t" style="color:' + c.hipotesis[r.lider].color + '">' + esc(c.hipotesis[r.lider].nombre) + ' ' + pct(r.post[r.lider].p) + '</span>';
+  }
+
+  /* La barra mini aparece cuando el resultado grande sale de la pantalla. */
+  var observador;
+  function vigilarHero() {
+    if (observador) observador.disconnect();
+    var hero = $('[data-hero]'), mini = $('[data-mini]');
+    if (!hero || !mini || !window.IntersectionObserver) return;
+    observador = new IntersectionObserver(function (es) {
+      mini.classList.toggle('on', !es[0].isIntersecting && es[0].boundingClientRect.top < 0);
+    }, { rootMargin: '-64px 0px 0px 0px' });
+    observador.observe(hero);
+    mini.onclick = function () { hero.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  }
+
+  /* ── Vista: Revelación ──────────────────────────────────────────── */
+
+  function pasosDe(c) { return c.evidencia.length + 3; } // intro+priors, datos, intuición, revelación
+
+  function pintarRevelacion() {
+    var c = caso(), v = $('#v-revelacion');
+    var total = pasosDe(c);
+    if (ui.paso >= total) ui.paso = total - 1;
+
+    var puntos = '';
+    for (var i = 0; i < total; i++) {
+      var tipo = i === 0 ? 'priors' : i === total - 2 ? 'intuición' : i === total - 1 ? 'revelación' : 'dato ' + i;
+      puntos += '<button type="button" class="pasos__p' + (i === ui.paso ? ' on' : '') + (i < ui.paso ? ' hecho' : '') +
+        (i === total - 1 ? ' pasos__p--final' : '') + '" data-accion="irPaso" data-i="' + i + '" title="' + tipo + '"' +
+        (i === total - 1 && !c.revelado ? ' disabled' : '') + '></button>';
+    }
+
+    var cuerpo;
+    if (ui.paso === 0) cuerpo = pasoPriors(c);
+    else if (ui.paso === total - 2) cuerpo = pasoIntuicion(c);
+    else if (ui.paso === total - 1) cuerpo = pasoRevelado(c);
+    else cuerpo = pasoDato(c, ui.paso - 1);
+
+    v.innerHTML = '' +
+      '<div class="rev">' +
+        '<header class="rev__cab">' +
+          '<p class="rev__caso">' + esc(c.titulo) + ' <a href="#taller" class="rev__cambiar">cambiar caso</a></p>' +
+          '<div class="pasos">' + puntos + '</div>' +
+          '<p class="rev__prog">' + (ui.paso === 0 ? 'Priors' : ui.paso === total - 2 ? 'Antes de revelar' : ui.paso === total - 1 ? 'Revelación' : 'Dato ' + ui.paso + ' de ' + c.evidencia.length) + '</p>' +
+        '</header>' +
+        '<div class="rev__cuerpo">' + cuerpo + '</div>' +
+      '</div>';
+
+    if (ui.recienRevelado) animarRevelacion();
+  }
+
+  function navRev(atras, adelante, etAdelante) {
+    return '<nav class="rev__nav">' +
+      (atras ? '<button type="button" class="btn" data-accion="pasoAtras">← Anterior</button>' : '<span></span>') +
+      (adelante ? '<button type="button" class="btn btn--rubrica" data-accion="pasoAdelante">' + (etAdelante || 'Siguiente →') + '</button>' : '') +
+    '</nav>';
+  }
+
+  function pasoPriors(c) {
+    var aviso = c.revelado ?
+      '<div class="aviso">Este caso ya fue revelado el ' + fecha(c.revelado.t) + '. <button type="button" class="btn btn--chico" data-accion="resellar">Sellar de nuevo y repetir</button></div>' :
+      '';
+    return aviso +
+      '<h1 class="rev__h">Antes de mirar la evidencia</h1>' +
+      '<p class="rev__lead">El modo revelación oculta todo número derivado hasta el final. Pesás cada dato por sí mismo, sin ver adónde va el total, y el resultado se descubre de una vez. Lo que cambies después queda registrado.</p>' +
+      '<p class="rev__guia">Primero, los priors: dado sólo el conocimiento de fondo, ¿qué tan probable es cada hipótesis? No importa que sumen 100 %: cuenta la proporción.</p>' +
+      '<div class="rev__hips">' + c.hipotesis.map(function (h) {
+        return '<div class="rev__hip" data-h="' + h.id + '" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
+          (h.desc ? '<p>' + esc(h.desc) + '</p>' : '') + selector('credencia', h.prior, 'prior:' + h.id, h.color, true) + '</div>';
+      }).join('') + '</div>' +
+      (c.evidencia.length ? navRev(false, true, 'Empezar a pesar →') : '<p class="vacio">Este caso no tiene datos todavía. Agregalos en el <a href="#taller">taller</a>.</p>');
+  }
+
+  function pasoDato(c, k) {
+    var e = c.evidencia[k];
+    var deps = ESCALAS.dependencia.map(function (d) {
+      return '<option value="' + d.k + '"' + ((e.dep || 'ind') === d.k ? ' selected' : '') + '>' + d.nombre + ' — ' + d.sentido + '</option>';
+    }).join('');
+    return '<article class="rev__dato" data-e="' + e.id + '">' +
+      '<p class="rev__eti">E' + (k + 1) + '</p>' +
+      '<h1 class="rev__h"><textarea class="rev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato" aria-label="Dato">' + esc(e.titulo) + '</textarea></h1>' +
+      '<textarea class="rev__nota" rows="3" data-ecampo="nota" placeholder="La razón de los pesos." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
+      '<p class="rev__guia">Hipótesis por hipótesis: <i>si fuera verdadera, ¿cuánto esperarías encontrar esto?</i> Mirá el dato, no el total.</p>' +
+      c.hipotesis.map(function (h) {
+        return '<div class="rev__fila" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
+          selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color, true) + '</div>';
+      }).join('') +
+      '<label class="rev__dep"><span>Independencia de este dato</span><select data-ecampo="dep">' + deps + '</select></label>' +
+    '</article>' + navRev(true, true, k === c.evidencia.length - 1 ? 'Terminar de pesar →' : null);
+  }
+
+  function pasoIntuicion(c) {
+    var it = c.intuicion || {};
+    return '<h1 class="rev__h">Antes de revelar: tu intuición</h1>' +
+      '<p class="rev__lead">Declarala ahora, antes de ver el número. Después vas a poder comparar lo que el cálculo dice con lo que esperabas, y la diferencia es información sobre tu propio juicio.</p>' +
+      '<div class="intu">' +
+        '<p class="rev__guia">¿Cuál creés que va a resultar la más probable?</p>' +
+        '<div class="intu__hips">' + c.hipotesis.map(function (h) {
+          return '<button type="button" class="intu__h' + (it.h === h.id ? ' on' : '') + '" style="--c:' + h.color + '" data-accion="intuH" data-id="' + h.id + '"><i></i>' + esc(h.nombre) + '</button>';
+        }).join('') + '</div>' +
+        '<p class="rev__guia">¿Con cuánta probabilidad?</p>' +
+        selector('credencia', it.n ? { n: it.n } : null, 'intu', it.h ? hip(c, it.h).color : '#B4553E', true) +
+      '</div>' +
+      '<div class="revelar">' +
+        '<button type="button" class="revelar__btn" data-accion="revelar"' + (it.h ? '' : ' disabled') + '>' +
+          '<span class="sello sello--grande" aria-hidden="true"><span>Σ</span></span><span class="revelar__t">Revelar</span></button>' +
+        (it.h ? '' : '<p class="res__nota">Elegí una hipótesis para poder revelar.</p>') +
+      '</div>' + navRev(true, false);
+  }
+
+  function pasoRevelado(c) {
+    if (!c.revelado) return pasoIntuicion(c);
+    var r = Bayes.calcular(c), H = c.hipotesis, it = c.intuicion || {};
+    var ih = H.findIndex(function (h) { return h.id === it.h; });
+    var cmp = '';
+    if (ih >= 0) {
+      var esperado = ESCALAS.nivel('credencia', it.n || 'c5');
+      var acerto = ih === r.lider;
+      var real = r.post[ih].p;
+      cmp = '<div class="cmp"><h3 class="res__t">Tu intuición</h3><p>Esperabas <b style="color:' + H[ih].color + '">' + esc(H[ih].nombre) + '</b> como <b>' + esc(esperado.nombre) + '</b> (≈ ' + pct(esperado.p) + '). ' +
+        'Resultó ' + pct(real) + ' — <i>' + esc(ESCALAS.leer(real).nombre.toLowerCase()) + '</i>' +
+        (acerto ? ', y es la más probable.' : '; la más probable es <b style="color:' + H[r.lider].color + '">' + esc(H[r.lider].nombre) + '</b>.') + '</p>' +
+        '<p class="res__nota">' + (Math.abs(real - esperado.p) < 0.1 ? 'Tu intuición y tu evaluación dato por dato coinciden.' :
+          'La diferencia entre intuición y cálculo vale como pregunta: ¿qué sabía tu intuición que no cargaste como dato, o qué pesó en ella que no resistiría la nota?') + '</p></div>';
+    }
+    return '<div class="revelado">' +
+      '<h1 class="rev__h">Revelación</h1>' +
+      '<p class="rev__lead">' + esc(c.titulo) + '. ' + c.evidencia.length + ' datos pesados uno por uno.</p>' +
+      '<section class="hero hero--rev">' + resultados(c, r) + '</section>' +
+      '<div class="revelado__grid">' + cmp +
+      '<div class="cmp"><h3 class="res__t">Ahora</h3><p>Volvé al <a href="#taller">taller</a> para revisar. Cualquier ajuste queda en la bitácora del caso, con fecha.</p>' +
+      '<button type="button" class="btn" data-accion="resellar">Sellar de nuevo y repetir</button></div></div></div>';
+  }
+
+  function animarRevelacion() {
+    ui.recienRevelado = false;
+    var v = $('#v-revelacion');
+    v.classList.add('revelando');
+    $$('[data-contar]', v).forEach(function (el) {
+      var fin = +el.dataset.contar, t0 = performance.now(), dur = 1600;
+      (function paso(t) {
+        var x = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - x, 3);
+        el.textContent = pct(fin * e);
+        if (x < 1) requestAnimationFrame(paso); else el.textContent = pct(fin);
+      })(t0);
+    });
+    setTimeout(function () { v.classList.remove('revelando'); }, 2600);
+  }
+
+  /* ── Vista: Enciclopedia ────────────────────────────────────────── */
+
+  function todasEntradas() {
+    var out = [];
+    ENCICLOPEDIA.forEach(function (s) { s.entradas.forEach(function (e) { out.push({ s: s, e: e }); }); });
+    return out;
+  }
+
+  function pintarEnciclopedia() {
+    var v = $('#v-enciclopedia');
+    var todas = todasEntradas();
+    var actual = todas.filter(function (x) { return x.e.id === ui.encId; })[0] || todas[0];
+    var idx = todas.indexOf(actual);
+
+    v.innerHTML = '' +
+      '<div class="enc">' +
+        '<aside class="enc__indice">' +
+          '<input type="search" class="enc__buscar" placeholder="Buscar en la enciclopedia" value="' + esc(ui.encQ) + '" data-accion="buscar" aria-label="Buscar">' +
+          '<nav data-indice>' + indice(actual.e.id) + '</nav>' +
+        '</aside>' +
+        '<article class="enc__art">' +
+          '<p class="enc__seccion">' + esc(actual.s.titulo) + '</p>' +
+          '<h1 class="enc__h">' + esc(actual.e.titulo) + '</h1>' +
+          '<p class="enc__lema">' + esc(actual.e.lema) + '</p>' +
+          '<div class="enc__cuerpo">' + actual.e.cuerpo + '</div>' +
+          (actual.e.fuentes.length ? '<section class="enc__fuentes"><h2>Fuentes</h2><ul>' +
+            actual.e.fuentes.map(function (k) { return '<li>' + esc(F[k]) + '</li>'; }).join('') + '</ul></section>' : '') +
+          '<nav class="enc__nav">' +
+            (idx > 0 ? '<a href="#enciclopedia/' + todas[idx - 1].e.id + '">← ' + esc(todas[idx - 1].e.titulo) + '</a>' : '<span></span>') +
+            (idx < todas.length - 1 ? '<a href="#enciclopedia/' + todas[idx + 1].e.id + '">' + esc(todas[idx + 1].e.titulo) + ' →</a>' : '') +
+          '</nav>' +
+        '</article>' +
+      '</div>';
+
+    var esc_ = $('[data-escalas]', v); if (esc_) esc_.innerHTML = paginaEscalas();
+    var fu = $('[data-fuentes]', v); if (fu) fu.innerHTML = paginaFuentes();
+  }
+
+  function indice(activo) {
+    var q = ui.encQ.trim().toLowerCase();
+    var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+    var nq = norm(q);
+    return ENCICLOPEDIA.map(function (s) {
+      var es = s.entradas.filter(function (e) {
+        return !nq || norm(e.titulo + ' ' + e.lema + ' ' + e.cuerpo.replace(/<[^>]+>/g, ' ')).indexOf(nq) >= 0;
+      });
+      if (!es.length) return '';
+      return '<p class="enc__sec">' + esc(s.titulo) + '</p><ul>' + es.map(function (e) {
+        return '<li><a href="#enciclopedia/' + e.id + '"' + (e.id === activo ? ' class="on" aria-current="page"' : '') + '>' + esc(e.titulo) + '</a></li>';
+      }).join('') + '</ul>';
+    }).join('') || '<p class="vacio">Nada coincide.</p>';
+  }
+
+  function paginaEscalas() {
+    var pct = function (x) { return x === 0 ? '0 %' : x === 1 ? '100 %' : pctBase(x); }; // los bordes de una franja son exactos
+    function bloque(titulo, intro, filas) {
+      return '<section class="esc"><h2>' + titulo + '</h2><p>' + intro + '</p><div class="esc__grid">' + filas + '</div></section>';
+    }
+    var cred = ESCALAS.credencia.map(function (n) {
+      return '<div class="esc__item"><span class="esc__barra"><span style="height:' + (n.p * 100) + '%"></span></span><div>' +
+        '<h3>' + n.nombre + ' <small>' + pct(n.lo) + ' – ' + pct(n.hi) + ' · cálculo ' + pct(n.p) + '</small></h3>' +
+        '<p><b>Significa:</b> ' + n.sentido + '</p><p><b>Implica:</b> ' + n.implica + '</p></div></div>';
+    }).join('');
+    var expe = ESCALAS.expectativa.map(function (n) {
+      return '<div class="esc__item' + (n.inescrutable ? ' esc__item--x' : '') + '"><span class="esc__barra"><span style="height:' + (n.inescrutable ? 100 : Math.sqrt(n.p) * 100) + '%"></span></span><div>' +
+        '<h3>' + n.nombre + ' <small>' + (n.inescrutable ? 'cualquier valor entre ' + pct(n.lo) + ' y ' + pct(n.hi) : pct(n.lo) + ' – ' + pct(n.hi) + ' · cálculo ' + pct(n.p)) + '</small></h3>' +
+        '<p><b>Significa:</b> ' + n.sentido + '</p><p><b>Implica:</b> ' + n.implica + '</p></div></div>';
+    }).join('');
+    var fz = ESCALAS.fuerza.map(function (n, i) {
+      var sig = ESCALAS.fuerza[i + 1];
+      return '<div class="esc__item"><span class="fz fz--' + n.nombre.toLowerCase().replace(' ', '-') + '">' + n.nombre + '</span><div>' +
+        '<h3>Factor ' + (sig ? 'de ' + num(n.min) + ' a ' + num(sig.min) : 'mayor que ' + num(n.min)) + '</h3><p>' + n.sentido + '</p></div></div>';
+    }).join('');
+    var dep = ESCALAS.dependencia.map(function (n) {
+      return '<div class="esc__item"><span class="fz">^' + num(n.peso) + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
+    }).join('');
+    return bloque('Credencia', 'Para los priors y para leer los posteriors: qué tan probable es una hipótesis. Franjas adaptadas de Kent (1964) y del lenguaje calibrado del IPCC, sin solapamiento. El valor «cálculo» es el que entra a la fórmula; la franja dice qué abarca el nombre. Sólo «Inescrutable» abre una banda de incertidumbre en el resultado.', cred) +
+      bloque('Expectativa', 'Para la verosimilitud P(E | H): si la hipótesis fuera verdadera, ¿cuánto esperaría encontrar el dato? Sólo importan las proporciones entre hipótesis: si todas están en el mismo nivel, el dato no pesa.', expe) +
+      bloque('Fuerza de un dato', 'El factor de Bayes entre la hipótesis que más espera el dato y la que menos, con los umbrales de Jeffreys (1939) en la versión de Kass y Raftery (1995).', fz) +
+      bloque('Independencia', 'Exponente sobre el factor del dato. Un atenuador heurístico, no un teorema (ver «Evidencia acumulativa e independencia»).', dep);
+  }
+
+  function paginaFuentes() {
+    var usadas = {};
+    todasEntradas().forEach(function (x) { x.e.fuentes.forEach(function (k) { usadas[k] = 1; }); });
+    return '<ul class="biblio">' + Object.keys(usadas).map(function (k) { return F[k]; }).sort(function (a, b) { return a.localeCompare(b, 'es'); })
+      .map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+  }
+
+  /* ── Enrutado ───────────────────────────────────────────────────── */
+
+  function ruta() {
+    var h = (location.hash || '#taller').slice(1).split('/');
+    ui.vista = ['taller', 'revelacion', 'enciclopedia'].indexOf(h[0]) >= 0 ? h[0] : 'taller';
+    if (ui.vista === 'enciclopedia' && h[1]) ui.encId = h[1];
+    if (ui.vista === 'revelacion') {
+      // entrar a la revelación sella el caso; uno ya revelado abre en su resultado
+      var c = caso();
+      if (c.revelado) ui.paso = pasosDe(c) - 1;
+      else if (!c.sellado) { c.sellado = true; ui.paso = 0; guardar(); }
+    }
+    pintar();
+    window.scrollTo(0, 0);
+  }
+
+  function pintar() {
+    ['taller', 'revelacion', 'enciclopedia'].forEach(function (v) {
+      $('#v-' + v).hidden = v !== ui.vista;
+    });
+    $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.dataset.nav === ui.vista); });
+    if (ui.vista === 'taller') pintarTaller();
+    else if (ui.vista === 'revelacion') pintarRevelacion();
+    else pintarEnciclopedia();
+  }
+
+  /* ── Eventos ────────────────────────────────────────────────────── */
+
+  function fijarEntrada(c, ref, entrada) {
+    var p = ref.split(':');
+    if (p[0] === 'prior') {
+      var h = hip(c, p[1]);
+      anotar(c, 'Prior de «' + h.nombre + '»: ' + nivelTxt(h.prior, 'credencia') + ' → ' + nivelTxt(entrada, 'credencia'));
+      h.prior = entrada;
+    } else if (p[0] === 'lik') {
+      var e = dato(c, p[1]), hh = hip(c, p[2]);
+      e.lik = e.lik || {};
+      anotar(c, '«' + (e.titulo || 'dato') + '» bajo «' + hh.nombre + '»: ' + nivelTxt(e.lik[p[2]], 'expectativa') + ' → ' + nivelTxt(entrada, 'expectativa'));
+      e.lik[p[2]] = entrada;
+    } else if (p[0] === 'intu') {
+      c.intuicion = c.intuicion || {};
+      c.intuicion.n = entrada.n || ESCALAS.leer(+entrada.v || 0.5).k;
+    }
+  }
+
+  function repintarSelector(sel, entrada) {
+    var escala = sel.dataset.escala;
+    var grande = sel.classList.contains('sel--grande');
+    var esNum = entrada && entrada.v != null && entrada.v !== '';
+    $$('.ficha', sel).forEach(function (f) {
+      var on = !esNum && f.dataset.nivel === entrada.n;
+      f.classList.toggle('on', on);
+      f.setAttribute('aria-pressed', on);
+    });
+    sel.classList.toggle('sel--num', !!esNum);
+    if (!esNum) $('[data-num]', sel).value = '';
+    $('[data-leyenda]', sel).innerHTML = leyenda(escala, entrada, grande);
+  }
+
+  document.addEventListener('click', function (ev) {
+    var c = caso();
+    var ficha = ev.target.closest('.ficha');
+    if (ficha) {
+      var sel = ficha.closest('.sel'), entrada = { n: ficha.dataset.nivel };
+      fijarEntrada(c, sel.dataset.ref, entrada);
+      repintarSelector(sel, entrada);
+      guardar(); refrescar();
+      if (sel.dataset.ref === 'intu') pintarRevelacion();
+      return;
+    }
+
+    var b = ev.target.closest('[data-accion]');
+    if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+    var a = b.dataset.accion;
+    var card = b.closest('[data-h]'), cardE = b.closest('[data-e]');
+
+    switch (a) {
+      case 'nuevo':
+        var n = desdePlantilla(CASOS.vacio());
+        estado.casos.push(n); estado.actual = n.id; break;
+      case 'plantilla':
+        var p = desdePlantilla(CASOS.plantillas[+b.dataset.i]);
+        estado.casos.push(p); estado.actual = p.id;
+        b.closest('details').open = false; break;
+      case 'duplicar':
+        var d = desdePlantilla(c);
+        d.titulo = c.titulo + ' (copia)'; d.sellado = false; d.revelado = null; d.bitacora = []; d.intuicion = null;
+        estado.casos.push(d); estado.actual = d.id; break;
+      case 'borrar':
+        if (!confirm('¿Borrar «' + c.titulo + '»? No se puede deshacer (salvo que lo hayas exportado).')) return;
+        estado.casos = estado.casos.filter(function (x) { return x.id !== c.id; });
+        if (!estado.casos.length) estado.casos.push(desdePlantilla(CASOS.vacio()));
+        estado.actual = estado.casos[0].id; break;
+      case 'exportar': exportar(c); return;
+      case 'importar': $('#importar').click(); return;
+      case 'addHip':
+        var color = CASOS.COLORES.filter(function (x) { return !c.hipotesis.some(function (h) { return h.color === x; }); })[0] || CASOS.COLORES[c.hipotesis.length % CASOS.COLORES.length];
+        var nh = { id: uid(), nombre: 'Hipótesis ' + String.fromCharCode(65 + c.hipotesis.length), desc: '', prior: { n: 'c5' }, color: color };
+        c.hipotesis.push(nh); anotar(c, 'Hipótesis agregada: «' + nh.nombre + '»'); break;
+      case 'quitarHip':
+        var h = hip(c, card.dataset.h);
+        if (!confirm('¿Quitar la hipótesis «' + h.nombre + '» y sus verosimilitudes?')) return;
+        c.hipotesis = c.hipotesis.filter(function (x) { return x !== h; });
+        c.evidencia.forEach(function (e) { if (e.lik) delete e.lik[h.id]; });
+        anotar(c, 'Hipótesis quitada: «' + h.nombre + '»'); break;
+      case 'addDato':
+        var ne = { id: uid(), titulo: '', nota: '', lik: {}, dep: 'ind' };
+        c.evidencia.push(ne); anotar(c, 'Dato agregado (E' + c.evidencia.length + ')');
+        ui.sel = ne.id; ui.tab = 'ev';
+        guardar(); pintar();
+        var el = $('[data-e="' + ne.id + '"] .ev__titulo'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        return;
+      case 'quitarDato':
+        var e = dato(c, cardE.dataset.e);
+        if ((e.titulo || e.nota) && !confirm('¿Quitar el dato «' + (e.titulo || 'sin título') + '»?')) return;
+        var ki = c.evidencia.indexOf(e);
+        c.evidencia = c.evidencia.filter(function (x) { return x !== e; });
+        var vecino = c.evidencia[Math.min(ki, c.evidencia.length - 1)];
+        ui.sel = vecino ? vecino.id : null;
+        anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»'); break;
+      case 'tab': ui.tab = b.dataset.t; break;
+      case 'resTab':
+        ui.resTab = b.dataset.t;
+        if (ui.vista === 'taller') { refrescar(); return; }
+        break;
+      case 'selDato':
+        ui.sel = b.dataset.id; ui.tab = 'ev';
+        if (ui.vista !== 'taller') { location.hash = '#taller'; return; }
+        pintar();
+        var det = $('.md__det');
+        if (det && det.getBoundingClientRect().top < 64) det.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        return;
+      case 'pasoAdelante': ui.paso++; pintar(); window.scrollTo(0, 0); return;
+      case 'pasoAtras': ui.paso = Math.max(0, ui.paso - 1); pintar(); window.scrollTo(0, 0); return;
+      case 'irPaso': ui.paso = +b.dataset.i; pintar(); return;
+      case 'intuH':
+        c.intuicion = c.intuicion || {};
+        c.intuicion.h = b.dataset.id;
+        if (!c.intuicion.n) c.intuicion.n = 'c7';
+        break;
+      case 'revelar':
+        c.sellado = true;
+        c.revelado = { t: new Date().toISOString(), post: Bayes.calcular(c).post.map(function (x) { return x.p; }) };
+        c.bitacora = [];
+        ui.paso = pasosDe(c) - 1; ui.recienRevelado = true; break;
+      case 'resellar':
+        if (!confirm('¿Sellar de nuevo? Se borran la revelación anterior, tu intuición y la bitácora.')) return;
+        c.sellado = true; c.revelado = null; c.intuicion = null; c.bitacora = [];
+        ui.paso = 0;
+        if (ui.vista !== 'revelacion') { guardar(); location.hash = '#revelacion'; return; }
+        break;
+      default: return;
+    }
+    guardar(); pintar();
+  });
+
+  document.addEventListener('input', function (ev) {
+    var t = ev.target, c = caso();
+    if (t.dataset.campo) { c[t.dataset.campo] = t.value; guardar(); return; }
+    if (t.dataset.hcampo) {
+      var h = hip(c, t.closest('[data-h]').dataset.h);
+      h[t.dataset.hcampo] = t.value;
+      guardar(); // el color se repinta en 'change': repintar en cada 'input' cerraría el selector nativo
+      if (t.dataset.hcampo === 'nombre') refrescar();
+      return;
+    }
+    if (t.dataset.ecampo === 'titulo' || t.dataset.ecampo === 'nota') {
+      var de = t.closest('[data-e]').dataset.e;
+      dato(c, de)[t.dataset.ecampo] = t.value;
+      var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
+      if (lt) lt.textContent = t.value || 'Sin título';
+      guardar(); return;
+    }
+    if (t.hasAttribute('data-num')) {
+      var sel = t.closest('.sel');
+      var v = t.value === '' ? null : Math.min(1, Math.max(0, parseFloat(t.value.replace(',', '.'))));
+      if (t.value !== '' && isNaN(v)) return;
+      var actual = $('.ficha.on', sel);
+      var entrada = v == null ? { n: actual ? actual.dataset.nivel : (sel.dataset.escala === 'credencia' ? 'c5' : 'e4') } : { v: v };
+      fijarEntrada(c, sel.dataset.ref, entrada);
+      sel.classList.toggle('sel--num', v != null);
+      $$('.ficha', sel).forEach(function (f) { if (v != null) { f.classList.remove('on'); f.setAttribute('aria-pressed', 'false'); } });
+      $('[data-leyenda]', sel).innerHTML = leyenda(sel.dataset.escala, entrada, sel.classList.contains('sel--grande'));
+      guardar(); refrescar();
+      return;
+    }
+    if (t.dataset.accion === 'buscar') {
+      ui.encQ = t.value;
+      $('[data-indice]').innerHTML = indice(ui.encId);
+    }
+  });
+
+  // el título del dato es una línea aunque se escriba en un textarea
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && (ev.target.classList.contains('rev__titulo') || ev.target.classList.contains('ev__titulo'))) ev.preventDefault();
+  });
+
+  document.addEventListener('change', function (ev) {
+    var t = ev.target, c = caso();
+    if (t.dataset.hcampo === 'color') { pintar(); return; }
+    if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.paso = 0; guardar(); pintar(); return; }
+    if (t.dataset.accion === 'sellar') {
+      if (!t.checked && c.sellado && !c.revelado && !confirm('¿Quitar el sello sin revelar? Vas a ver el resultado sin pasar por la revelación.')) { t.checked = true; return; }
+      c.sellado = t.checked;
+      if (!t.checked) { c.revelado = null; c.intuicion = null; c.bitacora = []; }
+      guardar(); refrescar(); return;
+    }
+    if (t.dataset.ecampo === 'dep') {
+      var e = dato(c, t.closest('[data-e]').dataset.e);
+      anotar(c, 'Independencia de «' + (e.titulo || 'dato') + '»: ' + ESCALAS.nivel('dependencia', e.dep || 'ind').nombre + ' → ' + ESCALAS.nivel('dependencia', t.value).nombre);
+      e.dep = t.value; guardar(); refrescar();
+    }
+  });
+
+  /* ── Exportar / importar ────────────────────────────────────────── */
+
+  function exportar(c) {
+    var blob = new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (c.titulo || 'caso').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.statera.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* Un archivo de afuera es entrada no confiable: se valida la forma y se
+     reconstruye cada campo, nunca se inserta tal cual. */
+  function sanear(x) {
+    if (!x || !Array.isArray(x.hipotesis) || !Array.isArray(x.evidencia) || x.hipotesis.length < 2) return null;
+    var s = function (v, max) { return String(v == null ? '' : v).slice(0, max || 2000); };
+    var ent = function (v) {
+      if (!v || typeof v !== 'object') return null;
+      if (v.v != null && isFinite(+v.v)) return { v: Math.min(1, Math.max(0, +v.v)) };
+      if (typeof v.n === 'string') return { n: s(v.n, 8) };
+      return null;
+    };
+    var color = function (v, i) { return /^#[0-9a-f]{6}$/i.test(v) ? v : CASOS.COLORES[i % CASOS.COLORES.length]; };
+    var mapa = {};
+    var hips = x.hipotesis.slice(0, 12).map(function (h, i) {
+      var id = uid(); mapa[h && h.id] = id;
+      return { id: id, nombre: s(h && h.nombre, 120), desc: s(h && h.desc, 600), prior: ent(h && h.prior), color: color(h && h.color, i) };
+    });
+    var evs = x.evidencia.slice(0, 500).map(function (e) {
+      var lik = {};
+      if (e && e.lik) Object.keys(e.lik).forEach(function (k) { if (mapa[k]) lik[mapa[k]] = ent(e.lik[k]); });
+      var dep = ['ind', 'parc', 'red'].indexOf(e && e.dep) >= 0 ? e.dep : 'ind';
+      return { id: uid(), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+    });
+    return { id: uid(), titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
+      sellado: false, revelado: null, intuicion: null, bitacora: [] };
+  }
+
+  $('#importar').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var datos = JSON.parse(rd.result);
+        var lista = (Array.isArray(datos) ? datos : [datos]).map(sanear).filter(Boolean);
+        if (!lista.length) throw new Error('forma');
+        lista.forEach(function (c) { estado.casos.push(c); });
+        estado.actual = lista[lista.length - 1].id;
+        guardar(); location.hash = '#taller'; pintar();
+      } catch (e) {
+        alert('No se pudo importar: el archivo no es un caso de Statera válido.');
+      }
+    };
+    rd.readAsText(f);
+    this.value = '';
+  });
+
+  window.addEventListener('hashchange', ruta);
+  ruta();
+})();

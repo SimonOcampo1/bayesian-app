@@ -1,0 +1,60 @@
+// node test/bayes.test.js
+var assert = require('assert');
+var Bayes = require('../js/bayes.js');
+
+function caso(priors, datos) {
+  return {
+    hipotesis: priors.map(function (p, i) { return { id: 'h' + i, prior: p }; }),
+    evidencia: datos.map(function (d, k) {
+      var lik = {};
+      d.lik.forEach(function (x, i) { lik['h' + i] = x; });
+      return { id: 'e' + k, dep: d.dep, lik: lik };
+    })
+  };
+}
+var near = function (a, b, eps) { assert(Math.abs(a - b) < (eps || 1e-9), a + ' != ' + b); };
+
+// La urna de Climenhaga (2020): P(U1 | negra) = 1/3
+var r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 1 / 3 }, { v: 2 / 3 }] }]));
+near(r.post[0].p, 1 / 3);
+near(r.items[0].factor, 2);
+assert.strictEqual(r.items[0].favorece, 1);
+
+// Tasa base: prevalencia 1 %, sensibilidad 90 %, falsos positivos 9 % → ≈ 9,17 %
+r = Bayes.calcular(caso([{ v: 0.01 }, { v: 0.99 }], [{ lik: [{ v: 0.9 }, { v: 0.09 }] }]));
+near(r.post[0].p, 0.009 / (0.009 + 0.0891));
+
+// Los priors se renormalizan: sólo cuenta la proporción
+r = Bayes.calcular(caso([{ v: 0.2 }, { v: 0.6 }], []));
+near(r.post[0].p, 0.25);
+
+// Dependencia parcial: el factor cuenta como su raíz cuadrada
+r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ dep: 'parc', lik: [{ v: 0.8 }, { v: 0.2 }] }]));
+near(r.post[0].p, 2 / 3);
+
+// Cien datos fuertes no se van a NaN (logaritmos)
+var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
+r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));
+near(r.post[0].p, 1, 1e-12);
+assert(isFinite(r.post[1].p));
+
+// La banda contiene al punto; un dato inescrutable la ensancha sin mover el punto
+var base = caso([{ n: 'c5' }, { n: 'c5' }], [{ lik: [{ n: 'e6' }, { n: 'e2' }] }]);
+var a = Bayes.calcular(base);
+base.evidencia.push({ id: 'x', lik: { h0: { n: 'ex' }, h1: { n: 'ex' } } });
+var b = Bayes.calcular(base);
+near(a.post[0].p, b.post[0].p);
+assert(b.post[0].lo < a.post[0].lo && b.post[0].hi > a.post[0].hi);
+// Sin inescrutables no hay banda: el redondeo de la escala no es incertidumbre
+near(a.post[0].lo, a.post[0].p); near(a.post[0].hi, a.post[0].p);
+b.post.forEach(function (x) { assert(x.lo <= x.p + 1e-12 && x.p <= x.hi + 1e-12); });
+assert.strictEqual(b.inescrutables, 2);
+
+// Trayectoria: un paso por dato, más el de partida
+assert.strictEqual(b.tray.length, 3);
+
+// Tres hipótesis, sin datos y sin priors declarados → uniforme
+r = Bayes.calcular(caso([{}, {}, {}], []));
+r.post.forEach(function (x) { near(x.p, 1 / 3); });
+
+console.log('bayes: ok');

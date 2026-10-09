@@ -1,0 +1,140 @@
+/* El motor. Puro: recibe un caso y devuelve números, no toca el DOM.
+
+   Modelo: hipótesis H1..Hn mutuamente excluyentes y exhaustivas, datos
+   E1..Em condicionalmente independientes dada cada hipótesis, salvo lo que
+   descuente su peso de dependencia d:
+
+       P(Hi | E1..Em)  ∝  P(Hi) · Π_k P(Ek | Hi)^d_k
+
+   Se calcula en logaritmos para que cien datos no se vayan a cero. */
+
+var ESC = typeof ESCALAS !== 'undefined' ? ESCALAS : require('./escalas.js');
+
+var Bayes = (function () {
+  var MIN = 1e-9; // ponytail: una probabilidad 0 se trata como 1e-9; un 0 genuino refutaría la hipótesis sin vuelta
+
+  function clamp(p) { return Math.min(1, Math.max(MIN, +p || 0)); }
+
+  /* Una entrada es {n: clave de nivel} o {v: número}. Devuelve {p, lo, hi}. */
+  function valor(entrada, escala) {
+    if (entrada && entrada.v != null && entrada.v !== '') {
+      var p = clamp(entrada.v);
+      return { p: p, lo: p, hi: p };
+    }
+    var nv = ESC.nivel(escala, entrada && entrada.n) ||
+             ESC.nivel(escala, escala === 'credencia' ? 'c5' : 'e4');
+    // Sólo lo inescrutable abre banda. La franja de un nivel común es redondeo
+    // de la escala, no incertidumbre declarada: compuesta en el peor caso sobre
+    // decenas de datos, cubriría siempre de 0 a 1 y no diría nada.
+    if (!nv.inescrutable) return { p: clamp(nv.p), lo: clamp(nv.p), hi: clamp(nv.p) };
+    return { p: clamp(nv.p), lo: clamp(nv.lo), hi: clamp(nv.hi), inescrutable: true };
+  }
+
+  function pesoDep(k) {
+    var d = ESC.nivel('dependencia', k);
+    return d ? d.peso : 1;
+  }
+
+  /* exp-normalizar un vector de logaritmos */
+  function normalizar(logs) {
+    var m = Math.max.apply(null, logs);
+    if (!isFinite(m)) return logs.map(function () { return 1 / logs.length; });
+    var e = logs.map(function (l) { return Math.exp(l - m); });
+    var s = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (x) { return x / s; });
+  }
+
+  function verosimilitud(ev, h) {
+    return valor(ev.lik && ev.lik[h.id], 'expectativa');
+  }
+
+  /* opts.hasta: cuántos datos incluir (por defecto, todos).
+     opts.uniforme: ignorar los priors declarados. */
+  function calcular(caso, opts) {
+    opts = opts || {};
+    var H = caso.hipotesis, n = H.length;
+    var E = caso.evidencia.slice(0, opts.hasta == null ? caso.evidencia.length : opts.hasta);
+
+    var pr = H.map(function (h) {
+      return opts.uniforme ? { p: 1, lo: 1, hi: 1 } : valor(h.prior, 'credencia');
+    });
+
+    // log-pesos: punto, cota baja y cota alta de cada hipótesis
+    var lp = pr.map(function (x) { return Math.log(x.p); });
+    var llo = pr.map(function (x) { return Math.log(x.lo); });
+    var lhi = pr.map(function (x) { return Math.log(x.hi); });
+
+    var tray = [normalizar(lp)];
+    var contrib = [];               // contribución en log de cada dato a cada hipótesis
+    var inescrutables = 0;
+
+    E.forEach(function (ev) {
+      var d = pesoDep(ev.dep);
+      var c = H.map(function (h, i) {
+        var L = verosimilitud(ev, h);
+        if (L.inescrutable) inescrutables++;
+        lp[i] += d * Math.log(L.p);
+        llo[i] += d * Math.log(L.lo);
+        lhi[i] += d * Math.log(L.hi);
+        return d * Math.log(L.p);
+      });
+      contrib.push(c);
+      tray.push(normalizar(lp));
+    });
+
+    var post = normalizar(lp);
+
+    // Banda: Hi en su peor caso (sus cotas bajas contra las altas de las demás)
+    // y en su mejor caso. Exacta para incertidumbre en caja, porque el
+    // posterior de Hi crece con su propio peso y decrece con el de las otras.
+    var banda = H.map(function (h, i) {
+      function cota(propio, ajeno) {
+        var v = ajeno.slice(); v[i] = propio[i];
+        return normalizar(v)[i];
+      }
+      return { lo: cota(llo, lhi), hi: cota(lhi, llo) };
+    });
+
+    var lider = post.indexOf(Math.max.apply(null, post));
+
+    var items = E.map(function (ev, k) {
+      var c = contrib[k];
+      var max = Math.max.apply(null, c), min = Math.min.apply(null, c);
+      var factor = Math.exp(max - min);
+      // impacto: cuánto se mueve la hipótesis líder si se quita este dato
+      var sin = normalizar(lp.map(function (l, i) { return l - c[i]; }));
+      return {
+        id: ev.id,
+        factor: factor,
+        fuerza: ESC.leerFuerza(factor),
+        favorece: n > 1 && factor > 1.0001 ? c.indexOf(max) : -1,
+        desfavorece: n > 1 && factor > 1.0001 ? c.indexOf(min) : -1,
+        impacto: post[lider] - sin[lider]
+      };
+    });
+
+    return {
+      priors: tray[0],
+      post: post.map(function (p, i) {
+        return { id: H[i].id, p: p, lo: banda[i].lo, hi: banda[i].hi, nivel: ESC.leer(p) };
+      }),
+      lider: lider,
+      tray: tray,
+      items: items,
+      inescrutables: inescrutables
+    };
+  }
+
+  /* Odds a favor de la líder contra la segunda, en palabras. */
+  function odds(p, q) {
+    if (q <= 0) return '∞ : 1';
+    var r = p / q;
+    if (r >= 100) return Math.round(r).toLocaleString('es') + ' : 1';
+    if (r >= 10) return r.toFixed(0) + ' : 1';
+    return r.toFixed(1).replace('.', ',') + ' : 1';
+  }
+
+  return { valor: valor, calcular: calcular, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
+})();
+
+if (typeof module !== 'undefined') module.exports = Bayes;
