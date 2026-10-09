@@ -684,7 +684,7 @@
     var dep = ESCALAS.dependencia.map(function (n) {
       return '<div class="esc__item"><span class="fz">^' + num(n.peso) + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
     }).join('');
-    return bloque('Credencia', 'Para los priors y para leer los posteriors: qué tan probable es una hipótesis. Franjas adaptadas de Kent (1964) y del lenguaje calibrado del IPCC, sin solapamiento. El valor «cálculo» es el que entra a la fórmula; la franja dice qué abarca el nombre. Sólo «Inescrutable» abre una banda de incertidumbre en el resultado.', cred) +
+    return bloque('Probabilidad', 'Para los priors y para leer los posteriors: qué tan probable es una hipótesis. Es neutral entre leerla como grado de creencia o como grado de apoyo (ver «Probabilidad epistémica»). Franjas adaptadas de Kent (1964) y del lenguaje calibrado del IPCC, sin solapamiento. El valor «cálculo» es el que entra a la fórmula; la franja dice qué abarca el nombre. Sólo «Inescrutable» abre una banda de incertidumbre en el resultado.', cred) +
       bloque('Expectativa', 'Para la verosimilitud P(E | H): si la hipótesis fuera verdadera, ¿cuánto esperaría encontrar el dato? Sólo importan las proporciones entre hipótesis: si todas están en el mismo nivel, el dato no pesa.', expe) +
       bloque('Fuerza de un dato', 'El factor de Bayes entre la hipótesis que más espera el dato y la que menos, con los umbrales de Jeffreys (1939) en la versión de Kass y Raftery (1995).', fz) +
       bloque('Independencia', 'Exponente sobre el factor del dato. Un atenuador heurístico, no un teorema (ver «Evidencia acumulativa e independencia»).', dep);

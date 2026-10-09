@@ -5,7 +5,7 @@
 
 var ESCALAS = {
 
-  /* Credencia: qué tan probable es una hipótesis. Sirve para los priors y para
+  /* Probabilidad de una hipótesis (la clave interna sigue siendo 'credencia'): qué tan probable es una hipótesis. Sirve para los priors y para
      leer los posteriors. Adaptada de Kent (1964) y del lenguaje calibrado del
      IPCC, partida en franjas disjuntas. */
   credencia: [
@@ -113,7 +113,7 @@ ESCALAS.nivel = function (escala, k) {
   return null;
 };
 
-/* El nivel de credencia en cuya franja cae p. */
+/* El nivel de probabilidad en cuya franja cae p. */
 ESCALAS.leer = function (p) {
   var arr = ESCALAS.credencia;
   for (var i = 0; i < arr.length; i++) if (p < arr[i].hi) return arr[i];

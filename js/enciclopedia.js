@@ -87,13 +87,14 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>La <b>probabilidad física</b> (la de un átomo que decae) es un rasgo del mundo. La <b>probabilidad epistémica</b> es la de una hipótesis <i>dada cierta evidencia</i>. Sobre qué es esta segunda hay tres respuestas clásicas:</p>
 <ul>
-<li><b>Grados de creencia</b> (bayesianismo subjetivo: Ramsey, de Finetti). Probabilidad = credencia de un agente, con la sola exigencia de coherencia. Dos personas con la misma evidencia pueden diferir sin que ninguna se equivoque.</li>
-<li><b>Grados de creencia racional</b> (bayesianismo objetivo: Jaynes, J. Williamson). Probabilidad = la credencia que <i>debería</i> tener alguien con esa evidencia, restringida además por principios como la indiferencia.</li>
+<li><b>Grados de creencia</b> (bayesianismo subjetivo: Ramsey, de Finetti). Probabilidad = grado de creencia efectivo de un agente, con la sola exigencia de coherencia. Dos personas con la misma evidencia pueden diferir sin que ninguna se equivoque.</li>
+<li><b>Grados de creencia racional</b> (bayesianismo objetivo: Jaynes, J. Williamson). Probabilidad = el grado de creencia que <i>debería</i> tener alguien con esa evidencia, restringida además por principios como la indiferencia.</li>
 <li><b>Grados de apoyo</b> (Keynes, Carnap, Swinburne, T. Williamson). Probabilidad = una relación entre proposiciones: el grado en que <i>B</i> apoya a <i>A</i>, con la implicación lógica como caso límite.</li>
 </ul>
-<p><b>Climenhaga (2024)</b> defiende la tercera: P(A | B) es el grado, independiente de cualquier mente, en que <i>B</i> apoya a <i>A</i>; ese grado <i>determina</i> qué credencia es racional, pero no es una credencia. Su argumento central son casos de <b>evidencia vieja</b>: razonamos con naturalidad sobre cuánto apoya un dato que ya conocemos a una hipótesis nueva, y eso es incoherente si las probabilidades fueran nuestras credencias reales (ver <a href="#enciclopedia/evidencia-vieja">La evidencia vieja</a>).</p>
+<p><b>Climenhaga (2024)</b> defiende la tercera: P(A | B) es el grado, independiente de cualquier mente, en que <i>B</i> apoya a <i>A</i>; ese grado <i>determina</i> qué grado de creencia es racional, pero no es un grado de creencia. Su argumento central son casos de <b>evidencia vieja</b>: razonamos con naturalidad sobre cuánto apoya un dato que ya conocemos a una hipótesis nueva, y eso es incoherente si las probabilidades fueran nuestros grados de creencia efectivos (ver <a href="#enciclopedia/evidencia-vieja">La evidencia vieja</a>).</p>
+<p class="ejemplo"><b>Terminología.</b> El inglés <i>credence</i> se traduce como <b>grado de creencia</b> (también «grado de confianza»). «Credencia» no es su equivalente: en castellano designa la mesa auxiliar junto al altar. <i>Degree of support</i>, el término de Climenhaga, se traduce como <b>grado de apoyo</b>; la tesis de su artículo es justamente que la probabilidad epistémica es lo segundo y no lo primero.</p>
 <p>La lectura de apoyo es ecuménica: compatible con el permisivismo (varias funciones de apoyo admisibles) o con la unicidad (una sola), con valores precisos o imprecisos, con apoyos a priori o empíricos. Lo que fija es de qué se habla: de relaciones entre proposiciones, no de estados mentales.</p>
-<p class="app"><b>En esta app.</b> Cada número que se carga se lee como una <i>estimación</i> del grado en que el dato es esperable bajo la hipótesis, y la nota al lado es la razón de esa estimación. Un subjetivista puede leer el resultado como credencias coherentes; un teórico del apoyo, como su mejor estimación de relaciones que no dependen de él. El cálculo es el mismo.</p>`,
+<p class="app"><b>En esta app.</b> Cada número que se carga se lee como una <i>estimación</i> del grado en que el dato es esperable bajo la hipótesis, y la nota al lado es la razón de esa estimación. Un subjetivista puede leer el resultado como grados de creencia coherentes; un teórico del apoyo, como su mejor estimación de relaciones que no dependen de él. El cálculo es el mismo.</p>`,
   fuentes: ['climenhaga2024', 'keynes1921', 'jaynes2003', 'swinburne2004'] },
 
 { id: 'estructura', titulo: 'La estructura de las probabilidades: el explicacionismo',
@@ -155,23 +156,23 @@ var ENCICLOPEDIA = [
   lema: '¿Puede confirmar una teoría un dato que ya se conocía?',
   cuerpo: `
 <p>Glymour (1980): si <i>E</i> ya se sabe, su probabilidad es 1, y entonces P(H | E) = P(H). Un dato conocido no confirmaría nada. Pero la órbita anómala de Mercurio, conocida desde hacía décadas, fue una de las mejores confirmaciones de la relatividad general.</p>
-<p>Si las probabilidades son credencias reales, el problema no tiene salida limpia. Si son <b>grados de apoyo</b>, desaparece: lo que se pregunta es cuánto apoya <i>E</i> a <i>H</i> dado el resto del conocimiento de fondo, sin <i>E</i>. Climenhaga (2024) usa casos de este tipo como argumento central a favor de la lectura de apoyo.</p>
+<p>Si las probabilidades son grados de creencia efectivos, el problema no tiene salida limpia. Si son <b>grados de apoyo</b>, desaparece: lo que se pregunta es cuánto apoya <i>E</i> a <i>H</i> dado el resto del conocimiento de fondo, sin <i>E</i>. Climenhaga (2024) usa casos de este tipo como argumento central a favor de la lectura de apoyo.</p>
 <p>El problema no es técnico para la filosofía de la religión: <b>toda</b> la evidencia de la teología natural es vieja. Que existe un universo, que es ordenado, que hay conciencia y mal: todo se sabía antes de cualquier argumento.</p>`,
   fuentes: ['glymour1980', 'climenhaga2024'] },
 
 { id: 'imprecision', titulo: 'Probabilidades imprecisas e inescrutables',
   lema: 'Cuando no podemos fijar un número, y lo que eso cuesta.',
   cuerpo: `
-<p>Keynes ya sostenía que no toda probabilidad es un número: a veces sólo podemos decir que una es mayor que otra, o ni eso. La versión contemporánea son las <b>credencias imprecisas</b>: representar el estado de evidencia con un intervalo en vez de un punto.</p>
+<p>Keynes ya sostenía que no toda probabilidad es un número: a veces sólo podemos decir que una es mayor que otra, o ni eso. La versión contemporánea son los <b>grados de creencia imprecisos</b> (<i>imprecise credences</i>): representar el estado de evidencia con un intervalo en vez de un punto.</p>
 <p>El caso filosóficamente más filoso es el <b>escepticismo teísta</b>. Van Inwagen y Bergmann responden al argumento bayesiano del mal (Draper) diciendo que P(mal | teísmo) es <b>inescrutable</b>: no sabemos qué razones tendría Dios, así que no sabemos qué predice el teísmo.</p>
 <p>Climenhaga (2025) muestra el costo. Si la verosimilitud de una parte grande de la evidencia es inescrutable, el posterior del teísmo dada la evidencia total también lo es; y si es inescrutable, lo racional es el agnosticismo. Su título lo resume: <i>si no podemos saber qué predice el teísmo, no podemos saber si Dios existe</i>. La inescrutabilidad no se puede usar sólo donde conviene.</p>
 <p class="app"><b>En esta app.</b> El nivel «Inescrutable» deja el punto central donde está y ensancha la banda de incertidumbre del resultado. Se ve el costo de Climenhaga en tiempo real: unos pocos datos inescrutables bastan para que la banda cubra casi todo.</p>`,
   fuentes: ['keynes1921', 'climenhaga2025', 'draper1989'] },
 
-{ id: 'creencia', titulo: 'Credencia, creencia y fe',
+{ id: 'creencia', titulo: 'Grado de creencia, creencia y fe',
   lema: 'Cuándo una probabilidad alta se vuelve creer, y qué tiene que ver con la fe.',
   cuerpo: `
-<p>La <b>tesis lockeana</b>: creer <i>p</i> es tener una credencia en <i>p</i> por encima de un umbral (digamos, 0,9). Choca con la <b>paradoja de la lotería</b> (Kyburg): de mil billetes creo de cada uno que no ganará, pero sé que alguno gana. Los umbrales verbales de esta app no resuelven la paradoja: nombran franjas de credencia y la actitud típica que les corresponde.</p>
+<p>La <b>tesis lockeana</b>: creer <i>p</i> es tener un grado de creencia en <i>p</i> por encima de un umbral (digamos, 0,9). Choca con la <b>paradoja de la lotería</b> (Kyburg): de mil billetes creo de cada uno que no ganará, pero sé que alguno gana. Los umbrales verbales de esta app no resuelven la paradoja: nombran franjas de probabilidad y la actitud típica que les corresponde.</p>
 <p>La acción depende de más que la probabilidad: depende de lo que está en juego. Una apuesta razonable con probabilidad 0,3 puede ser una imprudencia con 0,9 si el costo de fallar es enorme. Por eso «qué es racional creer» y «qué es racional hacer» son preguntas distintas.</p>
 <p>Swinburne (<i>Faith and Reason</i>) distingue concepciones de la fe —como creencia, como confianza, como compromiso práctico— y sostiene que la fe que actúa sobre el supuesto de que Dios existe no exige que esa proposición supere un umbral alto de probabilidad. Sea cual sea la concepción, la pregunta probabilística sigue siendo previa: cuánto apoya la evidencia lo que se cree.</p>`,
   fuentes: ['kyburg1961', 'swinburneFR'] },
@@ -333,7 +334,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <ol>
 <li><b>Las hipótesis.</b> Excluyentes entre sí y, de ser posible, exhaustivas. Si el espacio no está cerrado, agregá una «otra». Cada una con su color.</li>
-<li><b>Los priors.</b> Antes de cualquier dato: ¿qué tan probable es cada una dado sólo el conocimiento de fondo? Se eligen en la escala de credencia o con un número. Si no suman 1, se renormalizan: lo que cuenta es la proporción.</li>
+<li><b>Los priors.</b> Antes de cualquier dato: ¿qué tan probable es cada una dado sólo el conocimiento de fondo? Se eligen en la escala de probabilidad o con un número. Si no suman 1, se renormalizan: lo que cuenta es la proporción.</li>
 <li><b>Los datos.</b> Uno por vez. Para cada hipótesis, la pregunta es siempre la misma: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i></li>
 <li><b>La nota.</b> Cada dato lleva su justificación escrita. El valor del ejercicio no está en el número final: está en que cada número tenga su razón visible y revisable.</li>
 <li><b>La independencia.</b> Si el dato comparte fuente, escuela o premisa con otro, declaralo.</li>

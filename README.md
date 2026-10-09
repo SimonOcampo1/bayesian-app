@@ -22,7 +22,7 @@ o servir la carpeta: `python3 -m http.server -d .`
 
 | | |
 |---|---|
-| `js/escalas.js` | los umbrales: credencia, expectativa, fuerza, independencia |
+| `js/escalas.js` | los umbrales: probabilidad, expectativa, fuerza, independencia |
 | `js/bayes.js` | el motor, puro (log-space, bandas, trayectoria, impacto) |
 | `js/casos.js` | plantillas: tasa base, taxi, urna, teísmo, resurrección, tres tradiciones |
 | `js/enciclopedia.js` | contenido y bibliografía |
