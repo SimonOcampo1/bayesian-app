@@ -31,6 +31,25 @@ o servir la carpeta: `python3 -m http.server -d .`
 
 Los casos viven en `localStorage` (`statera.v1`); exportar/importar como JSON.
 
+## Enlaces profundos
+
+Statera es independiente; otro sitio puede abrirla en un punto preciso. Se
+procesan una vez y la dirección vuelve a `#taller`.
+
+| Parámetro | Efecto |
+|---|---|
+| `#taller?plantilla=<id>` | retoma el último caso salido de esa plantilla, o lo crea |
+| `&dato=<id>` | abre ese dato y desplaza hasta él |
+| `#taller?caso=<base64url>` | importa un caso (JSON, mismo formato que «Exportar»), saneado |
+| `&volver=<url>&origen=<nombre>` | enlace «← Volver a …» (sólo http/https) |
+
+Plantillas: `diagnostico`, `taxi`, `urna`, `teismo`, `resurreccion`,
+`tradiciones`. En `tradiciones`, el id de cada dato es el número de la cuestión
+de disputationes en minúscula y sin punto (`II.1` → `ii1`).
+
+disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
+(`web/paginas.py`, `ad_pondus`).
+
 ## Decisiones
 
 - Las plantillas abiertas vienen en «Indiferente» y con priors simétricos: una

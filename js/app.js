@@ -49,7 +49,9 @@
   /* ── Estado ─────────────────────────────────────────────────────── */
 
   var estado = cargar();
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, recienRevelado: false };
+  var volverGuardado = null;
+  try { volverGuardado = JSON.parse(sessionStorage.getItem('statera.volver')); } catch (e) {}
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -472,6 +474,7 @@
         '<input type="checkbox" data-accion="sellar"' + (c.sellado ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Sellar</span></label>' +
     '</div>' +
 
+    (ui.volver ? '<a class="volver" href="' + esc(ui.volver.url) + '">← Volver a ' + esc(ui.volver.origen) + '</a>' : '') +
     '<header class="caso-cab">' +
       '<input class="caso-cab__titulo" data-campo="titulo" value="' + esc(c.titulo) + '" placeholder="Título del caso" aria-label="Título del caso">' +
       '<textarea data-lenis-prevent class="caso-cab__desc" data-campo="desc" rows="2" placeholder="La pregunta, el contexto, el conocimiento de fondo que se da por sentado." aria-label="Descripción">' + esc(c.desc) + '</textarea>' +
@@ -945,8 +948,54 @@
 
   /* ── Enrutado ───────────────────────────────────────────────────── */
 
+  /* Enlaces profundos, para que otro sitio abra Statera en un punto preciso
+     sin depender de él (disputationes es uno; puede haber otros):
+       #taller?plantilla=<id>&dato=<id>   retoma (o crea) el caso de esa plantilla y abre el dato
+       #taller?caso=<JSON en base64url>    importa un caso armado afuera
+       &volver=<url>&origen=<nombre>       enlace de vuelta al sitio de origen
+     Se procesan una vez y la dirección vuelve a quedar limpia. */
+  function enlaceProfundo(query) {
+    var q = new URLSearchParams(query);
+    var c = null;
+    if (q.get('plantilla')) {
+      var pl = CASOS.plantillas.filter(function (x) { return x.id === q.get('plantilla'); })[0];
+      if (pl) {
+        // el trabajo previo se respeta: se retoma el último caso salido de esa plantilla
+        c = estado.casos.filter(function (x) { return plantillaDe(x) === pl; }).pop();
+        if (!c) { c = desdePlantilla(pl); c.plantilla = pl.id; estado.casos.push(c); }
+      }
+    } else if (q.get('caso')) {
+      try {
+        var b64 = q.get('caso').replace(/-/g, '+').replace(/_/g, '/');
+        var json = decodeURIComponent(escape(atob(b64)));
+        c = sanear(JSON.parse(json));
+        if (c) estado.casos.push(c);
+      } catch (e) { c = null; }
+      if (!c) pedir({ titulo: 'No se pudo abrir el caso', texto: 'El enlace no trae un caso de Statera válido.' });
+    }
+    if (c) {
+      estado.actual = c.id;
+      var d = q.get('dato') && dato(c, q.get('dato'));
+      ui.sel = d ? d.id : null; ui.tab = 'ev'; ui.pagina = null; ui.irADato = !!d;
+    }
+    var v = q.get('volver');
+    if (v) {
+      ui.volver = null; // un «volver» inválido no deja en pie el anterior
+      try {
+        var u = new URL(v);
+        // sólo http(s): una dirección «javascript:» o «data:» no puede colarse por la URL
+        if (u.protocol === 'https:' || u.protocol === 'http:') ui.volver = { url: u.href, origen: (q.get('origen') || 'el sitio de origen').slice(0, 40) };
+      } catch (e) { /* dirección inválida: sin enlace de vuelta */ }
+      try { sessionStorage.setItem('statera.volver', JSON.stringify(ui.volver || null)); } catch (e) {}
+    }
+    guardar();
+    history.replaceState(null, '', location.pathname + location.search + '#taller');
+  }
+
   function ruta() {
-    var h = (location.hash || '#taller').slice(1).split('/');
+    var crudo = (location.hash || '#taller').slice(1).split('?');
+    if (crudo[1]) enlaceProfundo(crudo[1]);
+    var h = crudo[0].split('/');
     ui.vista = ['taller', 'revelacion', 'enciclopedia'].indexOf(h[0]) >= 0 ? h[0] : 'taller';
     if (ui.vista === 'enciclopedia' && h[1]) { ui.encId = h[1]; ui.encSec = null; }
     if (ui.vista === 'revelacion') {

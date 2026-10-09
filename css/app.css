@@ -825,3 +825,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 @media (max-width: 350px) {
   .interruptor__t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* enlace de vuelta al sitio que abrió Statera */
+.volver { display: inline-flex; align-items: center; gap: 6px; margin: -8px 0 14px; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--rubrica-2); }
+.volver:hover { color: var(--tx); }
