@@ -49,7 +49,7 @@
   /* ── Estado ─────────────────────────────────────────────────────── */
 
   var estado = cargar();
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, recienRevelado: false };
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -92,6 +92,32 @@
   }
 
   function oculto(c) { return c.sellado && !c.revelado; }
+
+  /* ── Diálogo ─────────────────────────────────────────────────────
+     Reemplaza confirm() y alert(): <dialog> nativo (foco atrapado, Escape)
+     vestido de la casa. si() corre al aceptar; sin `aceptar`, es un aviso. */
+  function pedir(o, si) {
+    var d = document.createElement('dialog');
+    d.className = 'dlg';
+    d.setAttribute('aria-labelledby', 'dlg-t');
+    d.innerHTML = '<form method="dialog">' +
+      '<p class="dlg__t" id="dlg-t">' + esc(o.titulo) + '</p>' +
+      (o.texto ? '<p class="dlg__d">' + esc(o.texto) + '</p>' : '') +
+      '<div class="dlg__acc">' +
+        (o.aceptar ? '<button type="submit" value="no" class="btn">Cancelar</button>' : '') +
+        '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '" autofocus>' + esc(o.aceptar || 'Entendido') + '</button>' +
+      '</div></form>';
+    document.body.appendChild(d);
+    if (lenis) lenis.stop();
+    d.addEventListener('click', function (e) { if (e.target === d) d.close('no'); }); // clic fuera
+    d.addEventListener('close', function () {
+      if (lenis) lenis.start();
+      var ok = d.returnValue === 'si';
+      d.remove();
+      if (ok && o.aceptar && si) si();
+    });
+    d.showModal();
+  }
 
   /* ── Formato ────────────────────────────────────────────────────── */
 
@@ -690,19 +716,30 @@
     var fu = $('[data-fuentes]', v); if (fu) fu.innerHTML = paginaFuentes();
   }
 
+  /* El índice se pagina por sección: una pestaña por sección, abierta en la
+     de la entrada que se lee. Al buscar, las coincidencias de todas. */
   function indice(activo) {
-    var q = ui.encQ.trim().toLowerCase();
-    var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
-    var nq = norm(q);
-    return ENCICLOPEDIA.map(function (s) {
-      var es = s.entradas.filter(function (e) {
-        return !nq || norm(e.titulo + ' ' + e.lema + ' ' + e.cuerpo.replace(/<[^>]+>/g, ' ')).indexOf(nq) >= 0;
-      });
-      if (!es.length) return '';
-      return '<p class="enc__sec">' + esc(s.titulo) + '</p><ul>' + es.map(function (e) {
-        return '<li><a href="#enciclopedia/' + e.id + '"' + (e.id === activo ? ' class="on" aria-current="page"' : '') + '>' + esc(e.titulo) + '</a></li>';
-      }).join('') + '</ul>';
-    }).join('') || '<p class="vacio">Nada coincide.</p>';
+    var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var nq = norm(ui.encQ.trim());
+    var item = function (e) {
+      return '<li><a href="#enciclopedia/' + e.id + '"' + (e.id === activo ? ' class="on" aria-current="page"' : '') + '>' + esc(e.titulo) + '</a></li>';
+    };
+    if (nq) {
+      var res = ENCICLOPEDIA.map(function (s) {
+        var es = s.entradas.filter(function (e) {
+          return norm(e.titulo + ' ' + e.lema + ' ' + e.cuerpo.replace(/<[^>]+>/g, ' ')).indexOf(nq) >= 0;
+        });
+        return es.length ? '<p class="enc__sec">' + esc(s.titulo) + '</p><ul>' + es.map(item).join('') + '</ul>' : '';
+      }).join('');
+      return res || '<p class="vacio">Nada coincide.</p>';
+    }
+    var deActivo = ENCICLOPEDIA.findIndex(function (s) { return s.entradas.some(function (e) { return e.id === activo; }); });
+    var k = ui.encSec == null ? Math.max(0, deActivo) : ui.encSec;
+    return '<div class="subtabs subtabs--enc" role="tablist">' + ENCICLOPEDIA.map(function (s, i) {
+        return '<button type="button" role="tab" aria-selected="' + (i === k) + '" class="' + (i === k ? 'on' : '') + '" data-accion="encSec" data-i="' + i + '">' +
+          esc(s.titulo) + ' <small>' + s.entradas.length + '</small></button>';
+      }).join('') + '</div>' +
+      '<ul class="enc__lista">' + ENCICLOPEDIA[k].entradas.map(item).join('') + '</ul>';
   }
 
   function paginaEscalas() {
@@ -746,7 +783,7 @@
   function ruta() {
     var h = (location.hash || '#taller').slice(1).split('/');
     ui.vista = ['taller', 'revelacion', 'enciclopedia'].indexOf(h[0]) >= 0 ? h[0] : 'taller';
-    if (ui.vista === 'enciclopedia' && h[1]) ui.encId = h[1];
+    if (ui.vista === 'enciclopedia' && h[1]) { ui.encId = h[1]; ui.encSec = null; }
     if (ui.vista === 'revelacion') {
       // entrar a la revelación sella el caso; uno ya revelado abre en su resultado
       var c = caso();
@@ -830,10 +867,13 @@
         d.titulo = c.titulo + ' (copia)'; d.sellado = false; d.revelado = null; d.bitacora = []; d.intuicion = null;
         estado.casos.push(d); estado.actual = d.id; break;
       case 'borrar':
-        if (!confirm('¿Borrar «' + c.titulo + '»? No se puede deshacer (salvo que lo hayas exportado).')) return;
-        estado.casos = estado.casos.filter(function (x) { return x.id !== c.id; });
-        if (!estado.casos.length) estado.casos.push(desdePlantilla(CASOS.vacio()));
-        estado.actual = estado.casos[0].id; break;
+        pedir({ titulo: '¿Borrar «' + c.titulo + '»?', texto: 'No se puede deshacer, salvo que lo hayas exportado.', aceptar: 'Borrar caso', peligro: true }, function () {
+          estado.casos = estado.casos.filter(function (x) { return x.id !== c.id; });
+          if (!estado.casos.length) estado.casos.push(desdePlantilla(CASOS.vacio()));
+          estado.actual = estado.casos[0].id;
+          guardar(); pintar();
+        });
+        return;
       case 'exportar': exportar(c); return;
       case 'importar': $('#importar').click(); return;
       case 'addHip':
@@ -842,10 +882,13 @@
         c.hipotesis.push(nh); anotar(c, 'Hipótesis agregada: «' + nh.nombre + '»'); break;
       case 'quitarHip':
         var h = hip(c, card.dataset.h);
-        if (!confirm('¿Quitar la hipótesis «' + h.nombre + '» y sus verosimilitudes?')) return;
-        c.hipotesis = c.hipotesis.filter(function (x) { return x !== h; });
-        c.evidencia.forEach(function (e) { if (e.lik) delete e.lik[h.id]; });
-        anotar(c, 'Hipótesis quitada: «' + h.nombre + '»'); break;
+        pedir({ titulo: '¿Quitar «' + h.nombre + '»?', texto: 'Se pierden su prior y lo que esperaba de cada dato.', aceptar: 'Quitar hipótesis', peligro: true }, function () {
+          c.hipotesis = c.hipotesis.filter(function (x) { return x !== h; });
+          c.evidencia.forEach(function (e) { if (e.lik) delete e.lik[h.id]; });
+          anotar(c, 'Hipótesis quitada: «' + h.nombre + '»');
+          guardar(); pintar();
+        });
+        return;
       case 'addDato':
         var ne = { id: uid(), titulo: '', nota: '', lik: {}, dep: 'ind' };
         c.evidencia.push(ne); anotar(c, 'Dato agregado (E' + c.evidencia.length + ')');
@@ -855,18 +898,27 @@
         return;
       case 'quitarDato':
         var e = dato(c, cardE.dataset.e);
-        if ((e.titulo || e.nota) && !confirm('¿Quitar el dato «' + (e.titulo || 'sin título') + '»?')) return;
-        var ki = c.evidencia.indexOf(e);
-        c.evidencia = c.evidencia.filter(function (x) { return x !== e; });
-        var vecino = c.evidencia[Math.min(ki, c.evidencia.length - 1)];
-        ui.sel = vecino ? vecino.id : null;
-        anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»'); break;
+        var quitar = function () {
+          var ki = c.evidencia.indexOf(e);
+          c.evidencia = c.evidencia.filter(function (x) { return x !== e; });
+          var vecino = c.evidencia[Math.min(ki, c.evidencia.length - 1)];
+          ui.sel = vecino ? vecino.id : null;
+          anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»');
+          guardar(); pintar();
+        };
+        if (e.titulo || e.nota) pedir({ titulo: '¿Quitar este dato?', texto: '«' + (e.titulo || 'Sin título') + '», con su nota y sus pesos.', aceptar: 'Quitar dato', peligro: true }, quitar);
+        else quitar();
+        return;
       case 'tab': ui.tab = b.dataset.t; break;
       case 'resTab':
         ui.resTab = b.dataset.t;
         if (ui.vista === 'taller') { refrescar(); return; }
         break;
       case 'pagina': ui.pagina = +b.dataset.p; break;
+      case 'encSec':
+        ui.encSec = +b.dataset.i;
+        $('[data-indice]').innerHTML = indice(ui.encId);
+        return;
       case 'selDato':
         ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null;
         if (ui.vista !== 'taller') { location.hash = '#taller'; return; }
@@ -888,11 +940,12 @@
         c.bitacora = [];
         ui.paso = pasosDe(c) - 1; ui.recienRevelado = true; break;
       case 'resellar':
-        if (!confirm('¿Sellar de nuevo? Se borran la revelación anterior, tu intuición y la bitácora.')) return;
-        c.sellado = true; c.revelado = null; c.intuicion = null; c.bitacora = [];
-        ui.paso = 0;
-        if (ui.vista !== 'revelacion') { guardar(); location.hash = '#revelacion'; return; }
-        break;
+        pedir({ titulo: '¿Sellar de nuevo?', texto: 'Se borran la revelación anterior, tu intuición y la bitácora. Los pesos quedan como están.', aceptar: 'Sellar y repetir' }, function () {
+          c.sellado = true; c.revelado = null; c.intuicion = null; c.bitacora = [];
+          ui.paso = 0; guardar();
+          if (ui.vista !== 'revelacion') location.hash = '#revelacion'; else pintar();
+        });
+        return;
       default: return;
     }
     guardar(); pintar();
@@ -951,10 +1004,19 @@
     if (t.dataset.hcampo === 'color') { pintar(); return; }
     if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.sel = null; ui.pagina = null; ui.paso = 0; guardar(); pintar(); return; }
     if (t.dataset.accion === 'sellar') {
-      if (!t.checked && c.sellado && !c.revelado && !confirm('¿Quitar el sello sin revelar? Vas a ver el resultado sin pasar por la revelación.')) { t.checked = true; return; }
-      c.sellado = t.checked;
-      if (!t.checked) { c.revelado = null; c.intuicion = null; c.bitacora = []; }
-      guardar(); refrescar(); return;
+      var aplicar = function () {
+        c.sellado = t.checked;
+        if (!t.checked) { c.revelado = null; c.intuicion = null; c.bitacora = []; }
+        guardar(); refrescar();
+      };
+      if (!t.checked && c.sellado && !c.revelado) {
+        t.checked = true; // vuelve a su lugar hasta que se confirme
+        pedir({ titulo: '¿Quitar el sello sin revelar?', texto: 'Vas a ver el resultado sin pasar por la revelación, y el ejercicio pierde su ciego.', aceptar: 'Quitar sello', peligro: true }, function () {
+          t.checked = false; aplicar();
+        });
+        return;
+      }
+      aplicar(); return;
     }
     if (t.dataset.ecampo === 'dep') {
       var e = dato(c, t.closest('[data-e]').dataset.e);
@@ -1013,7 +1075,7 @@
         estado.actual = lista[lista.length - 1].id;
         guardar(); location.hash = '#taller'; pintar();
       } catch (e) {
-        alert('No se pudo importar: el archivo no es un caso de Statera válido.');
+        pedir({ titulo: 'No se pudo importar', texto: 'El archivo no es un caso de Statera válido.' });
       }
     };
     rd.readAsText(f);
