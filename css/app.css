@@ -315,13 +315,15 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 
 /* Barra mini: el resultado siempre a mano */
 .mini {
-  position: fixed; z-index: 19; top: var(--alto-top, 64px); left: 0; right: 0; height: 52px;
+  position: fixed; z-index: 21; top: calc(var(--alto-top, 64px) - 1px); left: 0; right: 0; height: 52px;
   display: flex; align-items: center; gap: 16px; padding: 0 max(var(--pad), calc((100vw - 1560px) / 2 + var(--pad)));
   background: var(--bg-hondo); border-bottom: 1px solid var(--linea);
   /* se despliega hacia abajo como una cortina */
   clip-path: inset(0 0 100% 0); transform: translateY(-10px); opacity: 0; pointer-events: none;
   transition: clip-path .6s var(--ease), transform .6s var(--ease), opacity .45s ease-out;
 }
+.con-mini .top { border-bottom-color: transparent; }
+.top { transition: border-color .3s ease-out; }
 .mini.on { clip-path: inset(0 0 0 0); transform: none; opacity: 1; pointer-events: auto; cursor: pointer; }
 .hero { scroll-margin-top: 80px; }
 .mini .hero__barra { flex: 1; height: 12px; border-radius: 6px; gap: 3px; background: none; }

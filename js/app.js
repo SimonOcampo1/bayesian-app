@@ -628,7 +628,16 @@
   function altoTop() { var t = $('.top'); return t ? t.offsetHeight : 64; }
   function medirTop() { document.documentElement.style.setProperty('--alto-top', altoTop() + 'px'); }
   window.addEventListener('resize', medirTop);
+  // el encabezado cambia de alto cuando cargan las fuentes o se parte en dos renglones
+  if (window.ResizeObserver) new ResizeObserver(medirTop).observe($('.top'));
+  if (document.fonts) document.fonts.ready.then(medirTop);
   medirTop();
+
+  function mostrarMini(on) {
+    var m = $('[data-mini]'); if (!m) return;
+    m.classList.toggle('on', on);
+    document.documentElement.classList.toggle('con-mini', on); // el encabezado pierde su línea: un solo bloque
+  }
 
   /* La barra mini aparece cuando el resultado grande sale de la pantalla.
      Vive fuera de la vista (no se rehace al repintar), así no se re-anima. */
@@ -638,7 +647,7 @@
     var hero = $('[data-hero]'), mini = $('[data-mini]');
     if (!hero || !mini || !window.IntersectionObserver) return;
     observador = new IntersectionObserver(function (es) {
-      mini.classList.toggle('on', !es[0].isIntersecting && es[0].boundingClientRect.top < 0);
+      mostrarMini(!es[0].isIntersecting && es[0].boundingClientRect.top < 0);
     }, { rootMargin: '-' + altoTop() + 'px 0px 0px 0px' });
     observador.observe(hero);
     mini.onclick = function () { desplazar(hero, false, -altoTop() - 16); };
@@ -927,7 +936,7 @@
   }
 
   function pintar() {
-    if (ui.vista !== 'taller') { var mn = $('[data-mini]'); if (mn) mn.classList.remove('on'); }
+    if (ui.vista !== 'taller') mostrarMini(false);
     ['taller', 'revelacion', 'enciclopedia'].forEach(function (v) {
       $('#v-' + v).hidden = v !== ui.vista;
     });
