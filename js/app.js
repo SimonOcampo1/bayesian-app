@@ -49,7 +49,7 @@
   /* ── Estado ─────────────────────────────────────────────────────── */
 
   var estado = cargar();
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, recienRevelado: false };
+  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -933,6 +933,14 @@
     }
     pintar();
     desplazar(0, true);
+    if (ui.irADato && ui.vista === 'taller') {
+      // viene de «Editar» en la revisión: bajar hasta el dato, debajo del encabezado y la barra mini
+      ui.irADato = false;
+      requestAnimationFrame(function () {
+        var det = $('.md__det');
+        if (det) desplazar(det, false, -(altoTop() + 64));
+      });
+    }
   }
 
   function pintar() {
@@ -1078,7 +1086,7 @@
       case 'irPaso': ui.paso = +b.dataset.i; pintar(); desplazar(0, true); return;
       case 'revPag': ui.revPag = +b.dataset.p; pintar(); return;
       case 'editarDato':
-        ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null;
+        ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null; ui.irADato = true;
         location.hash = '#taller';
         return;
       case 'intuH':
