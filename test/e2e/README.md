@@ -1,0 +1,27 @@
+# Pruebas de navegador
+
+Recorren la app en un Chromium sin ventana, en escritorio (1440 px) y celular
+(390 px), y fallan si hay errores de página. Las capturas van a `capturas/`.
+
+```bash
+cd test/e2e && npm install                         # una vez: playwright-core
+python3 -m http.server 8793 -d ../.. &             # la app, en el puerto que usan las pruebas
+node flujo.js                                      # o cualquiera de las demás
+```
+
+El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
+(`npx playwright install chromium` si falta; ajustar `executablePath`).
+
+| Prueba | Qué cubre |
+|---|---|
+| `flujo.js` | taller → revelación completa → bitácora → enciclopedia, sin desborde en móvil |
+| `movil.js` | celular: descripción, pestañas con flechas, lista paginada, paleta, detalle, revisión |
+| `dlg.js` | diálogos propios: cancelar, Escape, clic fuera, aceptar; quitar el sello |
+| `reini.js` | reiniciar valores: plantilla con números y plantilla abierta |
+| `enlace.js` | enlaces profundos: plantilla+dato, caso por URL, `volver` saneado |
+| `editar.js`, `corto.js` | «Editar» en la revisión lleva al dato, también en casos cortos; barra en una línea |
+| `idx.js`, `pag.js` | índice de la enciclopedia por sección; lista de datos paginada y flechas del teclado |
+| `ley.js`, `junta.js`, `lenis.js` | leyenda alineada; barra mini pegada al encabezado y persistente; desplazamiento suave |
+| `integ.js` | disputationes → Statera publicada → vuelta (sirve disputationes/web en el 8794) |
+
+El motor tiene su propia prueba sin navegador: `node test/bayes.test.js`.

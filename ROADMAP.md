@@ -1,0 +1,60 @@
+# Statera · hoja de ruta
+
+Lo que sigue, de la auditoría del 09-10-2026. Orden recomendado: primero lo que
+resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
+
+## Antes de tocar nada
+
+- Leer `PRODUCT.md` (registro producto, personalidad, anti-referencias) y el
+  README (archivos, enlaces profundos, decisiones).
+- Estática, sin build; scripts clásicos (no módulos) para que abra desde `file://`.
+- Estética: carbón y crema, rúbrica `#B4553E`, Cormorant/EB Garamond para texto,
+  Geist (peso 300) para cifras. Sin bordes laterales de color, sin vidrio, sin
+  sombreado, sin rayas (—) en el texto. Controles nativos siempre vestidos.
+- Diálogos con `pedir()`; nunca `confirm`/`alert`. Desplazamientos con
+  `desplazar()` (pasa por Lenis). Lo derivado se oculta si el caso está sellado.
+- Probar en 390 px y 1440 px (`test/e2e`), sin desborde horizontal.
+- Publicar: `git push` y `npx vercel deploy --prod --yes` (no hay deploy automático).
+
+## Producto
+
+1. **Sincronizar entre dispositivos.** Liviano: botón «Copiar enlace del caso»
+   (`#taller?caso=`, ya existe). Completo: almacenamiento con cuenta (servicio externo).
+2. **Deshacer / rehacer** (Ctrl+Z) e historial de versiones del caso.
+3. Exportar informe (PDF imprimible / Markdown): hipótesis, pesos con nota, resultado.
+4. Instalable en el celular y offline (manifest + service worker).
+5. Vista matriz (datos × hipótesis) para carga rápida.
+6. Reordenar y filtrar datos (sin nota, no discrimina, dependientes).
+7. Fuentes por dato (referencias estructuradas; en disputationes, enlazadas a `fuentes/`).
+8. Recorrido de bienvenida; navegar las fichas de nivel con el teclado.
+
+## Método (de disputationes/docs/metodo.md)
+
+9. **Evidencia incierta (actualización de Jeffrey):** «qué tan seguro estoy del dato».
+10. **Presunciones como ajuste declarado (VII.2):** activar la presunción de cada
+    tradición y ver el resultado con y sin ella.
+11. **Hipótesis auxiliares (VII.4):** prior fijado antes del dato que absorben;
+    mostrar cuánto depende el resultado de cada una.
+12. Bloques de dependencia explícitos (VII.3) en lugar del exponente por dato.
+13. Varios evaluadores (VII.6): pesos de cada uno lado a lado, dispersión.
+14. Sensibilidad por dato (qué dato, un escalón arriba o abajo, mueve más) y
+    punto de quiebre («qué prior haría ganar a la segunda»).
+15. Calibración personal: intuición declarada contra resultado, a lo largo de los casos.
+16. Rangos propios por dato, no sólo «Inescrutable».
+
+## Enciclopedia
+
+17. Entradas: actualización de Jeffrey, coherencia (Dutch book), medidas de
+    confirmación, testimonio (Laplace, Condorcet), calibración, crítica de Sober.
+18. Ejemplos interactivos dentro de las entradas (urna, taxi).
+19. Volcar la bibliografía sugerida cuando esté en la biblioteca: Titelbaum,
+    Howson y Urbach, Blackwell Companion (McGrew; Collins), Climenhaga 2017 ×2,
+    Bovens y Hartmann, Draper 1989, Swinburne (ed.) 2002, Sober 2008.
+
+## Integración con disputationes
+
+20. Mostrar en cada cuestión el peso actual (requiere mismo dominio, p. ej.
+    Statera en `/statera` del sitio, o un servicio compartido).
+21. Notas precargadas desde `defensas.md` cuando esté escrito.
+22. Mantener sincronizadas las dependencias: `disputationes/web/paginas.py`
+    (`DEPENDE`) y la plantilla `tradiciones` de `js/casos.js`.

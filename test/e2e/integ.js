@@ -1,0 +1,21 @@
+const { chromium } = require('playwright-core');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome' });
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8794/cuestiones/v-2.html', { waitUntil: 'networkidle' });
+  const a = await p.$('a[data-statera]');
+  console.log('href:', await a.getAttribute('href'));
+  await p.evaluate(() => document.querySelector('#pondus').scrollIntoView()); await p.waitForTimeout(1500);
+  await p.screenshot({ path: require('path').join(__dirname, 'capturas', 'integ-disp.png') });
+  await Promise.all([p.waitForURL(/bayesian-app/), a.click()]);
+  await p.waitForTimeout(2500);
+  console.log('statera:', await p.evaluate(() => ({ hash: location.hash, caso: document.querySelector('select[data-accion=elegir]').selectedOptions[0].textContent, dato: document.querySelector('.ev__num')?.textContent + ' ' + document.querySelector('.ev__titulo')?.value, dep: document.querySelector('.ev__dep select')?.value, volver: document.querySelector('.volver')?.getAttribute('href') })));
+  await p.screenshot({ path: require('path').join(__dirname, 'capturas', 'integ-statera.png') });
+  await Promise.all([p.waitForURL(/localhost:8794/), p.click('.volver')]);
+  console.log('vuelta:', p.url());
+  await p.goto('http://localhost:8794/', { waitUntil: 'networkidle' });
+  console.log('portada:', await p.$eval('.metodo__app a', x => x.href));
+  console.log('errors', errs);
+  await b.close();
+})();
