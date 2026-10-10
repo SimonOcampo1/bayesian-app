@@ -999,12 +999,21 @@
     return c.evidencia.map(function (e, k) { return { e: e, k: k }; })
       .filter(function (o) { return o.e.id === ui.sel || pasa(c, o.e, ui.filtro); });
   }
+  function cambiarFiltro(c, f) {
+    ui.filtro = f; ui.pagina = null;
+    var sd = dato(c, ui.sel);
+    if (!sd || !pasa(c, sd, ui.filtro)) {
+      var pf = c.evidencia.filter(function (x) { return pasa(c, x, ui.filtro); })[0];
+      ui.sel = pf ? pf.id : null;
+    }
+    guardar(); pintar();
+  }
   function filtros(c) {
     if (!c.evidencia.length) return '';
-    return '<div class="filtros" role="group" aria-label="Mostrar">' + FILTROS.map(function (f) {
+    return '<label class="filtros"><span>Mostrar</span><select data-filtro aria-label="Qué datos mostrar">' + FILTROS.map(function (f) {
       var n = c.evidencia.filter(function (e) { return pasa(c, e, f[0]); }).length, on = ui.filtro === f[0];
-      return '<button type="button" data-accion="filtro" data-f="' + f[0] + '" aria-pressed="' + on + '"' + (n || on ? '' : ' disabled') + '>' + f[1] + ' <small>' + n + '</small></button>';
-    }).join('') + '</div>';
+      return '<option value="' + f[0] + '"' + (on ? ' selected' : '') + (n || on ? '' : ' disabled') + '>' + f[1] + ' · ' + n + '</option>';
+    }).join('') + '</select></label>';
   }
 
   /* Fija ui.pagina dentro de rango (la del dato seleccionado si no se hojeó a
@@ -1113,16 +1122,19 @@
     var por = CHICA.matches ? 10 : 20, pager = paginador(lista, por), desde = ui.pagina * por, H = c.hipotesis;
     if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
     if (!lista.length) return vacioFiltro();
-    return pager + '<div class="mz" style="--n:' + H.length + '" role="table" aria-label="Datos por hipótesis">' +
+    return pager +
+      // en el celular, las columnas se nombran en una leyenda (con su número) en vez de un encabezado angosto
+      '<p class="mz__leyenda" aria-hidden="true">' + H.map(function (h, i) { return '<span style="--c:' + h.color + '"><b>' + (i + 1) + '</b><i></i>' + esc(h.nombre) + '</span>'; }).join('') + '</p>' +
+      '<div class="mz" style="--n:' + H.length + '" role="table" aria-label="Datos por hipótesis">' +
       '<div class="mz__f mz__cab" role="row"><span class="mz__t" role="columnheader">Dato</span>' + H.map(function (h) {
         return '<span class="mz__h" role="columnheader" style="--c:' + h.color + '" title="' + esc(h.nombre) + '"><i></i>' + esc(h.nombre) + '</span>';
       }).join('') + '<span class="mz__fz" role="columnheader">Fuerza</span></div>' +
       lista.slice(desde, desde + por).map(function (o) {
         var e = o.e;
         return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
-          '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b>' + esc(e.titulo || 'Sin título') +
+          '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b><span class="mz__tt">' + esc(e.titulo || 'Sin título') +
             (raizDe(c, e) ? '<small class="mz__raiz">↳ ' + etiqueta(c, raizDe(c, e)) + '</small>' : '') +
-            (!conNotas(e) ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
+            (!conNotas(e) ? '<small class="mz__sn">sin nota</small>' : '') + '</span></button>' +
           H.map(function (h) { return celda(e, h); }).join('') +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
       }).join('') + '</div>' +
@@ -2222,14 +2234,7 @@
         else { guia = Math.max(0, guia + +b.dataset.g); pintarGuia(); }
         return;
       case 'recorrido': abrirGuia(); return;
-      case 'filtro':
-        ui.filtro = b.dataset.f; ui.pagina = null;
-        var sd = dato(c, ui.sel);
-        if (!sd || !pasa(c, sd, ui.filtro)) {
-          var pf = c.evidencia.filter(function (x) { return pasa(c, x, ui.filtro); })[0];
-          ui.sel = pf ? pf.id : null;
-        }
-        break;
+      case 'filtro': cambiarFiltro(c, b.dataset.f); return;
       case 'notaNueva':
         var eN = cardE ? cardE.dataset.e : ui.sel;
         var previo = ui.notaEdit && ui.notaEdit.e === eN && ui.notaEdit.id === 'nueva' ? ui.notaEdit.borrador : null; // el borrador vuelve
@@ -2541,6 +2546,7 @@
       }, 0);
       return;
     }
+    if (t.hasAttribute('data-filtro')) { cambiarFiltro(c, t.value); return; }
     if (t.hasAttribute('data-pesa')) { ui.lectura = t.value || null; pintar(); return; }
     if (t.hasAttribute('data-desacuerdo')) {
       anotar(c, 'Desacuerdo entre evaluadores: ' + (c.desacuerdo || 'banda') + ' → ' + t.value);

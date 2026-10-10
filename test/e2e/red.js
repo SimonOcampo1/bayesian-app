@@ -24,7 +24,7 @@ const path = require('path');
     console.log(n, 'ficha E3  ', await p.evaluate(() => [document.querySelectorAll('dialog[open]').length, document.querySelector('.ev__num').textContent, document.querySelector('.ev__cond')?.textContent.slice(0, 60), document.querySelector('[data-ecampo=dep]').disabled]));
     if (n === 'd') {
       // declarar una raíz: II.2 → II.1; II.1 ya no puede elegir a II.2 (ciclo)
-      await p.click('[data-accion=filtro][data-f=todos]').catch(() => {});
+      await p.selectOption('[data-filtro]', 'todos').catch(() => {});
       await p.evaluate(() => { const b = [...document.querySelectorAll('[data-accion=selDato]')].find(x => x.dataset.id === 'ii2'); b ? b.click() : 0; }); await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector('.li[data-id=ii2]')?.click()); await p.waitForTimeout(300);
       await p.selectOption('[data-ecampo=raiz]', 'ii1'); await p.waitForTimeout(300);

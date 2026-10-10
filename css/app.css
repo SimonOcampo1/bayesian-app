@@ -951,27 +951,9 @@ button.mz__t:hover { color: var(--tx); }
 }
 
 /* ── Filtros y orden de la evidencia ───────────────────────────── */
-.filtros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 12px; }
-.filtros button {
-  background: none; border: 0; border-bottom: 1px solid transparent; padding: 4px 0; cursor: pointer; color: var(--tx-3);
-  font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; transition: color .2s, border-color .2s;
-}
-.filtros button small { font-family: var(--datos); font-weight: 300; letter-spacing: 0; margin-left: 3px; color: var(--tx-4); }
-.filtros button:hover:not(:disabled) { color: var(--tx); }
-.filtros button[aria-pressed=true] { color: var(--tx); border-bottom-color: var(--rubrica); }
-.filtros button[aria-pressed=true] small { color: var(--rubrica-2); }
-.filtros button:disabled { opacity: .35; cursor: default; }
 .ev__mover { display: inline-flex; flex: none; }
 .ev__mover .quitar:disabled { opacity: .2; cursor: default; color: var(--tx-3); }
 .ev__mover .quitar:hover:not(:disabled) { color: var(--tx); }
-@media (max-width: 640px) {
-  .filtros { gap: 4px 12px; }
-  .filtros button { font-size: 0.64rem; letter-spacing: 0.05em; }
-}
-@media (max-width: 380px) {
-  .filtros { gap: 4px 9px; }
-  .filtros button { letter-spacing: 0; }
-}
 
 /* ── Recorrido de bienvenida ───────────────────────────────────── */
 .pie__guia { background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; font: inherit; color: var(--rubrica-2); text-decoration: underline; text-decoration-color: var(--linea-2); text-underline-offset: 3px; }
@@ -1292,3 +1274,25 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
 /* Caso nuevo: la lista de plantillas, como la de versiones */
 .nuevos .vers__b span { grid-column: 1; }
 .nuevo__t { font-family: var(--display); font-size: 1.12rem !important; color: var(--tx); }
+
+/* Qué datos mostrar: un desplegable vestido, con la cuenta de cada filtro */
+.filtros { display: inline-flex; align-items: center; gap: 10px; margin: -2px 0 12px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tx-3); }
+.filtros select { min-width: 190px; padding: 6px 30px 6px 10px; background-color: var(--bg-hondo); border: 1px solid var(--linea-2); border-radius: 3px; font-family: var(--cuerpo); font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: var(--tx); }
+.filtros select:hover { border-color: var(--rubrica-2); }
+
+/* Matriz en el celular: el título en renglones (nunca cortado), la fuerza a su
+   derecha, las celdas a todo el ancho; las hipótesis, en una leyenda numerada que se acomoda */
+.mz__leyenda { display: none; }
+@media (max-width: 640px) {
+  .mz__cab { display: none !important; }
+  .mz__leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; position: sticky; top: var(--alto-top, 64px); z-index: 4; margin: 0 0 4px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--linea); font-size: 0.86rem; color: var(--tx-2); }
+  html.con-mini .mz__leyenda { top: calc(var(--alto-top, 64px) + 45px); }
+  .mz__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .mz__leyenda b { font-family: var(--datos); font-weight: 300; font-size: 0.72rem; color: var(--tx-3); }
+  .mz__leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .mz__f { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) !important; }
+  .mz__f > .mz__t { grid-column: 1 / -1; grid-row: 1; white-space: normal; overflow: visible; padding-right: 56px; }
+  .mz__f > .mz__t { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+  .mz__raiz, .mz__sn { white-space: nowrap; }
+  .mz__f > .mz__fz { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; padding-top: 6px; }
+}
