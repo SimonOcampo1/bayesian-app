@@ -6,7 +6,7 @@ const { chromium } = require('playwright-core');
   await p.goto('http://localhost:8793/#taller', { waitUntil: 'networkidle' });
   await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle' });
   const elegir = async t => { const id = await p.evaluate(t => [...document.querySelectorAll('select[data-accion=elegir] option')].find(o => o.textContent.includes(t)).value, t); await p.selectOption('select[data-accion=elegir]', id); await p.waitForTimeout(300); };
-  const estado = t => p.evaluate(t => { const c = JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.titulo.includes(t)); return { priors: c.hipotesis.map(h => h.prior), lik0: c.evidencia[0].lik, nota0: c.evidencia[0].nota.slice(0, 20), plantilla: c.plantilla }; }, t);
+  const estado = t => p.evaluate(t => { const c = JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.titulo.includes(t)); return { priors: c.hipotesis.map(h => h.prior), lik0: c.evidencia[0].lik, nota0: c.evidencia[0].desc.slice(0, 20), plantilla: c.plantilla }; }, t);
   // urna: tocar valores
   await elegir('urna');
   await (await p.$$('.ev .ev__fila'))[0].$('.ficha[data-nivel=e8]').then(f => f.click()); await p.waitForTimeout(150);

@@ -72,7 +72,7 @@
   function cargar() {
     try {
       var s = JSON.parse(localStorage.getItem(CLAVE));
-      if (s && s.casos && s.casos.length) return s;
+      if (s && s.casos && s.casos.length) { s.casos.forEach(migrarNotas); return s; }
     } catch (e) { /* almacenamiento bloqueado o corrupto: se arranca de cero */ }
     var casos = CASOS.plantillas.map(desdePlantilla);
     return { casos: casos, actual: casos[casos.length - 1].id };
@@ -91,8 +91,35 @@
   function persistir() {
     try { localStorage.setItem(CLAVE, '{"casos":' + previo + ',"actual":' + JSON.stringify(estado.actual) + '}'); } catch (e) { /* sin persistencia */ }
   }
+  persistir(); // lo cargado ya está migrado: queda guardado en el formato de ahora
 
   /* grupo: el campo que se está escribiendo, para juntar las teclas en un paso. */
+  /* Antes cada dato tenía una sola «nota» (que en las plantillas era su
+     descripción) y «fuentes» aparte. Ahora: `desc`, qué es el dato, y
+     `notas`, las de quien pesa, fechadas, cada una con referencia opcional.
+     Lo que era texto de la plantilla pasa a la descripción; lo propio, a notas. */
+  function migrarNotas(c) {
+    var p = plantillaDe(c), t0 = new Date().toISOString();
+    (c.evidencia || []).forEach(function (e) {
+      var pe = p && p.evidencia.filter(function (x) { return x.id === e.id; })[0];
+      if (!Array.isArray(e.notas)) e.notas = [];
+      if (typeof e.desc !== 'string') e.desc = (pe && pe.desc) || '';
+      if (typeof e.nota === 'string') {
+        var txt = e.nota.trim();
+        if (txt && !(pe && pe.desc === e.nota)) e.notas.push({ id: uid(), t: t0, texto: txt });
+        delete e.nota;
+      }
+      if (Array.isArray(e.fuentes)) {
+        e.fuentes.forEach(function (f) {
+          if (f && ((f.cita || '').trim() || urlOk(f.url))) e.notas.push({ id: uid(), t: t0, texto: (f.lugar || '').trim(), ref: { cita: (f.cita || '').trim(), url: urlOk(f.url) ? f.url : '' } });
+        });
+        delete e.fuentes;
+      }
+    });
+    return c;
+  }
+  function conNotas(e) { return !!(e.notas && e.notas.length); }
+
   function guardar(grupo) {
     var cs = JSON.stringify(estado.casos);
     if (cs !== previo) {
@@ -337,11 +364,11 @@
       var L = r.lider;
       cambio = '<p class="mh__banda">Sin este dato' + (fuera.length > 1 ? ' y los ' + (fuera.length - 1) + ' que dependen de él' : '') + ', «' + esc(H[L].nombre) + '» pasaría de ' + pct(r.post[L].p) + ' a ' + pct(sin.post[L].p) + '.</p>';
     }
-    var fs = fuentesTxt(e);
+    var ns = (e.notas || []).slice().sort(function (a, b) { return a.t < b.t ? 1 : -1; });
     ventana(color, ev,
       '<p class="mh__eti"><i></i>Dato ' + etiqueta(c, e) + '</p>' +
       '<h2 class="mh__t" id="mh-t">' + esc(e.titulo || 'Sin título') + '</h2>' +
-      ((e.nota || '').trim() ? '<p class="mh__desc mh__nota">' + esc(e.nota.trim()) + '</p>' : '<p class="mh__desc"><i>Sin nota.</i></p>') +
+      ((e.desc || '').trim() ? '<p class="mh__desc mh__nota">' + esc(e.desc.trim()) + '</p>' : '') +
       '<h3 class="res__t">Cómo se pesó' + (raiz ? ' <small>(sabiendo ya ' + etiqueta(c, raiz) + ')</small>' : '') + '</h3>' +
       '<ul class="mh__pesos">' + H.map(function (h) {
         var xa = Bayes.auxDe(e, h);
@@ -353,7 +380,9 @@
       (raiz || hs.length ? '<h3 class="res__t">En la estructura</h3>' +
         (raiz ? '<p class="mh__estr">Depende de ' + enlace(raiz) + '</p>' : '') +
         (hs.length ? '<p class="mh__estr">Dependen de él: ' + hs.map(enlace).join(', ') + '</p>' : '') : '') +
-      (fs.length ? '<h3 class="res__t">Fuentes</h3><ul class="mh__fuentes">' + fs.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') +
+      '<h3 class="res__t">Notas' + (ns.length ? ' <small>' + ns.length + '</small>' : '') + '</h3>' +
+      (ns.length ? '<div class="mh__notas">' + ns.slice(0, 3).map(function (n) { return '<div class="mh__n"><time>' + fechaNota(n.t) + '</time>' + (n.texto ? '<p>' + esc(n.texto) + '</p>' : '') + refHtml(n.ref) + '</div>'; }).join('') +
+        (ns.length > 3 ? '<p class="res__nota">y ' + (ns.length - 3) + ' más, en la ficha.</p>' : '') + '</div>' : '<p class="mh__desc"><i>Todavía sin notas.</i></p>') +
       '<div class="mh__acc"><button type="button" class="btn" data-accion="selFicha" data-id="' + e.id + '">Editar en la ficha</button></div>');
   }
 
@@ -426,7 +455,7 @@
         '<text class="red__e" x="10" y="20">' + etiqueta(c, e) + '</text>' +
         (!sell && it.favorece >= 0 ? '<text class="red__f" x="' + (NW - 10) + '" y="20" text-anchor="end">' + esc(factorTxt(it.factor)) + '</text>' : '') +
         '<text class="red__t" x="10" y="38">' + esc(recorte(e.titulo || 'Sin título', 27)) + '</text>' +
-        (!(e.nota || '').trim() ? '<circle class="red__sinnota" cx="' + (NW - 8) + '" cy="' + (NH - 8) + '" r="2.5"><title>sin nota</title></circle>' : '') +
+        (!conNotas(e) ? '<circle class="red__sinnota" cx="' + (NW - 8) + '" cy="' + (NH - 8) + '" r="2.5"><title>sin nota</title></circle>' : '') +
         '<title>' + esc(e.titulo || 'Sin título') + '</title></g>';
     });
     return aristas + nodos + svg;
@@ -940,7 +969,7 @@
     return ks.every(function (k) { return k === ks[0]; });
   }
   function pasa(c, e, f) {
-    return f === 'nota' ? !(e.nota || '').trim() : f === 'plano' ? esPlano(c, e) : f === 'dep' ? (e.dep || 'ind') !== 'ind' || !!e.raiz : true;
+    return f === 'nota' ? !conNotas(e) : f === 'plano' ? esPlano(c, e) : f === 'dep' ? (e.dep || 'ind') !== 'ind' || !!e.raiz : true;
   }
   /* Los datos a la vista, con su número real. El seleccionado se queda aunque ya
      no pase (se le acaba de escribir la nota): sale cuando se pasa a otro. */
@@ -1071,7 +1100,7 @@
         return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
           '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b>' + esc(e.titulo || 'Sin título') +
             (raizDe(c, e) ? '<small class="mz__raiz">↳ ' + etiqueta(c, raizDe(c, e)) + '</small>' : '') +
-            (!(e.nota || '').trim() ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
+            (!conNotas(e) ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
           H.map(function (h) { return celda(e, h); }).join('') +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
       }).join('') + '</div>' +
@@ -1257,8 +1286,8 @@
         '</span>' +
         '<button type="button" class="quitar" data-accion="quitarDato" title="Quitar dato" aria-label="Quitar dato">×</button>' +
       '</div>' +
-      '<textarea data-lenis-prevent class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
-      fuentesHtml(c, e) +
+      '<textarea data-lenis-prevent class="ev__desc" rows="1" data-ecampo="desc" placeholder="Qué es este dato (opcional)." aria-label="Qué es este dato">' + esc(e.desc) + '</textarea>' +
+      notasHtml(c, e) +
       estructuraHtml(c, e) +
       '<div class="ev__filas">' + c.hipotesis.map(function (h) {
         var x = activa(c) ? null : Bayes.auxDe(e, h); // las lecturas ajenas pesan sin auxiliares
@@ -1284,56 +1313,9 @@
     '</article>';
   }
 
-  /* Fuentes del dato: cita, lugar (páginas, capítulo) y enlace. En un caso de la
-     plantilla «tradiciones», el catálogo APA de disputationes (js/obras.js, se
-     carga al pedirlo) ofrece las obras de la cuestión del dato. */
   function urlOk(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
-  function conCatalogo(c, e) { var p = plantillaDe(c); return !!p && p.id === 'tradiciones' && /^[ivx]+\d+$/.test(e.id); }
-  function fuentesHtml(c, e) {
-    var fs = e.fuentes || [];
-    return '<div class="fts">' +
-      (fs.length ? '<p class="fts__t">Fuentes <small>' + fs.length + '</small></p>' : '') +
-      fs.map(function (f, i) {
-        return '<div class="ft" data-f="' + i + '">' +
-          '<textarea class="ft__cita" rows="1" data-fcampo="cita" placeholder="Autor (año). Título. Editorial o revista." aria-label="Cita">' + esc(f.cita) + '</textarea>' +
-          '<input class="ft__lugar" data-fcampo="lugar" value="' + esc(f.lugar) + '" placeholder="pp. / cap." aria-label="Lugar: páginas, capítulo">' +
-          '<input class="ft__url" data-fcampo="url" inputmode="url" value="' + esc(f.url) + '" placeholder="https://doi.org/…" aria-label="Enlace">' +
-          '<a class="ft__ir" href="' + (urlOk(f.url) ? esc(f.url) : '#') + '"' + (urlOk(f.url) ? '' : ' hidden') + ' target="_blank" rel="noopener noreferrer" title="Abrir la fuente" aria-label="Abrir la fuente">↗</a>' +
-          '<button type="button" class="quitar" data-accion="quitarFuente" title="Quitar fuente" aria-label="Quitar fuente">×</button></div>';
-      }).join('') +
-      '<div class="fts__acc"><button type="button" class="btn btn--chico" data-accion="addFuente">+ Fuente</button>' +
-      (conCatalogo(c, e) ? '<button type="button" class="btn btn--chico" data-accion="catalogo" title="Del catálogo de disputationes">Del catálogo<span class="solo-ancho"> de disputationes</span></button>' : '') + '</div></div>';
-  }
 
-  function cargarObras(listo) {
-    if (window.OBRAS) return listo();
-    var sc = document.createElement('script'); // script clásico: anda también desde file://
-    sc.src = 'js/obras.js';
-    sc.onload = listo;
-    sc.onerror = function () { pedir({ titulo: 'No se pudo cargar el catálogo', texto: 'Hace falta conexión la primera vez.' }); };
-    document.head.appendChild(sc);
-  }
 
-  var TRAD = { cat: 'católica', ort: 'ortodoxa', pro: 'protestante' };
-  function dialogoCatalogo(c, e) {
-    cargarObras(function () {
-      var l = OBRAS[e.id] || [], ya = (e.fuentes || []).map(function (f) { return f.cita; });
-      pedir({
-        titulo: 'Obras de ' + e.id.replace(/^([ivx]+)(\d+)$/, function (_, r, n) { return r.toUpperCase() + '.' + n; }),
-        texto: l.length ? 'Del catálogo APA de disputationes (docs/obras.md). Elegí una para agregarla a este dato.' : 'El catálogo no tiene obras para esta cuestión.',
-        cuerpo: l.length ? '<ol class="vers obras">' + l.map(function (o, i) {
-          var esta = ya.indexOf(o.cita) >= 0;
-          return '<li><button type="submit" class="vers__b" value="' + i + '"' + (esta ? ' disabled' : '') + '><span class="obras__c">' + esc(o.cita) + '</span>' +
-            (o.t ? '<span class="obras__t">defiende la ' + TRAD[o.t] + '</span>' : '') + '<b>' + (esta ? 'Ya está' : 'Agregar') + '</b></button></li>';
-        }).join('') + '</ol>' : '',
-        cerrar: 'Cerrar'
-      }, function (v) {
-        var o = l[+v]; if (!o) return;
-        e.fuentes = (e.fuentes || []).concat([{ cita: o.cita, lugar: '', url: o.url || '' }]);
-        guardar(); pintar();
-      });
-    });
-  }
 
   /* Auxiliares que podrían absorber este dato: una línea por dato, con las de
      todas las hipótesis que todavía no lo usan. Al elegir una, esa hipótesis
@@ -1357,6 +1339,67 @@
     return '<div class="ev__cond">' +
       (r ? '<p><b>Condicionado a</b> ' + link(r) + '. Pesá cada hipótesis <i>sabiendo ya</i> ese dato: ¿cuánto más esperarías éste? ' + queEs('primacia') + '</p>' : '') +
       (hs.length ? '<p><b>Raíz de</b> ' + hs.map(link).join(', ') + '.</p>' : '') + '</div>';
+  }
+
+  /* Notas del dato: las de quien pesa, fechadas, la más reciente primero; cada
+     una con referencia opcional (cita y enlace). Se escriben en un editor en el
+     lugar; el borrador sobrevive a los repintados. */
+  function fechaNota(iso) { return new Date(iso).toLocaleString('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function notasHtml(c, e) {
+    var ns = (e.notas || []).slice().sort(function (a, b) { return a.t < b.t ? 1 : -1; });
+    var ed = ui.notaEdit && ui.notaEdit.e === e.id ? ui.notaEdit : null, todas = ui.notasAbiertas === e.id;
+    var vis = todas ? ns : ns.slice(0, 2);
+    return '<section class="notas" aria-label="Notas">' +
+      '<div class="notas__cab"><span class="notas__t">Notas' + (ns.length ? ' <small>' + ns.length + '</small>' : '') + '</span>' +
+        (ed && ed.id === 'nueva' ? '' : '<button type="button" class="notas__mas" data-accion="notaNueva">' + icono('mas') + 'Nota</button>') + '</div>' +
+      (ed && ed.id === 'nueva' ? editorNota(ed) : '') +
+      (!ns.length && !ed ? '<p class="notas__vacio">Por qué pesaste así: tus razones, tus dudas, lo que leíste. Cada nota queda con su fecha, y puede llevar una referencia.</p>' : '') +
+      vis.map(function (n) { return ed && ed.id === n.id ? editorNota(ed) : notaHtml(n); }).join('') +
+      (ns.length > 2 ? '<button type="button" class="notas__todas" data-accion="notasTodas">' + (todas ? 'Ver menos' : 'Ver las ' + ns.length + ' notas') + '</button>' : '') +
+      '</section>';
+  }
+  function refHtml(r) {
+    if (!r || !((r.cita || '').trim() || urlOk(r.url))) return '';
+    return '<p class="nota__ref">' + esc(r.cita || '') + (urlOk(r.url) ? (r.cita ? ' ' : '') + '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + (r.cita ? 'abrir ↗' : esc(r.url)) + '</a>' : '') + '</p>';
+  }
+  function notaHtml(n) {
+    return '<article class="nota" data-nota="' + n.id + '">' +
+      '<div class="nota__cab"><time datetime="' + esc(n.t) + '">' + fechaNota(n.t) + (n.ed ? ' <small>· editada</small>' : '') + '</time>' +
+        '<button type="button" class="nota__btn" data-accion="notaEditar" title="Editar la nota" aria-label="Editar la nota">' + icono('lapiz') + '</button>' +
+        '<button type="button" class="nota__btn nota__btn--quitar" data-accion="notaQuitar" title="Quitar la nota" aria-label="Quitar la nota">' + icono('cruz') + '</button></div>' +
+      (n.texto ? '<p class="nota__texto">' + esc(n.texto) + '</p>' : '') + refHtml(n.ref) + '</article>';
+  }
+  function editorNota(ed) {
+    var b = ed.borrador;
+    return '<div class="nota nota--editor">' +
+      '<textarea class="nota__campo" data-borrador="texto" rows="3" placeholder="Por qué este peso, qué te hace dudar, qué leíste…" aria-label="Texto de la nota">' + esc(b.texto) + '</textarea>' +
+      (b.conRef ? '<div class="nota__refcampos">' +
+          '<input data-borrador="cita" value="' + esc(b.cita) + '" placeholder="Referencia: autor (año), obra, página" aria-label="Referencia">' +
+          '<input data-borrador="url" inputmode="url" value="' + esc(b.url) + '" placeholder="Enlace (opcional): https://…" aria-label="Enlace"></div>' :
+        '<button type="button" class="nota__conref" data-accion="notaConRef">+ Referencia</button>') +
+      '<div class="nota__acc"><span class="nota__atajo">Ctrl+Enter guarda · Esc cancela</span>' +
+        '<button type="button" class="btn btn--chico" data-accion="notaCancelar">Cancelar</button>' +
+        '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaGuardar">Guardar</button></div></div>';
+  }
+  function guardarNota(c) {
+    var ed = ui.notaEdit; if (!ed) return;
+    var e = dato(c, ed.e), b = ed.borrador; ui.notaEdit = null;
+    if (!e) return pintar();
+    var ref = (b.cita || '').trim() || urlOk((b.url || '').trim()) ? { cita: (b.cita || '').trim(), url: urlOk((b.url || '').trim()) ? b.url.trim() : '' } : null;
+    var vacia = !(b.texto || '').trim() && !ref;
+    e.notas = e.notas || [];
+    if (ed.id === 'nueva') { if (!vacia) e.notas.push({ id: uid(), t: new Date().toISOString(), texto: b.texto.trim(), ref: ref || undefined }); }
+    else {
+      var n = e.notas.filter(function (x) { return x.id === ed.id; })[0];
+      if (n && vacia) e.notas = e.notas.filter(function (x) { return x !== n; });
+      else if (n) { n.texto = b.texto.trim(); if (ref) n.ref = ref; else delete n.ref; n.ed = new Date().toISOString(); }
+    }
+    guardar(); pintar();
+  }
+  function abrirEditor(eid, id, borrador) {
+    ui.notaEdit = { e: eid, id: id, borrador: borrador };
+    pintar();
+    var t = $('.nota--editor .nota__campo'); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }
   }
 
   function fuerzaHtml(c, it, corta) {
@@ -1470,7 +1513,7 @@
     { sel: '.barra__caso', t: 'Un caso, una pregunta', x: 'Cada caso pesa hipótesis rivales. Elegí uno de la lista o empezá desde una plantilla: las abiertas vienen en neutral, para que la herramienta no elija por vos.' },
     { sel: '[data-hero]', t: 'El resultado', x: 'La probabilidad de cada hipótesis después de la evidencia. Tocá un tramo para ver qué datos la sostienen; debajo, la trayectoria, la sensibilidad al prior y la influencia de cada dato.' },
     { sel: '.subtabs--main', t: 'Hipótesis y evidencia', x: 'Las hipótesis llevan su prior. Cada dato, para cada hipótesis: si fuera verdadera, ¿cuánto esperarías encontrarlo?' },
-    { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'La nota dice por qué; las fuentes, de dónde. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha, matriz o diagrama, según convenga.' },
+    { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'Las notas dicen por qué pesaste así, con su fecha y, si querés, su referencia. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha, matriz o diagrama, según convenga.' },
     { sel: '.interruptor', t: 'Sellar y revelar', x: 'Sellado, la app oculta todo lo derivado mientras pesás: así no ajustás los insumos mirando adónde va el total. La Revelación lo descubre de una vez, después de declarar tu intuición.' },
     { sel: '[data-nav=enciclopedia]', t: 'Para seguir', x: 'La enciclopedia explica el método, las escalas y las fuentes. Ctrl+Z deshace; el menú ⋯ guarda versiones, copia el enlace del caso e imprime el informe.' }
   ];
@@ -1579,7 +1622,7 @@
 
   function pasoRevision(c) {
     var n = c.evidencia.length;
-    var sinNota = c.evidencia.filter(function (e) { return !(e.nota || '').trim(); }).length;
+    var sinNota = c.evidencia.filter(function (e) { return !conNotas(e) && c.hipotesis.some(function (h) { return e.lik && e.lik[h.id]; }); }).length;
     // dos cosas distintas: no haberlo pesado todavía, y haberlo pesado igual para todas
     var sinPesar = function (e) { return c.hipotesis.every(function (h) { return !(e.lik && e.lik[h.id]); }); };
     var nSinPesar = c.evidencia.filter(sinPesar).length;
@@ -1605,7 +1648,8 @@
             (raizDe(c, e) ? '<span class="rv__m">condicionado a ' + etiqueta(c, raizDe(c, e)) + '</span>' : dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
             (e.cert && e.cert !== 'cierto' ? '<span class="rv__m">certeza: ' + esc(certTxt(e).toLowerCase()) + '</span>' : '') +
             (plano ? '<span class="rv__m" title="Lo pesaste igual para todas: su factor es 1 y no mueve el resultado">no discrimina</span>' : '') +
-            (!(e.nota || '').trim() ? '<span class="rv__m rv__m--aviso">sin nota</span>' : '') +
+            (!vacio && !conNotas(e) ? '<span class="rv__m rv__m--aviso" title="Lo pesaste, pero sin dejar escrito por qué">sin nota</span>' : '') +
+            (conNotas(e) ? '<span class="rv__m">' + e.notas.length + (e.notas.length > 1 ? ' notas' : ' nota') + '</span>' : '') +
           '</div>' +
       '</div>';
     }).join('');
@@ -1620,7 +1664,7 @@
       '<p class="rv__resumen"><b>' + n + '</b> datos' +
         (nSinPesar ? ' · <b>' + nSinPesar + '</b> sin pesar todavía' : '') +
         (planos ? ' · <b>' + planos + '</b> no ' + (planos > 1 ? 'discriminan' : 'discrimina') + ' (pesados igual para todas)' : '') +
-        (sinNota ? ' · <b>' + sinNota + '</b> sin nota' : '') + '</p>' +
+        (sinNota ? ' · <b>' + sinNota + '</b> ' + (sinNota > 1 ? 'pesados' : 'pesado') + ' sin nota' : '') + '</p>' +
       pager + '<div class="rvs">' + filas + '</div>' +
       navRev(true, true, 'Declarar intuición →', 'Priors');
   }
@@ -2007,7 +2051,7 @@
         });
         return;
       case 'addDato':
-        var ne = { id: uid(), titulo: '', nota: '', lik: {}, dep: 'ind' };
+        var ne = { id: uid(), titulo: '', desc: '', notas: [], lik: {}, dep: 'ind' };
         c.evidencia.push(ne); anotar(c, 'Dato agregado (E' + c.evidencia.length + ')');
         ui.sel = ne.id; ui.tab = 'ev'; ui.pagina = null;
         guardar(); pintar();
@@ -2025,7 +2069,7 @@
           anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»');
           guardar(); pintar();
         };
-        if (e.titulo || e.nota) pedir({ titulo: '¿Quitar este dato?', texto: '«' + (e.titulo || 'Sin título') + '», con su nota y sus pesos.', aceptar: 'Quitar dato', peligro: true }, quitar);
+        if (e.titulo || conNotas(e)) pedir({ titulo: '¿Quitar este dato?', texto: '«' + (e.titulo || 'Sin título') + '», con sus notas y sus pesos.', aceptar: 'Quitar dato', peligro: true }, quitar);
         else quitar();
         return;
       case 'tab': ui.tab = b.dataset.t; break;
@@ -2042,17 +2086,23 @@
           ui.sel = pf ? pf.id : null;
         }
         break;
-      case 'addFuente':
-        var ef = dato(c, cardE.dataset.e);
-        ef.fuentes = (ef.fuentes || []).concat([{ cita: '', lugar: '', url: '' }]);
-        guardar(); pintar();
-        var nf = $$('[data-e="' + ef.id + '"] .ft__cita').pop(); if (nf) nf.focus({ preventScroll: true });
+      case 'notaNueva':
+        abrirEditor(cardE.dataset.e, 'nueva', { texto: '', cita: '', url: '', conRef: false }); return;
+      case 'notaEditar':
+        var en = dato(c, cardE.dataset.e).notas.filter(function (x) { return x.id === b.closest('[data-nota]').dataset.nota; })[0];
+        abrirEditor(cardE.dataset.e, en.id, { texto: en.texto || '', cita: (en.ref && en.ref.cita) || '', url: (en.ref && en.ref.url) || '', conRef: !!en.ref });
         return;
-      case 'quitarFuente':
-        var eq = dato(c, cardE.dataset.e), iq = +b.closest('[data-f]').dataset.f;
-        eq.fuentes.splice(iq, 1);
+      case 'notaQuitar':
+        var eq = dato(c, cardE.dataset.e), iq = b.closest('[data-nota]').dataset.nota;
+        eq.notas = eq.notas.filter(function (x) { return x.id !== iq; });
         guardar(); pintar(); return;
-      case 'catalogo': dialogoCatalogo(c, dato(c, cardE.dataset.e)); return;
+      case 'notaConRef':
+        ui.notaEdit.borrador.conRef = true; pintar();
+        var ci = $('.nota--editor [data-borrador=cita]'); if (ci) ci.focus({ preventScroll: true });
+        return;
+      case 'notaCancelar': ui.notaEdit = null; pintar(); return;
+      case 'notaGuardar': guardarNota(c); return;
+      case 'notasTodas': ui.notasAbiertas = ui.notasAbiertas === cardE.dataset.e ? null : cardE.dataset.e; pintar(); return;
       case 'verDato':
         var abierta = b.closest('dialog'); if (abierta) abierta.close();
         modalDato(c, b.dataset.id, ev); return;
@@ -2190,7 +2240,8 @@
       if (t.dataset.hcampo === 'nombre') refrescar();
       return;
     }
-    if (t.dataset.ecampo === 'titulo' || t.dataset.ecampo === 'nota') {
+    if (t.dataset.borrador && ui.notaEdit) { ui.notaEdit.borrador[t.dataset.borrador] = t.value; return; }
+    if (t.dataset.ecampo === 'titulo' || t.dataset.ecampo === 'desc') {
       var de = t.closest('[data-e]').dataset.e;
       dato(c, de)[t.dataset.ecampo] = t.value;
       var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
@@ -2210,15 +2261,6 @@
     }
     if (t.dataset.pcampo === 'nota') {
       hip(c, t.closest('[data-h]').dataset.h).pres.nota = t.value;
-      guardar(t); return;
-    }
-    if (t.dataset.fcampo) {
-      var fe = dato(c, t.closest('[data-e]').dataset.e).fuentes[+t.closest('[data-f]').dataset.f];
-      fe[t.dataset.fcampo] = t.value;
-      if (t.dataset.fcampo === 'url') {
-        var ir = $('.ft__ir', t.closest('.ft')), ok = urlOk(t.value.trim());
-        ir.hidden = !ok; ir.href = ok ? t.value.trim() : '#';
-      }
       guardar(t); return;
     }
     if (t.hasAttribute('data-num')) {
@@ -2245,6 +2287,10 @@
   document.addEventListener('keydown', function (ev) {
     var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
     if (guia != null && ev.key === 'Escape' && !$('dialog[open]')) { cerrarGuia(); return; }
+    if (ev.target.dataset && ev.target.dataset.borrador) {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); guardarNota(caso()); return; }
+      if (ev.key === 'Escape') { ev.preventDefault(); ui.notaEdit = null; pintar(); return; }
+    }
     // en una fila de fichas, las flechas eligen el nivel (como un grupo de radios)
     var fi = ev.target.classList && ev.target.classList.contains('ficha') && !ev.altKey && !ev.ctrlKey && !ev.metaKey;
     var paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -99, End: 99 }[ev.key];
@@ -2484,10 +2530,11 @@
     if (it.favorece < 0) return 'No discrimina: todas las hipótesis lo esperan igual.';
     return 'Favorece a ' + c.hipotesis[it.favorece].nombre + ' frente a ' + c.hipotesis[it.desfavorece].nombre + ' ' + factorTxt(it.factor) + ' (' + it.fuerza.nombre.toLowerCase() + ').';
   }
-  function fuentesTxt(e) {
-    return (e.fuentes || []).filter(function (f) { return (f.cita || '').trim() || urlOk(f.url); }).map(function (f) {
-      var t = (f.cita || '').trim().replace(/\.$/, '');
-      return (t ? t + '.' : '') + (f.lugar ? ' ' + f.lugar.trim() + '.' : '') + (urlOk(f.url) && t.indexOf(f.url) < 0 ? ' ' + f.url : '');
+  /* Cada nota en una línea: fecha, texto y referencia. */
+  function notasTxt(e) {
+    return (e.notas || []).slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; }).map(function (n) {
+      var r = n.ref && ((n.ref.cita || '').trim() || urlOk(n.ref.url)) ? ' [' + [(n.ref.cita || '').trim(), urlOk(n.ref.url) ? n.ref.url : ''].filter(Boolean).join(', ') + ']' : '';
+      return fechaNota(n.t) + ': ' + (n.texto || '').trim() + r;
     });
   }
   function cabInforme(c) {
@@ -2524,9 +2571,9 @@
       L.push('');
       var meta = [raizDe(c, e) ? 'Condicionado a ' + etiqueta(c, raizDe(c, e)) : depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
       if (meta) L.push('*' + meta + '*', '');
-      L.push((e.nota || '').trim() || '*Sin nota.*', '');
-      var fs = fuentesTxt(e);
-      if (fs.length) L.push('Fuentes:', '', fs.map(function (f) { return '- ' + f; }).join('\n'), '');
+      if ((e.desc || '').trim()) L.push('*' + e.desc.trim() + '*', '');
+      var ns = notasTxt(e);
+      L.push(ns.length ? 'Notas:\n\n' + ns.map(function (f) { return '- ' + f; }).join('\n') : '*Sin notas.*', '');
     });
     if (c.revelado && (c.bitacora || []).length) {
       L.push('## Bitácora', '', 'Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:', '');
@@ -2565,8 +2612,8 @@
           }).join('') + '</p>' +
           lecturasTxt(c, e).map(function (t) { return '<p class="inf__meta">' + esc(t) + '</p>'; }).join('') +
           (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
-          '<p class="inf__nota">' + (esc((e.nota || '').trim()) || '<em>Sin nota.</em>') + '</p>' +
-          (fuentesTxt(e).length ? '<ul class="inf__fuentes">' + fuentesTxt(e).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+          ((e.desc || '').trim() ? '<p class="inf__meta">' + esc(e.desc.trim()) + '</p>' : '') +
+          (notasTxt(e).length ? '<ul class="inf__fuentes">' + notasTxt(e).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '<p class="inf__nota"><em>Sin notas.</em></p>') + '</section>';
       }).join('') +
       (c.revelado && (c.bitacora || []).length ? '<h2>Bitácora</h2><p>Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:</p><ul>' +
         c.bitacora.map(function (b) { return '<li>' + fecha(b.t) + ': ' + esc(b.texto) + '</li>'; }).join('') + '</ul>' : '');
@@ -2625,7 +2672,15 @@
         var u = s(f.url, 600).trim();
         return { cita: s(f.cita, 600), lugar: s(f.lugar, 120), url: urlOk(u) ? u : '' };
       });
-      var r = { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+      var ns = (e && Array.isArray(e.notas) ? e.notas : []).slice(0, 200).filter(function (n) { return n && typeof n === 'object' && fechaOk(n.t); }).map(function (n) {
+        var r0 = n.ref && typeof n.ref === 'object' ? { cita: s(n.ref.cita, 600), url: urlOk(s(n.ref.url, 600).trim()) ? s(n.ref.url, 600).trim() : '' } : null;
+        var o = { id: idDe(n.id), t: n.t, texto: s(n.texto, 6000) };
+        if (r0 && (r0.cita || r0.url)) o.ref = r0;
+        if (fechaOk(n.ed)) o.ed = n.ed;
+        return o;
+      });
+      var r = { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), desc: s(e && e.desc, 3000), notas: ns, lik: lik, dep: dep };
+      if (e && typeof e.nota === 'string' && e.nota.trim()) r.nota = s(e.nota, 6000); // formato viejo: migra abajo
       if (e && ESCALAS.nivel('certeza', e.cert) && e.cert !== 'cierto') r.cert = e.cert;
       if (e && e.aux && typeof e.aux === 'object') Object.keys(e.aux).forEach(function (k) {
         var hid = mapa[k], u = e.aux[k], aid = hid && u && amapa[hid + ':' + u.a];
@@ -2661,9 +2716,9 @@
     var bit = (Array.isArray(x.bitacora) ? x.bitacora : []).slice(0, 200)
       .filter(function (b) { return b && fechaOk(b.t); }).map(function (b) { return { t: b.t, texto: s(b.texto, 400) }; });
     var pl = CASOS.plantillas.some(function (p) { return p.id === x.plantilla; }) ? x.plantilla : undefined;
-    return { id: idCaso, plantilla: pl, titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
+    return migrarNotas({ id: idCaso, plantilla: pl, titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
       sellado: !!x.sellado, revelado: rv, intuicion: it, bitacora: bit,
-      lecturas: lecs.length ? lecs : undefined, desacuerdo: ['igual', 'propia'].indexOf(x.desacuerdo) >= 0 ? x.desacuerdo : undefined };
+      lecturas: lecs.length ? lecs : undefined, desacuerdo: ['igual', 'propia'].indexOf(x.desacuerdo) >= 0 ? x.desacuerdo : undefined });
   }
 
   $('#importar').addEventListener('change', function () {

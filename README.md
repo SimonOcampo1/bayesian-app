@@ -33,7 +33,6 @@ o servir la carpeta: `python3 -m http.server -d .`
 | `js/casos.js` | plantillas: tasa base, taxi, urna, teísmo, resurrección, tres tradiciones |
 | `js/enciclopedia.js` | contenido y bibliografía |
 | `js/app.js` | interfaz |
-| `js/obras.js` | catálogo APA de disputationes por cuestión, **generado**: `python3 herramientas/obras.py` |
 | `test/bayes.test.js` | `node test/bayes.test.js` |
 | `sw.js`, `manifest.webmanifest` | instalable y sin red (ver abajo) |
 | `icons/` | `icono.svg` y sus PNG; regenerarlos con `node test/e2e/iconos.js` |
@@ -59,15 +58,15 @@ mano al publicar. Desde `file://` no se registra y todo sigue igual.
   ← → recorren los datos, Alt+↑/↓ los reordena y Ctrl+Z deshace. En la matriz, la
   inicial elige el nivel y un dígito abre el número.
 
-## Fuentes por dato
+## Notas por dato
 
-Cada dato lleva una lista de fuentes: cita, lugar (páginas, capítulo) y enlace
-(sólo http/https). En un caso de la plantilla `tradiciones`, «Del catálogo de
-disputationes» ofrece las obras de la cuestión del dato, con DOI y la tradición
-que defienden. El catálogo es `js/obras.js`, generado desde
-`../disputationes/docs/obras.md` con `python3 herramientas/obras.py` (rehacerlo
-cuando cambie obras.md) y cargado sólo al pedirlo. Las fuentes van en el informe
-y viajan en el enlace del caso y al exportar.
+Cada dato tiene «qué es» (su descripción; en las plantillas, el texto que traen)
+y las notas de quien pesa: «+ Nota» agrega un pensamiento fechado, con una
+referencia opcional (cita y enlace, sólo http/https). Se editan en el lugar
+(Ctrl+Enter guarda, Esc cancela), se quitan y se deshacen; van en el informe, la
+ventana del diagrama y el enlace del caso. Los casos guardados con el formato
+anterior (una «nota» única y «fuentes») se migran solos al cargar: el texto de la
+plantilla pasa a la descripción; lo propio y cada fuente, a notas.
 
 ## Informe
 

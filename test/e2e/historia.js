@@ -8,7 +8,7 @@ const { chromium } = require('playwright-core');
   await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle' });
   const id = await p.evaluate(() => [...document.querySelectorAll('optgroup[label="Tus casos"] option')].find(o => o.textContent.includes('urna')).value);
   await p.selectOption('select[data-accion=elegir]', id); await p.waitForTimeout(250);
-  const st = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('statera.v1')); const c = s.casos.find(c => c.plantilla === 'urna'); return { lik: c ? JSON.stringify(c.evidencia[0].lik.u1) : null, nota: c ? c.evidencia[0].nota.slice(-8) : null, n: s.casos.length, actual: document.querySelector('select[data-accion=elegir]').selectedOptions[0].textContent.slice(0, 12), des: document.querySelector('[data-accion=deshacer]').disabled, reh: document.querySelector('[data-accion=rehacer]').disabled }; });
+  const st = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('statera.v1')); const c = s.casos.find(c => c.plantilla === 'urna'); return { lik: c ? JSON.stringify(c.evidencia[0].lik.u1) : null, nota: c ? c.evidencia[0].desc.slice(-8) : null, n: s.casos.length, actual: document.querySelector('select[data-accion=elegir]').selectedOptions[0].textContent.slice(0, 12), des: document.querySelector('[data-accion=deshacer]').disabled, reh: document.querySelector('[data-accion=rehacer]').disabled }; });
   const ficha = async n => { await (await p.$$('.ev .ev__fila'))[0].$('.ficha[data-nivel=' + n + ']').then(f => f.click()); await p.waitForTimeout(120); };
   console.log('inicio      ', JSON.stringify(await st()));
   await ficha('e8'); await ficha('e2');
@@ -20,7 +20,7 @@ const { chromium } = require('playwright-core');
   await p.keyboard.press('Control+Shift+z'); await p.waitForTimeout(150);
   console.log('ctrl+mayús+z', JSON.stringify(await st()));
   // escribir de corrido: un solo paso; Ctrl+Z dentro del campo es del navegador
-  await p.click('.ev__nota'); await p.keyboard.press('Control+End'); await p.keyboard.type(' más', { delay: 40 });
+  await p.click('.ev__desc'); await p.keyboard.press('Control+End'); await p.keyboard.type(' más', { delay: 40 });
   const conTexto = (await st()).nota;
   await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
   console.log('nota        ', JSON.stringify(conTexto), '→ ctrl+z →', JSON.stringify((await st()).nota));

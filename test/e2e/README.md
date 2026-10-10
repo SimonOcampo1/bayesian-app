@@ -27,7 +27,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `presuncion.js` | presunciones: activar, fuerza, efecto, sensibilidad, aviso, informe, quitar y deshacer, sellado, revelación |
 | `incierta.js` | certeza del dato: efecto en resultado y fuerza, revisión, informe, enciclopedia, saneado |
 | `guia.js` | recorrido: primera vez, seis pasos sin tapar lo señalado, Escape, no por enlace; fichas de nivel con el teclado |
-| `fuentes.js` | fuentes por dato: a mano, enlace sólo http(s), catálogo de disputationes, deshacer, informe, saneado al importar |
+| `notas.js` | notas del dato: varias, fechadas, con referencia; editor en el lugar (Ctrl+Enter, Esc), borrador, editar, quitar y deshacer, informe, ventana, migración del formato viejo |
 | `filtro.js` | filtros (cuentas, recorrido filtrado, el seleccionado se queda), reordenar con botones y Alt+↑, deshacer |
 | `matriz.js` | vista matriz: carga por celda y por teclado, deshacer, sellado sin fuerza, celular sin desborde, paginada, cabecera fija |
 | `offline.js` | manifest sin errores e instalable; sin red abre taller, enciclopedia y enlaces, con fuentes |

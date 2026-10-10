@@ -16,8 +16,9 @@ var CASOS = (function () {
     return { id: id, nombre: nombre, desc: desc || '', prior: prior || { n: 'c5' }, color: color };
   }
 
-  function e(id, titulo, nota, lik, dep) {
-    return { id: id, titulo: titulo, nota: nota || '', lik: lik || {}, dep: dep || 'ind' };
+  // `desc`: qué es el dato (lo escribe la plantilla); `notas`: las de quien pesa
+  function e(id, titulo, desc, lik, dep) {
+    return { id: id, titulo: titulo, desc: desc || '', notas: [], lik: lik || {}, dep: dep || 'ind' };
   }
 
   function caso(id, titulo, desc, hips, evs) {

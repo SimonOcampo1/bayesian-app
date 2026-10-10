@@ -11,12 +11,12 @@ const zlib = require('zlib');
   };
   const menu = async (p, a) => { await p.click('.barra .menu > summary'); await p.click('[data-accion=' + a + ']'); await p.waitForTimeout(300); };
   const elegir = async (p, t) => { const id = await p.evaluate(t => [...document.querySelectorAll('optgroup[label="Tus casos"] option')].find(o => o.textContent.includes(t)).value, t); await p.selectOption('select[data-accion=elegir]', id); await p.waitForTimeout(250); };
-  const urna = p => p.evaluate(() => { const c = JSON.parse(localStorage.getItem('statera.v1')).casos.filter(c => c.plantilla === 'urna'); const u = c[c.length - 1]; return { n: c.length, lik: JSON.stringify(u.evidencia[0].lik), nota: u.evidencia[0].nota.slice(0, 12), sellado: u.sellado }; });
+  const urna = p => p.evaluate(() => { const c = JSON.parse(localStorage.getItem('statera.v1')).casos.filter(c => c.plantilla === 'urna'); const u = c[c.length - 1]; return { n: c.length, lik: JSON.stringify(u.evidencia[0].lik), nota: u.evidencia[0].desc.slice(0, 12), sellado: u.sellado }; });
 
   const A = await nuevo(390);
   await elegir(A, 'urna');
   await (await A.$$('.ev .ev__fila'))[0].$('.ficha[data-nivel=e8]').then(f => f.click());
-  await A.fill('.ev__nota', 'Nota desde A');
+  await A.fill('.ev__desc', 'Nota desde A');
   await A.click('.interruptor'); await A.waitForTimeout(200);
   // menú dentro de pantalla en celular
   await A.click('.barra .menu > summary'); await A.waitForTimeout(150);

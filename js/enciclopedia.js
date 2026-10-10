@@ -104,7 +104,7 @@ var ENCICLOPEDIA = [
 <p><b>Climenhaga (2024)</b> defiende la tercera: P(A | B) es el grado, independiente de cualquier mente, en que <i>B</i> apoya a <i>A</i>; ese grado <i>determina</i> qué grado de creencia es racional, pero no es un grado de creencia. Su argumento central son casos de <b>evidencia vieja</b>: razonamos con naturalidad sobre cuánto apoya un dato que ya conocemos a una hipótesis nueva, y eso es incoherente si las probabilidades fueran nuestros grados de creencia efectivos (ver <a href="#enciclopedia/evidencia-vieja">La evidencia vieja</a>).</p>
 <p class="ejemplo"><b>Terminología.</b> El inglés <i>credence</i> se traduce como <b>grado de creencia</b> (también «grado de confianza»). «Credencia» no es su equivalente: en castellano designa la mesa auxiliar junto al altar. <i>Degree of support</i>, el término de Climenhaga, se traduce como <b>grado de apoyo</b>; la tesis de su artículo es justamente que la probabilidad epistémica es lo segundo y no lo primero.</p>
 <p>La lectura de apoyo es ecuménica: compatible con el permisivismo (varias funciones de apoyo admisibles) o con la unicidad (una sola), con valores precisos o imprecisos, con apoyos a priori o empíricos. Lo que fija es de qué se habla: de relaciones entre proposiciones, no de estados mentales.</p>
-<p class="app"><b>En esta app.</b> Cada número que se carga se lee como una <i>estimación</i> del grado en que el dato es esperable bajo la hipótesis, y la nota al lado es la razón de esa estimación. Un subjetivista puede leer el resultado como grados de creencia coherentes; un teórico del apoyo, como su mejor estimación de relaciones que no dependen de él. El cálculo es el mismo.</p>`,
+<p class="app"><b>En esta app.</b> Cada número que se carga se lee como una <i>estimación</i> del grado en que el dato es esperable bajo la hipótesis, y las notas al lado son la razón de esa estimación. Un subjetivista puede leer el resultado como grados de creencia coherentes; un teórico del apoyo, como su mejor estimación de relaciones que no dependen de él. El cálculo es el mismo.</p>`,
   fuentes: ['climenhaga2024', 'keynes1921', 'jaynes2003', 'swinburne2004'] },
 
 { id: 'estructura', titulo: 'La estructura de las probabilidades: el explicacionismo',
@@ -289,7 +289,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>Los criterios de la crítica histórica son juicios de verosimilitud encubiertos. El <i>criterio de vergüenza</i>: un dato incómodo para quien lo transmite es más esperable si es verdadero que si fue inventado. La <i>atestación múltiple</i>: sólo vale si las fuentes son independientes (ver <a href="#enciclopedia/acumulativa">Evidencia acumulativa</a>).</p>
 <p><b>El argumento del silencio</b> (McGrew 2014). Que una fuente calle es evidencia, pero su fuerza es la razón entre P(silencio | no existía) y P(silencio | existía). El teorema garantiza la dirección; la magnitud sale de cuánto esperábamos que la fuente hablara. Tres controles: las explicaciones rivales del silencio, la calibración contra silencios análogos donde sabemos que la cosa existía, y los supuestos encadenados, que multiplican su improbabilidad.</p>
-<p class="app"><b>En esta app.</b> Un argumento del silencio no entra como «no hay evidencia» sino como un dato con su factor, por defecto débil, y con las explicaciones rivales en la nota (disputationes, VII.1).</p>`,
+<p class="app"><b>En esta app.</b> Un argumento del silencio no entra como «no hay evidencia» sino como un dato con su factor, por defecto débil, y con las explicaciones rivales a la vista, en su descripción o en una nota (disputationes, VII.1).</p>`,
   fuentes: ['mcgrew2014', 'metodo'] },
 
 { id: 'filosofia', titulo: 'En filosofía: argumentos C-inductivos y casos acumulativos',
@@ -329,7 +329,7 @@ var ENCICLOPEDIA = [
 <li><b>Deseo.</b> Simek (2022) pasa por Bayes el argumento de C. S. Lewis («si encuentro en mí un deseo que nada en este mundo puede satisfacer…») y muestra que el enfoque permite saltear la disputa sobre si esos deseos son naturales o artificiales.</li>
 <li><b>Experiencia religiosa.</b> Principio de credulidad (Swinburne): lo que parece ser, probablemente es, salvo razones en contra. Pesa poco y es derrotable.</li>
 </ul>
-<p class="app"><b>En esta app.</b> La plantilla «¿Existe Dios?» trae estos datos con las razones de cada lado en la nota y todas las expectativas en «Indiferente»: el peso lo pone quien la usa.</p>`,
+<p class="app"><b>En esta app.</b> La plantilla «¿Existe Dios?» trae estos datos con las razones de cada lado en su descripción y todas las expectativas en «Indiferente»: el peso lo pone quien la usa.</p>`,
   fuentes: ['swinburne2004', 'swinburne2005', 'collins2009', 'donahue', 'simek2022'] },
 
 { id: 'religion-mal', titulo: 'En religión II: el mal, el ocultamiento y el escepticismo teísta',
@@ -400,7 +400,7 @@ var ENCICLOPEDIA = [
 <li><b>Las hipótesis.</b> Excluyentes entre sí y, de ser posible, exhaustivas. Si el espacio no está cerrado, agregá una «otra». Cada una con su color.</li>
 <li><b>Los priors.</b> Antes de cualquier dato: ¿qué tan probable es cada una dado sólo el conocimiento de fondo? Se eligen en la escala de probabilidad o con un número. Si no suman 1, se renormalizan: lo que cuenta es la proporción.</li>
 <li><b>Los datos.</b> Uno por vez. Para cada hipótesis, la pregunta es siempre la misma: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i></li>
-<li><b>La nota.</b> Cada dato lleva su justificación escrita. El valor del ejercicio no está en el número final: está en que cada número tenga su razón visible y revisable.</li>
+<li><b>Las notas.</b> Cada dato lleva sus razones escritas: «+ Nota» agrega un pensamiento fechado (por qué este peso, qué te hace dudar, qué leíste), con una referencia si hace falta. El valor del ejercicio no está en el número final: está en que cada número tenga su razón visible y revisable.</li>
 <li><b>La independencia.</b> Si el dato comparte fuente, escuela o premisa con otro, declaralo.</li>
 <li><b>La revelación.</b> En modo revelación el resultado queda sellado hasta que lo pidas. Se declara antes una intuición, y lo que cambies después queda registrado.</li>
 </ol>
