@@ -1,0 +1,16 @@
+{
+  "name": "Statera · balanza bayesiana",
+  "short_name": "Statera",
+  "description": "Pesar hipótesis a la luz de la evidencia con el teorema de Bayes.",
+  "lang": "es",
+  "start_url": "./#taller",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#161718",
+  "theme_color": "#161718",
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

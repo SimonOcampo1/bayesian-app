@@ -1668,4 +1668,9 @@
   CHICA.addEventListener('change', function () { ui.pagina = null; if (ui.vista === 'taller') pintar(); });
   window.addEventListener('hashchange', ruta);
   ruta();
+
+  // instalable y sin red; desde file:// no hay service worker y todo sigue igual
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
 })();

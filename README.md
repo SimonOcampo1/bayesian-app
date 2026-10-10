@@ -28,8 +28,18 @@ o servir la carpeta: `python3 -m http.server -d .`
 | `js/enciclopedia.js` | contenido y bibliografía |
 | `js/app.js` | interfaz |
 | `test/bayes.test.js` | `node test/bayes.test.js` |
+| `sw.js`, `manifest.webmanifest` | instalable y sin red (ver abajo) |
+| `icons/` | `icono.svg` y sus PNG; regenerarlos con `node test/e2e/iconos.js` |
 
 Los casos viven en `localStorage` (`statera.v1`); exportar/importar como JSON.
+
+## Instalable y sin red
+
+`manifest.webmanifest` + `sw.js`: se instala desde el navegador del celular
+(«Agregar a la pantalla de inicio» / «Instalar app»). El service worker pide lo
+propio primero a la red, así cada deploy se ve al instante, y cae a la caché sin
+conexión; fuentes y Lenis salen de la caché primero. No hay versión que subir a
+mano al publicar. Desde `file://` no se registra y todo sigue igual.
 
 ## Informe
 

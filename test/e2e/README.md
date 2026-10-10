@@ -18,6 +18,8 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `movil.js` | celular: descripción, pestañas con flechas, lista paginada, paleta, detalle, revisión |
 | `dlg.js` | diálogos propios: cancelar, Escape, clic fuera, aceptar; quitar el sello |
 | `sincro.js` | copiar enlace del caso → otro navegador: notas y sello, reemplazo con versión, enlace inflado rechazado |
+| `offline.js` | manifest sin errores e instalable; sin red abre taller, enciclopedia y enlaces, con fuentes |
+| `iconos.js` | no es prueba: genera los PNG de `icons/` desde `icono.svg` |
 | `informe.js` | informe en Markdown y PDF (`capturas/informe.pdf`); sellado sin derivados |
 | `historia.js` | deshacer/rehacer con botones y teclado, escritura de corrido en un paso, caso borrado recuperado, versiones |
 | `reini.js` | reiniciar valores: plantilla con números y plantilla abierta |
