@@ -21,6 +21,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `lecturas.js` | evaluadores: cargar su lectura en ficha y matriz, banda, peso igual por escuela, pestaña Lecturas, enlace, quitar |
 | `auxiliar.js` | auxiliares: absorber un dato, cifra exacta, ad hoc, sensibilidad, matriz, informe, enlace, quitar y deshacer |
 | `red.js` | raíz y subordinados: ficha, sin ciclos, diagrama, ventana por nodo, arrastre/rueda/encuadre, Enter, sellado |
+| `formulas.js` | ninguna entrada de la enciclopedia se desborda a 340/390/1440 px; fórmulas con la estética de las citas |
 | `quees.js` | cada función del método enlaza su entrada de la enciclopedia («¿qué es?»); ningún enlace roto |
 | `presuncion.js` | presunciones: activar, fuerza, efecto, sensibilidad, aviso, informe, quitar y deshacer, sellado, revelación |
 | `incierta.js` | certeza del dato: efecto en resultado y fuerza, revisión, informe, enciclopedia, saneado |

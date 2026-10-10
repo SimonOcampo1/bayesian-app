@@ -612,13 +612,13 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .enc__cuerpo li { margin-bottom: .45em; }
 .enc__cuerpo b { font-weight: 600; color: var(--tx); }
 .enc__cuerpo blockquote { margin: 1.4em 0; padding: 0 2.5em; font-family: var(--display); font-size: 1.45rem; font-style: italic; line-height: 1.5; color: var(--tx); text-align: center; text-wrap: balance; }
-.enc__cuerpo blockquote::before { content: '¶'; display: block; font-style: normal; color: var(--rubrica); font-size: 1.1rem; margin-bottom: .3em; }
-.formula {
-  margin: 1.2em 0; padding: 16px 20px; text-align: center; overflow-x: auto;
-  background: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: var(--r);
-  font-family: var(--display); font-size: 1.35rem; white-space: nowrap;
-}
-.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; }
+.enc__cuerpo blockquote::before, .formula::before { content: '¶'; display: block; font-style: normal; color: var(--rubrica); font-size: 1.1rem; margin-bottom: .3em; }
+/* Las fórmulas, con la misma voz que las citas: centradas, en itálica de
+   títulos, y cortando entre términos (nunca dentro de un P(…) ni de una
+   fracción) para que en el celular no haya que desplazarse de costado. */
+.formula { margin: 1.4em 0; padding: 0 1.5em; text-align: center; font-family: var(--display); font-size: 1.45rem; font-style: italic; line-height: 1.6; color: var(--tx); text-wrap: balance; }
+.formula .nw, .formula .frac { white-space: nowrap; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; line-height: 1.35; }
 .frac > span:first-child { border-bottom: 1px solid var(--tx-3); padding: 0 6px 2px; }
 .frac > span:last-child { padding: 2px 6px 0; }
 .ejemplo, .app { padding: 14px 18px; border-radius: var(--r); font-size: 1.05rem; }
@@ -1184,4 +1184,10 @@ button.mz__t:hover { color: var(--tx); }
   .eval > .quitar { grid-row: 1; grid-column: 4; }
   .eval__carga { grid-row: 2; grid-column: 2; }
   .eval > .btn { grid-row: 2; grid-column: 3 / 5; justify-self: end; }
+}
+
+@media (max-width: 640px) {
+  .formula { font-size: 1.18rem; padding: 0 .25em; }
+  .enc__cuerpo blockquote { padding: 0 .75em; }
+  .frac > span { padding-left: 3px !important; padding-right: 3px !important; }
 }

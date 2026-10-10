@@ -72,9 +72,9 @@ var ENCICLOPEDIA = [
   lema: 'Cómo debe cambiar la probabilidad de una hipótesis a la luz de un dato.',
   cuerpo: `
 <p>Sea <i>H</i> una hipótesis y <i>E</i> un dato. El teorema dice:</p>
-<div class="formula">P(H | E) = <span class="frac"><span>P(H) · P(E | H)</span><span>P(E)</span></span></div>
+<div class="formula"><span class="nw">P(H | E)</span> = <span class="frac"><span><span class="nw">P(H)</span> · <span class="nw">P(E | H)</span></span><span><span class="nw">P(E)</span></span></span></div>
 <p>donde, si las hipótesis rivales <i>H</i><sub>1</sub>…<i>H</i><sub>n</sub> son excluyentes y agotan las posibilidades,</p>
-<div class="formula">P(E) = Σ<sub>i</sub> P(H<sub>i</sub>) · P(E | H<sub>i</sub>)</div>
+<div class="formula"><span class="nw">P(E)</span> = Σ<sub>i</sub> <span class="nw">P(H<sub>i</sub>)</span> · <span class="nw">P(E | H<sub>i</sub>)</span></div>
 <p>Tres piezas. El <b>prior</b> P(H): qué tan probable era la hipótesis antes de considerar <i>E</i>. La <b>verosimilitud</b> P(E | H): qué tan esperable es <i>E</i> si <i>H</i> fuera verdadera. El <b>posterior</b> P(H | E): qué tan probable es <i>H</i> una vez considerado <i>E</i>.</p>
 <p>En palabras: <b>un dato confirma una hipótesis en la medida en que esa hipótesis lo esperaba más que sus rivales.</b> No basta con que <i>H</i> «explique» <i>E</i>; importa cuánto mejor lo hace que las alternativas, y cuánto partía cada una.</p>
 <p>El teorema es una consecuencia de dos líneas de los axiomas de la probabilidad y no está en discusión. Lo que se discute es qué significan sus números y de dónde salen. Lo publicó Richard Price en 1763, a partir de un manuscrito póstumo de Thomas Bayes; Laplace le dio su forma general.</p>
@@ -85,7 +85,7 @@ var ENCICLOPEDIA = [
   lema: 'La forma del teorema que separa lo que uno trae de lo que el dato hace.',
   cuerpo: `
 <p>Comparando dos hipótesis, el denominador se cancela y queda la <b>forma de razones</b> (<i>odds</i>):</p>
-<div class="formula"><span class="frac"><span>P(H<sub>1</sub> | E)</span><span>P(H<sub>2</sub> | E)</span></span> = <span class="frac"><span>P(H<sub>1</sub>)</span><span>P(H<sub>2</sub>)</span></span> × <span class="frac"><span>P(E | H<sub>1</sub>)</span><span>P(E | H<sub>2</sub>)</span></span></div>
+<div class="formula"><span class="frac"><span><span class="nw">P(H<sub>1</sub> | E)</span></span><span><span class="nw">P(H<sub>2</sub> | E)</span></span></span> = <span class="frac"><span><span class="nw">P(H<sub>1</sub>)</span></span><span><span class="nw">P(H<sub>2</sub>)</span></span></span> × <span class="frac"><span><span class="nw">P(E | H<sub>1</sub>)</span></span><span><span class="nw">P(E | H<sub>2</sub>)</span></span></span></div>
 <p>Posterior = prior × <b>factor de Bayes</b>. El factor mide la fuerza del dato y sólo del dato: cuántas veces más lo esperaba una hipótesis que la otra. Un factor de 1 significa que el dato no discrimina, por llamativo que sea.</p>
 <p>Con varios datos independientes dada cada hipótesis, los factores se multiplican; en logaritmos, se suman. Turing y Good llamaron a ese logaritmo <b>peso de la evidencia</b>: cada dato agrega o resta peso, y el resultado es la suma. Es la imagen exacta de una balanza.</p>
 <p>Por qué importa: dos personas que discrepan en el prior pueden acordar en el factor. Si el desacuerdo está en el prior, discutir los datos no lo resuelve; si está en el factor, discutir el prior tampoco. La forma de razones dice dónde está la discusión.</p>
@@ -124,7 +124,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>El prior P(H | K) es la probabilidad de <i>H</i> dado el conocimiento de fondo <i>K</i>, antes de considerar el dato en cuestión. La objeción clásica al bayesianismo es que los priors son arbitrarios: cada uno pone el suyo y obtiene lo que quiere.</p>
 <p>Climenhaga (2020) responde que la distinción entre prior y verosimilitud es <b>funcional, no intrínseca</b>: una misma probabilidad es prior en un cálculo y verosimilitud en otro. Lo que importa es si una probabilidad es básica o no. Y en los casos reales, el prior de casi cualquier hipótesis <b>no es básico</b>: depende de teorías explicativamente previas. El prior del darwinismo dependía de la edad de la Tierra; el prior de la resurrección depende de si hay Dios:</p>
-<div class="formula">P(R) = P(T) · P(R | T) + P(¬T) · P(R | ¬T)</div>
+<div class="formula"><span class="nw">P(R)</span> = <span class="nw">P(T)</span> · <span class="nw">P(R | T)</span> + <span class="nw">P(¬T)</span> · <span class="nw">P(R | ¬T)</span></div>
 <p>Sólo las hipótesis sin nada explicativamente previo (las teorías globales) tienen un prior <b>intrínseco</b>, su probabilidad dada sólo la verdad lógica. Para estas:</p>
 <ul>
 <li><b>Swinburne</b>: la simplicidad. El teísmo postula una sola persona con propiedades en grado infinito, lo más simple posible; por eso su prior no es bajo.</li>
@@ -169,7 +169,7 @@ var ENCICLOPEDIA = [
 <p>No toda la evidencia está al mismo nivel. En la disputa entre tradiciones, quien gana la regla de fe gana el canon, el desarrollo y la infalibilidad (disputationes, VII.3). La intuición es correcta; la pregunta es cómo entra en la cuenta sin abrirle la puerta al sesgo, porque cada uno tiende a declarar fundamental la cuestión que su tradición gana.</p>
 <p><b>Un peso de importancia no es la respuesta.</b> Lo que un dato pesa ya está en su factor: importa en la medida en que una hipótesis lo espera mucho más que otra, y Good (1950) llama a eso, exactamente, el peso de la evidencia. Multiplicarlo además por una importancia declarada lo cuenta dos veces, y deja que la conclusión se elija por decreto. En una cuenta bayesiana, la importancia se gana en la verosimilitud, con la nota a la vista.</p>
 <p><b>La primacía de verdad es estructural.</b> Que I.1 gobierne a I.2 significa que el canon no se evalúa suelto sino <i>dado</i> lo que ya mostró la regla de fe. La forma exacta es la regla de la cadena:</p>
-<blockquote>P(E₁, E₂ | H) = P(E₁ | H) · P(E₂ | H, E₁)</blockquote>
+<div class="formula"><span class="nw">P(E₁, E₂ | H)</span> = <span class="nw">P(E₁ | H)</span> · <span class="nw">P(E₂ | H, E₁)</span></div>
 <p>La raíz se pesa primero; cada subordinado responde a «sabiendo ya la raíz, ¿cuánto más esperarías esto?». Si sólo repite a la raíz, su factor sale cerca de 1 sin ningún ajuste aparte. Es lo que hacen los diagramas de Wigmore, sistematizados por Schum (1994), y las redes bayesianas para argumentos legales de Fenton, Neil y Lagnado (2013), armadas con unas pocas estructuras básicas; y es el explicacionismo de Climenhaga (2020): lo básico es cada nodo dados sus padres.</p>
 <p><b>Y la primacía se mide.</b> Qué dato fue decisivo no se declara de antemano: se ve después, en cuánto cambia el resultado si se lo quita. Es una tercera dimensión de la evidencia, junto al balance y al peso: lo que Joyce (2005) llama su resiliencia.</p>
 <p class="app"><b>En esta app.</b> Cada dato puede declarar su raíz («Depende de»). Sus pesos se leen entonces sabiendo ya la raíz, y el exponente de independencia deja de aplicarse: la dependencia queda dentro de los pesos. El diagrama muestra la red, y cada nodo dice cuánto cambiaría el resultado sin él y sin lo que cuelga de él. En «Las tres tradiciones» vienen los bloques dirigidos de VII.3; el de la autoridad de Roma, que no tiene dirección, sigue como dependencia parcial.</p>`,
@@ -180,7 +180,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p>Ninguna teoría predice sola: predice junto con supuestos auxiliares. Cuando un dato le es adverso, siempre se puede culpar a un auxiliar y dejar a salvo la teoría; es el problema de Duhem y Quine. La respuesta bayesiana es hacer explícito el auxiliar y repartir la culpa según las probabilidades (Howson y Urbach 2006; Strevens 2001 discute cómo hacerlo sin petición de principio).</p>
 <p>La cuenta exacta es la <b>probabilidad total</b> sobre el auxiliar <i>A</i>:</p>
-<blockquote>P(E | H) = P(A | H)·P(E | H, A) + (1 − P(A | H))·P(E | H, ¬A)</blockquote>
+<div class="formula"><span class="nw">P(E | H)</span> = <span class="nw">P(A | H)</span>·<span class="nw">P(E | H, A)</span> + (1 − <span class="nw">P(A | H)</span>)·<span class="nw">P(E | H, ¬A)</span></div>
 <p>Con el auxiliar, la hipótesis espera mucho el dato; sin él, poco. Cuánto la ayuda depende de P(A | H): qué tan probable es el auxiliar si la teoría es verdadera. Un auxiliar barato (de prior bajo) ayuda poco. Por eso un auxiliar no se cobra a costo cero.</p>
 <p><b>Lo ad hoc.</b> Schindler (2018) da el criterio: un auxiliar es ad hoc cuando se introdujo para salvar a la teoría de un dato adverso <i>y</i> ni la teoría ni el trasfondo daban razones para él con independencia de ese dato. No basta con que haya llegado tarde: un auxiliar tardío que la teoría ya pedía no lo es. Hunt (2012) advierte que, en la práctica, «ad hoc» suele ser un juicio estético, y que un auxiliar tachado así puede rehabilitarse con datos posteriores; de ahí la necesidad de un criterio explícito y no de un rótulo. En términos bayesianos, el criterio se traduce así: P(A | H) se fija con lo que se sabía <i>antes</i> del dato que absorbe.</p>
 <p>Cada tradición tiene el suyo: el <b>desarrollo doctrinal</b> (católica; Newman lo formula en 1845, frente a la historia), la <b>Iglesia invisible</b> (protestante; anterior a la Reforma, pero no su uso para absorber la discontinuidad visible), la <b>continuidad de la Tradición</b> (ortodoxa; tiene que dar cuenta de los cambios que ella misma registra). La pregunta es la misma para los tres.</p>
@@ -337,7 +337,7 @@ var ENCICLOPEDIA = [
   cuerpo: `
 <p><b>Del argumento lógico al evidencial.</b> El argumento lógico del mal (Dios y el mal son incompatibles) está casi abandonado. Rowe (1979) lo vuelve evidencial: hay males que no parecen servir a ningún bien. Draper (1989) le da forma bayesiana: el patrón de dolor y placer que observamos es más esperable bajo la <i>hipótesis de indiferencia</i> (la naturaleza no es fruto de agentes benévolos ni malévolos) que bajo el teísmo.</p>
 <p>La estructura, en la presentación de Climenhaga (2025):</p>
-<div class="formula">(1) P(E | T&K) &lt; P(E | ¬T&K) &nbsp;⇒&nbsp; (2) P(T | E&K) &lt; P(T | K)</div>
+<div class="formula">(1) <span class="nw">P(E | T&K)</span> &lt; <span class="nw">P(E | ¬T&K)</span> &nbsp;⇒&nbsp; (2) <span class="nw">P(T | E&K)</span> &lt; <span class="nw">P(T | K)</span></div>
 <p>(2) es matemática; todo se juega en (1). Tres respuestas: una <b>teodicea</b> sube P(E | T) dando razones por las que Dios permitiría ese mal; se <b>acepta (1)</b> y se sostiene que otros datos lo compensan; o se declara P(E | T) <b>inescrutable</b> (escepticismo teísta). Climenhaga muestra que la tercera sale cara: arrastra al posterior del teísmo a la inescrutabilidad y, con él, al agnosticismo.</p>
 <p><b>El ocultamiento</b> (Schellenberg 1993): un Dios perfectamente amoroso haría su existencia accesible a todo el que la busca sin resistencia; hay buscadores sinceros que no la encuentran; luego el ocultamiento es evidencia en contra. Es otro dato con su factor.</p>`,
   fuentes: ['rowe1979', 'draper1989', 'climenhaga2025', 'schellenberg1993'] },
@@ -349,7 +349,7 @@ var ENCICLOPEDIA = [
 <p><b>Earman</b> (2000), agnóstico, concluye que el argumento de Hume es un «fracaso abyecto» en sus propios términos: la máxima de Hume, bien formalizada, es una trivialidad bayesiana, y la tesis fuerte no se sigue. Testimonios <i>independientes</i> múltiples pueden, en principio, superar cualquier prior no nulo.</p>
 <p><b>McGrew y McGrew</b> (2009) arman el caso acumulativo de la resurrección: cada dato (tumba vacía, apariciones, conversión de los discípulos) con su factor estimado, y el producto contra el prior.</p>
 <p>El explicacionismo agrega una precisión: el prior de la resurrección <b>no es básico</b>. Depende de si hay Dios y de si Dios tendría razones para levantar a Jesús:</p>
-<div class="formula">P(R | K) = P(T | K) · P(R | T&K) + P(¬T | K) · P(R | ¬T&K)</div>
+<div class="formula"><span class="nw">P(R | K)</span> = <span class="nw">P(T | K)</span> · <span class="nw">P(R | T&K)</span> + <span class="nw">P(¬T | K)</span> · <span class="nw">P(R | ¬T&K)</span></div>
 <p>Quien discute el prior de la resurrección está, casi siempre, discutiendo el teísmo.</p>
 <p class="app"><b>En esta app.</b> La plantilla «La resurrección de Jesús» enfrenta cinco hipótesis con siete datos y deja el prior en tus manos.</p>`,
   fuentes: ['hume1748', 'earman2000', 'mcgrew2009', 'climenhaga2020'] },
