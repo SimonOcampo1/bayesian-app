@@ -522,7 +522,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 @keyframes dlg-fondo { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Revelación ──────────────────────────────────────────────────── */
-.rev { max-width: 900px; margin: 0 auto; }
+.rev { max-width: 1080px; margin: 0 auto; }
 .rev__cab { text-align: center; margin-bottom: 36px; }
 .rev__caso { font-family: var(--display); font-style: italic; color: var(--tx-3); margin: 0 0 14px; font-size: 1.1rem; }
 .rev__cambiar { font-size: 0.8rem; font-style: normal; margin-left: 8px; }
@@ -746,6 +746,8 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .rv__resumen { text-align: center; color: var(--tx-3); margin: -8px 0 20px; font-size: 0.98rem; }
 .rv__resumen b { font-family: var(--datos); font-weight: 500; color: var(--tx); }
 .rvs { display: grid; gap: 8px; }
+/* en pantalla ancha, dos por fila: nada de espacio muerto a la derecha, y la mitad de scroll */
+@media (min-width: 1000px) { .rvs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .rv { display: flex; flex-direction: column; } .rv__marcas { margin-top: auto; padding-top: 10px; } }
 .rv { padding: 14px 18px 12px; background: var(--card); border: 1px solid var(--linea-n); border-radius: 4px; }
 .rv__cab { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .rv__n { font-family: var(--display); color: var(--rubrica); font-size: 1rem; }
@@ -758,7 +760,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 }
 .rv__editar .i { width: 14px; height: 14px; }
 .rv__editar:hover, .rv__editar:focus-visible { background: var(--rubrica); border-color: var(--rubrica); color: var(--tx); }
-.rv__pesos { list-style: none; margin: 10px 0 0 46px; padding: 0; display: grid; gap: 4px; max-width: 520px; }
+.rv__pesos { list-style: none; margin: 10px 0 0 46px; padding: 0; display: grid; gap: 4px; }
 .rv__p { --c: var(--tx-3); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; font-size: 0.92rem; color: var(--tx-3); padding-bottom: 3px; border-bottom: 1px dotted var(--linea-n); }
 .rv__p:last-child { border-bottom: 0; }
 .rv__h { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
