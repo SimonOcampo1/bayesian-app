@@ -273,9 +273,10 @@
       '<p class="dlg__t" id="dlg-t">' + esc(o.titulo) + '</p>' +
       (o.texto ? '<p class="dlg__d">' + esc(o.texto) + '</p>' : '') + (o.cuerpo || '') +
       '<div class="dlg__acc">' +
-        (o.aceptar ? '<button type="submit" value="no" class="btn">Cancelar</button>' : '') +
+        // en lo destructivo, el foco va a Cancelar: un Enter distraído no borra
+        (o.aceptar ? '<button type="submit" value="no" class="btn"' + (o.peligro ? ' autofocus' : '') + '>Cancelar</button>' : '') +
         (o.cerrar ? '<button type="submit" value="no" class="btn" autofocus>' + esc(o.cerrar) + '</button>' :
-        '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '" autofocus>' + esc(o.aceptar || 'Entendido') + '</button>') +
+        '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '"' + (o.peligro && o.aceptar ? '' : ' autofocus') + '>' + esc(o.aceptar || 'Entendido') + '</button>') +
       '</div></form>';
     document.body.appendChild(d);
     if (lenis) lenis.stop();
@@ -1473,6 +1474,10 @@
     var r = document.createRange(); r.selectNodeContents(campo); r.collapse(false);
     var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
   }
+  /* Borrar una nota guardada siempre se confirma (encima de su ventana). */
+  function confirmarBorrarNota(si) {
+    pedir({ titulo: '¿Borrar esta nota?', texto: 'Se puede deshacer con Ctrl+Z mientras esta pestaña siga abierta.', aceptar: 'Borrar nota', peligro: true }, si);
+  }
   function marcarFormatos(d) {
     $$('.rt__btn', d).forEach(function (x) {
       var on = false; try { on = document.queryCommandState(x.dataset.cmd); } catch (er) {}
@@ -2198,10 +2203,12 @@
         abrirEditor(c, eE.id, nE.id, { html: nE.html || esc(nE.texto || '').replace(/\n/g, '<br>'), cita: (nE.ref && nE.ref.cita) || '', url: (nE.ref && nE.ref.url) || '', conRef: !!nE.ref });
         return;
       case 'notaQuitar':
-        var cajaQ = b.closest('[data-nota]'), eQ = dato(c, cajaQ.dataset.e);
-        eQ.notas = eQ.notas.filter(function (x) { return x.id !== cajaQ.dataset.nota; });
-        b.closest('dialog').cerrar();
-        guardar(); pintar(); return;
+        var cajaQ = b.closest('[data-nota]'), eQ = dato(c, cajaQ.dataset.e), dlgQ = b.closest('dialog');
+        confirmarBorrarNota(function () {
+          eQ.notas = eQ.notas.filter(function (x) { return x.id !== cajaQ.dataset.nota; });
+          dlgQ.cerrar(); guardar(); pintar();
+        });
+        return;
       case 'notaConRef':
         ui.notaEdit.borrador.conRef = true;
         b.outerHTML = '<div class="nota__refcampos"><input data-borrador="cita" placeholder="Referencia: autor (año), obra, página" aria-label="Referencia">' +
@@ -2218,9 +2225,12 @@
         var edB = ui.notaEdit, dlgB = b.closest('dialog');
         if (!edB) { dlgB.cerrar(); return; }
         if (edB.id !== 'nueva') {
-          var eB = dato(c, edB.e);
-          eB.notas = eB.notas.filter(function (x) { return x.id !== edB.id; });
-          ui.notaEdit = null; dlgB.cerrar(); guardar(); pintar(); return;
+          confirmarBorrarNota(function () {
+            var eB = dato(c, edB.e);
+            eB.notas = eB.notas.filter(function (x) { return x.id !== edB.id; });
+            ui.notaEdit = null; dlgB.cerrar(); guardar(); pintar();
+          });
+          return;
         }
         var descartar = function () { ui.notaEdit = null; dlgB.cerrar(); pintar(); };
         if (htmlATexto(edB.borrador.html) || (edB.borrador.cita || '').trim()) pedir({ titulo: '¿Borrar esta nota?', texto: 'Todavía no está guardada: lo escrito se pierde.', aceptar: 'Borrar', peligro: true }, descartar);
