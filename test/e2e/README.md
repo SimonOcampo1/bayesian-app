@@ -30,6 +30,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `guia.js` | recorrido: primera vez, seis pasos sin tapar lo señalado, Escape, no por enlace; fichas de nivel con el teclado |
 | `entradas.js` | entradas del punto 17 (coherencia, medidas, testimonio, calibración, Sober): sin scroll lateral, fórmulas dentro, fuentes; a 1440 y 340 |
 | `rango.js` | rango propio: «Rango» y dos fichas, centro y banda, aviso, matriz, quitar y deshacer; a 1440 y 390 |
+| `buscar.js` | búsqueda en la enciclopedia: resultados a la vista (en el celular abre el índice), sin acentos, título primero, cuenta en el resumen; a 1440 y 390 |
 | `calib.js` | calibración: cada primera revelación deja un punto; resellar no lo duplica; a 1440 y 390 |
 | `sens.js` | sensibilidad por dato (un escalón ±) y punto de quiebre; no toca el caso ni el historial; con el prior del quiebre, empate |
 | `simetria.js` | pauta de diseño: a 340/390/430/1440, lo ancho llega a los dos bordes, botón en la misma fila, nada cortado, «?» en columna, «+ Nota» y fuerza iguales y con aire |

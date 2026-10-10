@@ -2059,7 +2059,7 @@
       '<div class="enc">' +
         '<aside class="enc__indice" data-lenis-prevent>' +
           '<input type="search" class="enc__buscar" placeholder="Buscar en la enciclopedia" value="' + esc(ui.encQ) + '" data-accion="buscar" aria-label="Buscar">' +
-          '<details class="enc__menu"' + (window.matchMedia('(min-width: 861px)').matches || ui.encQ ? ' open' : '') + '><summary>Índice <small>' + esc(actual.e.titulo) + '</small></summary>' +
+          '<details class="enc__menu"' + (window.matchMedia('(min-width: 861px)').matches ? ' open' : '') + '><summary>Índice <small data-idx-t>' + esc(actual.e.titulo) + '</small></summary>' +
           '<nav data-indice>' + indice(actual.e.id) + '</nav></details>' +
         '</aside>' +
         '<article class="enc__art">' +
@@ -2090,9 +2090,12 @@
     };
     if (nq) {
       var res = ENCICLOPEDIA.map(function (s) {
-        var es = s.entradas.filter(function (e) {
-          return norm(e.titulo + ' ' + e.lema + ' ' + e.cuerpo.replace(/<[^>]+>/g, ' ')).indexOf(nq) >= 0;
-        });
+        // primero las que lo tienen en el título, después en el lema, después en el texto
+        var donde = function (e) {
+          return norm(e.titulo).indexOf(nq) >= 0 ? 0 : norm(e.lema).indexOf(nq) >= 0 ? 1 : norm(e.cuerpo.replace(/<[^>]+>/g, ' ')).indexOf(nq) >= 0 ? 2 : -1;
+        };
+        var es = s.entradas.filter(function (e) { return donde(e) >= 0; })
+          .sort(function (x, y) { return donde(x) - donde(y); });
         return es.length ? '<p class="enc__sec">' + esc(s.titulo) + '</p><ul>' + es.map(item).join('') + '</ul>' : '';
       }).join('');
       return res || '<p class="vacio">Nada coincide.</p>';
@@ -2643,7 +2646,14 @@
     }
     if (t.dataset.accion === 'buscar') {
       ui.encQ = t.value;
-      $('[data-indice]').innerHTML = indice(ui.encId);
+      var ix = $('[data-indice]'), q = ui.encQ.trim();
+      ix.innerHTML = indice(ui.encId);
+      // en el celular el índice es un desplegable: los resultados tienen que verse
+      var dm = ix.closest('details');
+      if (q) dm.open = true;
+      else if (!window.matchMedia('(min-width: 861px)').matches) dm.open = false;
+      var nr = $$('li', ix).length;
+      $('[data-idx-t]').textContent = q ? (nr ? nr + (nr > 1 ? ' resultados' : ' resultado') : 'sin resultados') : (todasEntradas().filter(function (x) { return x.e.id === ui.encId; })[0] || todasEntradas()[0]).e.titulo;
     }
   });
 
