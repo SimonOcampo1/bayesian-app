@@ -1282,3 +1282,13 @@ button.mz__t:hover { color: var(--tx); }
 .desplaza::-webkit-scrollbar-thumb:hover { background: var(--rubrica-2); }
 .desplaza.mas-abajo { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 .mh--leer .nota__cuerpo.desplaza { padding: 4px 12px 4px 0; border-top: 1px solid var(--linea-n); border-bottom: 1px solid var(--linea-n); }
+
+/* Ventana con el teclado del celular abierto: anclada al área visible (top y
+   max-height los pone ajustarAlTeclado) en vez de centrada en la pantalla */
+dialog.con-teclado { margin: 0 auto; bottom: auto; }
+dialog.con-teclado .rt__campo { min-height: 3.5em; }
+dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
+
+/* Caso nuevo: la lista de plantillas, como la de versiones */
+.nuevos .vers__b span { grid-column: 1; }
+.nuevo__t { font-family: var(--display); font-size: 1.12rem !important; color: var(--tx); }

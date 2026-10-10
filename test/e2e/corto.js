@@ -23,7 +23,7 @@ const { chromium } = require('playwright-core');
     const p = await b.newPage({ viewport: { width: w, height: 800 } });
     await p.goto('http://localhost:8793/#taller', { waitUntil: 'networkidle' }); await p.waitForTimeout(250);
     const antes = await p.evaluate(() => document.querySelectorAll('optgroup[label="Tus casos"] option').length);
-    await p.selectOption('select[data-accion=elegir]', 'plantilla:2'); await p.waitForTimeout(300);
+    await p.click('[data-accion=nuevo]'); await p.waitForTimeout(300); await p.click('.dlg button[value="plantilla:2"]'); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const a = document.querySelector('.barra__acc').getBoundingClientRect(), t = document.querySelector('.interruptor').getBoundingClientRect(); return { casos: document.querySelectorAll('optgroup[label="Tus casos"] option').length, actual: document.querySelector('select[data-accion=elegir]').selectedOptions[0].textContent, mismaLinea: Math.abs(a.top - t.top) < 12, sw: document.documentElement.scrollWidth }; });
     console.log(w, 'antes', antes, JSON.stringify(r));
     if (w === 390) await p.screenshot({ path: require('path').join(__dirname, 'capturas', 'barra390.png'), clip: { x: 0, y: 80, width: 390, height: 160 } });

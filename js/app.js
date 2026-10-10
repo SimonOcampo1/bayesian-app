@@ -191,7 +191,7 @@
       titulo: 'Versiones anteriores',
       texto: l.length ? 'Se guarda una cada diez minutos de trabajo y antes de cada reemplazo. Restaurar también se deshace.' :
         'Todavía no hay. Se guarda una cada diez minutos de trabajo sobre el caso.',
-      cuerpo: l.length ? '<ol class="vers">' + l.map(function (v, i) {
+      cuerpo: l.length ? '<ol class="vers desplaza">' + l.map(function (v, i) {
         return '<li><button type="submit" class="vers__b" value="' + i + '"><time>' + fecha(v.t) + '</time>' +
           '<span>' + v.caso.evidencia.length + ' datos · ' + esc(diferencias(v.caso, c)) + '</span><b>Restaurar</b></button></li>';
       }).join('') + '</ol>' : '',
@@ -349,7 +349,26 @@
     d.addEventListener('close', function () { if (lenis) lenis.start(); d.remove(); });
     d.setAttribute('data-lenis-prevent', '');
     d.cerrar = cerrar;
+    ajustarAlTeclado(d);
     return d;
+  }
+
+  /* Con el teclado del celular abierto, lo visible es sólo el viewport visual:
+     la ventana se ancla ahí (arriba, con margen) y no pasa de su alto, en vez de
+     quedar centrada en la pantalla entera, tapada o empujada fuera. En Android,
+     interactive-widget=resizes-content ya achica el contenido y esto no actúa. */
+  function ajustarAlTeclado(d) {
+    var vv = window.visualViewport; if (!vv) return;
+    var f = function () {
+      if (!d.isConnected) { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); return; }
+      var tapado = window.innerHeight - vv.height > 100;
+      d.classList.toggle('con-teclado', tapado);
+      if (!tapado) { d.style.top = d.style.maxHeight = ''; return; }
+      d.style.top = Math.round(vv.offsetTop + 8) + 'px';
+      d.style.maxHeight = Math.round(vv.height - 16) + 'px';
+    };
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
+    f();
   }
 
   /* Ventana de un dato (desde el diagrama): qué es, cómo se pesó, su lugar en
@@ -858,9 +877,7 @@
     // una sola lista: los casos propios y, aparte, una copia limpia de cada plantilla
     var opciones = '<optgroup label="Tus casos">' + estado.casos.map(function (x) {
       return '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.titulo || 'Sin título') + '</option>';
-    }).join('') + '</optgroup><optgroup label="Nuevo desde plantilla">' + CASOS.plantillas.map(function (pl, i) {
-      return '<option value="plantilla:' + i + '">+ ' + esc(pl.titulo) + '</option>';
-    }).join('') + '</optgroup>';
+    }).join('') + '</optgroup>'; // crear (en blanco o desde una plantilla) va en «Caso nuevo»
     if (!dato(c, ui.sel)) {
       var pasan = c.evidencia.filter(function (e) { return pasa(c, e, ui.filtro); });
       ui.sel = pasan.length ? pasan[0].id : null;
@@ -873,7 +890,7 @@
       '<div class="barra__acc" role="toolbar" aria-label="Acciones del caso">' +
         boton('deshacer', 'deshacer', 'Deshacer (Ctrl+Z)') +
         boton('rehacer', 'rehacer', 'Rehacer (Ctrl+Mayús+Z)') +
-        boton('nuevo', 'mas', 'Caso nuevo') +
+        boton('nuevo', 'mas', 'Caso nuevo: en blanco o desde una plantilla') +
         boton('duplicar', 'copiar', 'Duplicar caso') +
         '<details class="menu"><summary class="ico" title="Más acciones" aria-label="Más acciones">' + icono('mas3') + '</summary>' +
           '<div class="menu__lista" role="menu">' +
@@ -1478,6 +1495,29 @@
   function confirmarBorrarNota(si) {
     pedir({ titulo: '¿Borrar esta nota?', texto: 'Se puede deshacer con Ctrl+Z mientras esta pestaña siga abierta.', aceptar: 'Borrar nota', peligro: true }, si);
   }
+  /* Caso nuevo: en blanco o desde una plantilla, cada una con una línea de qué trata. */
+  function dialogoNuevo() {
+    var primera = function (t) { var m = String(t || '').match(/^.*?[.:?!](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+    pedir({
+      titulo: 'Caso nuevo',
+      texto: 'En blanco, o desde una plantilla: las abiertas vienen en neutral, para que la herramienta no elija por vos.',
+      cuerpo: '<ol class="vers nuevos desplaza">' +
+        '<li><button type="submit" class="vers__b" value="vacio"><span class="nuevo__t">Caso en blanco</span><span>Dos hipótesis y ningún dato: lo armás vos.</span><b>Crear</b></button></li>' +
+        CASOS.plantillas.map(function (pl, i) {
+          return '<li><button type="submit" class="vers__b" value="plantilla:' + i + '"><span class="nuevo__t">' + esc(pl.titulo) + '</span><span>' + esc(primera(pl.desc)) + '</span><b>Crear</b></button></li>';
+        }).join('') + '</ol>',
+      cerrar: 'Cancelar'
+    }, function (v) {
+      var n;
+      if (v === 'vacio') n = desdePlantilla(CASOS.vacio());
+      else if (/^plantilla:\d+$/.test(v)) { var pl = CASOS.plantillas[+v.split(':')[1]]; n = desdePlantilla(pl); n.plantilla = pl.id; }
+      if (!n) return;
+      estado.casos.push(n); estado.actual = n.id; ui.sel = null; ui.pagina = null; ui.paso = 0; ui.tab = 'ev';
+      guardar(); pintar(); desplazar(0, true);
+    });
+    vigilarDesborde($('dialog[open] .nuevos'));
+  }
+
   function marcarFormatos(d) {
     $$('.rt__btn', d).forEach(function (x) {
       var on = false; try { on = document.queryCommandState(x.dataset.cmd); } catch (er) {}
@@ -2105,9 +2145,7 @@
     var menu = b.closest('details.menu'); if (menu) menu.open = false;
 
     switch (a) {
-      case 'nuevo':
-        var n = desdePlantilla(CASOS.vacio());
-        estado.casos.push(n); estado.actual = n.id; break;
+      case 'nuevo': dialogoNuevo(); return;
       case 'duplicar':
         var d = desdePlantilla(c);
         d.titulo = c.titulo + ' (copia)'; d.sellado = false; d.revelado = null; d.bitacora = []; d.intuicion = null;
@@ -2476,12 +2514,6 @@
       fijarEntrada(c, t.dataset.celda, { n: t.value });
       guardar(); repintarCelda(c, t.dataset.celda); refrescar();
       return;
-    }
-    if (t.dataset.accion === 'elegir' && t.value.indexOf('plantilla:') === 0) {
-      var i = +t.value.split(':')[1], np = desdePlantilla(CASOS.plantillas[i]);
-      np.plantilla = CASOS.plantillas[i].id;
-      estado.casos.push(np); estado.actual = np.id; ui.sel = null; ui.pagina = null; ui.paso = 0;
-      guardar(); pintar(); return;
     }
     if (t.dataset.accion === 'elegir') { estado.actual = t.value; ui.sel = null; ui.pagina = null; ui.paso = 0; guardar(); pintar(); return; }
     if (t.dataset.accion === 'sellar') {
