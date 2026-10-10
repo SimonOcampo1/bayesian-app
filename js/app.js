@@ -1354,7 +1354,7 @@
       igual: 'El centro es la media geométrica de todas las voces, y los de una misma escuela cuentan como una sola (Matheson).',
       propia: 'Sólo cuenta tu lectura; las demás quedan a la vista, al lado de cada peso y en «Lecturas».' };
     return '<section class="evals">' +
-      '<div class="evals__cab"><h3 class="res__t">Evaluadores</h3>' + queEs('desacuerdo') + '</div>' +
+      '<div class="evals__cab"><h3 class="res__t">Evaluadores</h3>' + queEs('desacuerdo') + '<button type="button" class="btn btn--chico" data-accion="addLec">+ Evaluador</button></div>' +
       '<p class="evals__ayuda">Otras lecturas de la misma evidencia: un especialista, otra tradición, vos mismo en otro momento. Cada una carga sus propios pesos.</p>' +
       (ls.length ? '<div class="evals__modo"><span class="chips" role="radiogroup" aria-label="Cómo entra el desacuerdo">' + [['banda', 'Tu lectura al centro'], ['igual', 'Peso igual'], ['propia', 'Sólo la tuya']].map(function (m) {
           return '<button type="button" role="radio" aria-checked="' + (modo === m[0]) + '" class="chip' + (modo === m[0] ? ' on' : '') + '" data-accion="modoDes" data-v="' + m[0] + '">' + m[1] + '</button>';
@@ -1362,8 +1362,7 @@
         grupos.map(function (g) {
           // el encabezado sólo cuando agrupa: con uno solo, la escuela ya está en su campo
           return '<div class="escuela">' + (g.esc && g.ls.length > 1 ? '<p class="escuela__t">' + esc(g.esc) + ' <small>' + g.ls.length + ' evaluadores, una voz</small></p>' : '') + g.ls.map(fila).join('') + '</div>';
-        }).join('') : '') +
-      '<div class="ajuste__mas"><button type="button" class="btn btn--chico" data-accion="addLec">+ Evaluador</button></div></section>';
+        }).join('') : '') + '</section>';
   }
 
   /* Junto a cada peso, cómo lo pesaron las demás lecturas. */
