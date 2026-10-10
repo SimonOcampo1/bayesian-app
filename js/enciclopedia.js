@@ -30,6 +30,9 @@ var F = {
   kass1995: 'Kass, R. E. y Raftery, A. E. (1995). Bayes factors. Journal of the American Statistical Association, 90(430), 773–795.',
   good1950: 'Good, I. J. (1950). Probability and the Weighing of Evidence. Londres: Griffin.',
   pearl1988: 'Pearl, J. (1988). Probabilistic Reasoning in Intelligent Systems. San Mateo: Morgan Kaufmann.',
+  jeffrey1965: 'Jeffrey, R. C. (1965). The Logic of Decision. Nueva York: McGraw-Hill.',
+  field1978: 'Field, H. (1978). A note on Jeffrey conditionalization. Philosophy of Science, 45(3), 361–367.',
+  wagner2002: 'Wagner, C. G. (2002). Probability kinematics and commutativity. Philosophy of Science, 69(2), 266–278.',
   kent1964: 'Kent, S. (1964). Words of estimative probability. Studies in Intelligence, 8(4), 49–65.',
   tversky1982: 'Tversky, A. y Kahneman, D. (1982). Evidential impact of base rates. En D. Kahneman, P. Slovic y A. Tversky (Eds.), Judgment under Uncertainty (pp. 153–160). Cambridge University Press.',
   glymour1980: 'Glymour, C. (1980). Theory and Evidence. Princeton University Press.',
@@ -142,6 +145,16 @@ var ENCICLOPEDIA = [
 <p>Y la conjunción tiene costo: una hipótesis que necesita diez supuestos auxiliares plausibles es una conjunción improbable, porque las probabilidades se multiplican.</p>
 <p class="app"><b>En esta app.</b> Cada dato declara su independencia: independiente (cuenta entero), parcialmente dependiente (su factor cuenta como su raíz cuadrada), mayormente redundante (a la quinta). Es un <b>atenuador heurístico</b>, no un teorema: el tratamiento exacto exige modelar la red de dependencias. Por defecto, ante la duda, dependiente: sobrestimar la independencia infla la confianza, y ése es el error caro (disputationes, VII.3).</p>`,
   fuentes: ['claveau2013', 'claveau2017', 'bovens2003', 'metodo'] },
+
+{ id: 'jeffrey', titulo: 'Evidencia incierta: la actualización de Jeffrey',
+  lema: 'No todo dato es un hecho seguro. Se puede pesar lo que se cree del dato, no sólo el dato.',
+  cuerpo: `
+<p>La condicionalización común supone que el dato se aprende con certeza: después de verlo, P(E) = 1. Pero en historia, en exégesis o en testimonio, muchas veces lo que se tiene es una inclinación a creer que algo ocurrió: un texto con variantes, una datación discutida, un testigo de fiabilidad media. Tratar esos datos como seguros infla el resultado; descartarlos tira información.</p>
+<p>Jeffrey (1965) propuso la regla para ese caso. Si la experiencia lleva la probabilidad del dato a <i>q</i>, sin decir nada más sobre las hipótesis, entonces P<sub>nueva</sub>(H) = <i>q</i>·P(H | E) + (1 − <i>q</i>)·P(H | ¬E). Con <i>q</i> = 1 es la condicionalización de siempre.</p>
+<p>La regla tal cual tiene un problema conocido: no conmuta. Fijar P(E) a posteriori depende de cuánto se creía E antes, así que dos datos inciertos dan un resultado distinto según el orden. Field (1978) la reformuló en términos del peso de la experiencia misma (un factor sobre las razones, independiente del prior), y en esa forma conmuta (Wagner 2002). Es también lo que Pearl (1988) llama <b>evidencia virtual</b>: no se observa E, se observa un indicio de E.</p>
+<p>En esa forma, si el indicio es <i>c</i> a 1 − <i>c</i> más esperable con E que sin E, la verosimilitud del dato bajo cada hipótesis pasa a ser <i>c</i>·P(E | H) + (1 − <i>c</i>)·(1 − P(E | H)). Se lee así: <i>c</i> es lo seguro que estarías del hecho si partieras de la indiferencia sobre él.</p>
+<p class="app"><b>En esta app.</b> Cada dato declara su certeza: cierto (c = 1), casi cierto (0,95), muy probable (0,85), probable (0,7), dudoso (0,6). La fórmula de arriba entra en el producto como un factor más, así que el orden de los datos no cambia el resultado. Nunca por debajo de ½: tener razones para creer que el hecho <i>no</i> ocurrió es otro dato, y se carga como tal. La certeza no reemplaza a la independencia: un dato puede ser seguro y redundante, o único y dudoso.</p>`,
+  fuentes: ['jeffrey1965', 'field1978', 'wagner2002', 'pearl1988'] },
 
 { id: 'tasa-base', titulo: 'La falacia de la tasa base',
   lema: 'Confundir P(E | H) con P(H | E): el error bayesiano más común.',

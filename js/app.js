@@ -204,6 +204,7 @@
       var pe = p && p.evidencia.filter(function (x) { return x.id === e.id; })[0];
       e.lik = pe ? clonar(pe.lik || {}) : {};
       e.dep = pe ? (pe.dep || 'ind') : 'ind';
+      if (pe && pe.cert) e.cert = pe.cert; else delete e.cert;
     });
     anotar(c, 'Valores reiniciados' + (p ? ' a los de la plantilla' : ' a neutral'));
   }
@@ -872,6 +873,9 @@
           selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>';
       }).join('') + '</div>' +
       '<div class="ev__pie"><label class="ev__dep"><span>Independencia</span><select data-ecampo="dep">' + deps + '</select></label>' +
+      '<label class="ev__dep" title="Qué tan seguro estás de que el hecho ocurrió (actualización de Jeffrey)"><span>Certeza del dato</span><select data-ecampo="cert">' + ESCALAS.certeza.map(function (x) {
+        return '<option value="' + x.k + '"' + ((e.cert || 'cierto') === x.k ? ' selected' : '') + '>' + x.nombre + '</option>';
+      }).join('') + '</select></label>' +
       '<span class="ev__fuerza" data-fuerza></span></div>' +
     '</article>';
   }
@@ -1133,6 +1137,7 @@
           }).join('') + '</div>' +
           '<div class="rv__marcas">' +
             (dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
+            (e.cert && e.cert !== 'cierto' ? '<span class="rv__m">certeza: ' + esc(certTxt(e).toLowerCase()) + '</span>' : '') +
             (plano ? '<span class="rv__m rv__m--aviso">todas igual: no pesa</span>' : '') +
             (!(e.nota || '').trim() ? '<span class="rv__m rv__m--aviso">sin nota</span>' : '') +
           '</div></div>' +
@@ -1300,12 +1305,16 @@
       return '<div class="esc__item"><span class="fz fz--' + n.nombre.toLowerCase().replace(' ', '-') + '">' + n.nombre + '</span><div>' +
         '<h3>Factor ' + (sig ? 'de ' + num(n.min) + ' a ' + num(sig.min) : 'mayor que ' + num(n.min)) + '</h3><p>' + n.sentido + '</p></div></div>';
     }).join('');
+    var cert = ESCALAS.certeza.map(function (n) {
+      return '<div class="esc__item"><span class="fz">c = ' + num(n.c) + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
+    }).join('');
     var dep = ESCALAS.dependencia.map(function (n) {
       return '<div class="esc__item"><span class="fz">^' + num(n.peso) + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
     }).join('');
     return bloque('Probabilidad', 'Para los priors y para leer los posteriors: qué tan probable es una hipótesis. Es neutral entre leerla como grado de creencia o como grado de apoyo (ver «Probabilidad epistémica»). Franjas adaptadas de Kent (1964) y del lenguaje calibrado del IPCC, sin solapamiento. El valor «cálculo» es el que entra a la fórmula; la franja dice qué abarca el nombre. Sólo «Inescrutable» abre una banda de incertidumbre en el resultado.', cred) +
       bloque('Expectativa', 'Para la verosimilitud P(E | H): si la hipótesis fuera verdadera, ¿cuánto esperaría encontrar el dato? Sólo importan las proporciones entre hipótesis: si todas están en el mismo nivel, el dato no pesa.', expe) +
       bloque('Fuerza de un dato', 'El factor de Bayes entre la hipótesis que más espera el dato y la que menos, con los umbrales de Jeffreys (1939) en la versión de Kass y Raftery (1995).', fz) +
+      bloque('Certeza del dato', 'Qué tan seguro estás de que el hecho ocurrió, partiendo de la indiferencia. La verosimilitud pasa a c·P(E | H) + (1 − c)·(1 − P(E | H)): actualización de Jeffrey en la forma de Field (ver «Evidencia incierta»). Con c = 1, la de siempre; cuanto más baja, menos pesa el dato.', cert) +
       bloque('Independencia', 'Exponente sobre el factor del dato. Un atenuador heurístico, no un teorema (ver «Evidencia acumulativa e independencia»).', dep);
   }
 
@@ -1743,6 +1752,12 @@
       }
       aplicar(); return;
     }
+    if (t.dataset.ecampo === 'cert') {
+      var ec = dato(c, t.closest('[data-e]').dataset.e);
+      anotar(c, 'Certeza de «' + (ec.titulo || 'dato') + '»: ' + ESCALAS.nivel('certeza', ec.cert || 'cierto').nombre + ' → ' + ESCALAS.nivel('certeza', t.value).nombre);
+      if (t.value === 'cierto') delete ec.cert; else ec.cert = t.value;
+      guardar(); refrescar(); return;
+    }
     if (t.dataset.ecampo === 'dep') {
       var e = dato(c, t.closest('[data-e]').dataset.e);
       anotar(c, 'Independencia de «' + (e.titulo || 'dato') + '»: ' + ESCALAS.nivel('dependencia', e.dep || 'ind').nombre + ' → ' + ESCALAS.nivel('dependencia', t.value).nombre);
@@ -1837,6 +1852,7 @@
     return 'Razón ' + $('.razon__v', d).textContent + '. ' + $('.razon__d', d).textContent;
   }
   function depTxt(e) { return (e.dep || 'ind') === 'ind' ? '' : ESCALAS.nivel('dependencia', e.dep).nombre; }
+  function certTxt(e) { var n = ESCALAS.nivel('certeza', e.cert); return n && n.c < 1 ? n.nombre : ''; }
   function fuerzaTxt(c, it) {
     if (it.favorece < 0) return 'No discrimina: todas las hipótesis lo esperan igual.';
     return 'Favorece a ' + c.hipotesis[it.favorece].nombre + ' frente a ' + c.hipotesis[it.desfavorece].nombre + ' ' + factorTxt(it.factor) + ' (' + it.fuerza.nombre.toLowerCase() + ').';
@@ -1875,7 +1891,7 @@
       L.push('### E' + (k + 1) + '. ' + (e.titulo || 'Sin título'), '', '| Hipótesis | Expectativa |', '|---|---|');
       H.forEach(function (h) { L.push('| ' + celda(h.nombre) + ' | ' + nivelTxt(e.lik && e.lik[h.id], 'expectativa') + ' |'); });
       L.push('');
-      var meta = [depTxt(e), sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+      var meta = [depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
       if (meta) L.push('*' + meta + '*', '');
       L.push((e.nota || '').trim() || '*Sin nota.*', '');
       var fs = fuentesTxt(e);
@@ -1910,7 +1926,7 @@
         return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '</small></li>';
       }).join('') + '</ul>' +
       '<h2>Evidencia</h2>' + c.evidencia.map(function (e, k) {
-        var meta = [depTxt(e), sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+        var meta = [depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
         return '<section class="inf__ev"><h3><span>E' + (k + 1) + '</span> ' + esc(e.titulo || 'Sin título') + '</h3>' +
           '<p class="inf__pesos">' + H.map(function (h) { return '<span>' + punto(h) + esc(h.nombre) + ': <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b></span>'; }).join('') + '</p>' +
           (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
@@ -1968,6 +1984,7 @@
         return { cita: s(f.cita, 600), lugar: s(f.lugar, 120), url: urlOk(u) ? u : '' };
       });
       var r = { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+      if (e && ESCALAS.nivel('certeza', e.cert) && e.cert !== 'cierto') r.cert = e.cert;
       if (fs.length) r.fuentes = fs;
       return r;
     });

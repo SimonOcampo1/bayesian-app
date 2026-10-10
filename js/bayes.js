@@ -44,8 +44,21 @@ var Bayes = (function () {
     return e.map(function (x) { return x / s; });
   }
 
+  function certeza(ev) {
+    var n = ESC.nivel('certeza', ev.cert);
+    return n ? n.c : 1;
+  }
+
+  /* Evidencia incierta (Jeffrey, en la forma de Field 1978; la «evidencia
+     virtual» de Pearl): con certeza c del dato, lo que se observa no es E sino
+     un indicio de E que lo hace c a 1−c más probable. Su verosimilitud bajo H es
+     c·P(E|H) + (1−c)·(1−P(E|H)). Es un factor más del producto: conmuta, a
+     diferencia de la regla de Jeffrey que fija P(E) a posteriori. */
   function verosimilitud(ev, h) {
-    return valor(ev.lik && ev.lik[h.id], 'expectativa');
+    var L = valor(ev.lik && ev.lik[h.id], 'expectativa'), c = certeza(ev);
+    if (c >= 1) return L;
+    var f = function (x) { return clamp(c * x + (1 - c) * (1 - x)); }; // creciente si c > ½: la banda se conserva
+    return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable };
   }
 
   /* opts.hasta: cuántos datos incluir (por defecto, todos).
@@ -142,7 +155,7 @@ var Bayes = (function () {
     return r.post[i].p - normalizar(r.logs.map(function (l, j) { return l - c[j]; }))[i];
   }
 
-  return { valor: valor, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
+  return { valor: valor, certeza: certeza, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
 })();
 
 if (typeof module !== 'undefined') module.exports = Bayes;

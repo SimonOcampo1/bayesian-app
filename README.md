@@ -115,5 +115,9 @@ disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
   plantilla pesada elegiría el resultado (metodo.md VII.2).
 - La independencia es un exponente sobre el factor (1, ½, ⅕): heurística, no
   teorema. Lo exacto sería una red bayesiana explícita (VII.3, Climenhaga 2020).
+- La certeza del dato es Jeffrey en la forma de Field (1978), la «evidencia
+  virtual» de Pearl: L′ = c·P(E|H) + (1−c)·(1−P(E|H)). Entra al producto como un
+  factor más y por eso conmuta; la regla original (fijar P(E) a posteriori) no.
+  Nunca c < ½: tener razones contra el hecho es otro dato.
 - Sólo «Inescrutable» abre banda: la franja de un nivel común es redondeo, y
   compuesta sobre decenas de datos cubriría siempre 0–100 %.

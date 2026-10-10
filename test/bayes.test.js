@@ -32,6 +32,23 @@ near(r.post[0].p, 0.25);
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ dep: 'parc', lik: [{ v: 0.8 }, { v: 0.2 }] }]));
 near(r.post[0].p, 2 / 3);
 
+// Evidencia incierta (Jeffrey/Field): certeza 0,7 sobre la urna, L' = 0,7·L + 0,3·(1−L)
+var cu = caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 1 / 3 }, { v: 2 / 3 }] }, { lik: [{ v: 0.9 }, { v: 0.2 }] }]);
+cu.evidencia[0].cert = 'c70';
+cu.evidencia.pop();
+r = Bayes.calcular(cu);
+var l1 = 0.7 / 3 + 0.3 * 2 / 3, l2 = 0.7 * 2 / 3 + 0.3 / 3;
+near(r.post[0].p, l1 / (l1 + l2));
+near(r.items[0].factor, l2 / l1);
+// conmuta: con dos datos inciertos, el orden no cambia el posterior
+cu.evidencia.push({ id: 'e1', cert: 'c85', lik: { h0: { v: 0.9 }, h1: { v: 0.2 } } });
+var p1 = Bayes.calcular(cu).post[0].p;
+cu.evidencia.reverse();
+near(Bayes.calcular(cu).post[0].p, p1);
+// sin cert, o con una clave desconocida, el dato es cierto
+cu.evidencia.forEach(function (e) { e.cert = 'xx'; });
+near(Bayes.calcular(cu).post[0].p, Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 0.9 }, { v: 0.2 }] }, { lik: [{ v: 1 / 3 }, { v: 2 / 3 }] }])).post[0].p);
+
 // Cien datos fuertes no se van a NaN (logaritmos)
 var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));

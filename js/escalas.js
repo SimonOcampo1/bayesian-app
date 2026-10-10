@@ -93,6 +93,24 @@ var ESCALAS = {
     { min: 100, nombre: 'Decisiva',   sentido: 'Por sí solo zanja la cuestión, salvo priors extremos.' }
   ],
 
+  /* Certeza del dato: qué tan seguro estoy de que el hecho ocurrió, partiendo
+     de la indiferencia. Actualización de Jeffrey en la forma de Field (1978):
+     la verosimilitud pasa a c·P(E|H) + (1−c)·(1−P(E|H)). Con c = 1, la
+     condicionalización de siempre; con ½, el dato no pesa. Nunca por debajo de
+     ½: eso sería tener evidencia de que el hecho no ocurrió, que es otro dato. */
+  certeza: [
+    { k: 'cierto', nombre: 'Cierto',       c: 1,
+      sentido: 'Fuera de discusión: se condiciona sobre el dato sin más.' },
+    { k: 'c95',    nombre: 'Casi cierto',  c: 0.95,
+      sentido: 'Bien atestiguado; queda una duda residual (texto, datación, lectura).' },
+    { k: 'c85',    nombre: 'Muy probable', c: 0.85,
+      sentido: 'Lo sostiene la mayoría de los especialistas, con objeciones serias.' },
+    { k: 'c70',    nombre: 'Probable',     c: 0.7,
+      sentido: 'Más bien sí que no, pero la disputa sobre el hecho mismo está viva.' },
+    { k: 'c60',    nombre: 'Dudoso',       c: 0.6,
+      sentido: 'Apenas inclinado a favor: el dato casi no pesa.' }
+  ],
+
   /* Independencia: cuánto de un dato es nuevo respecto de los demás (VII.3 de
      disputationes). Es un exponente sobre su factor: un dato redundante cuenta
      menos. Por defecto, ante la duda, dependiente: sobrestimar la independencia
