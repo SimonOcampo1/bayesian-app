@@ -60,6 +60,23 @@ const path = require('path'), fs = require('fs');
       console.log(n, 'quitada  ', (await notas()).length);
       await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
       console.log(n, 'deshecho ', (await notas()).length);
+      // borrar desde el editor: una guardada (se deshace), una nueva con texto (pide confirmar), una nueva vacía
+      const antes = (await notas()).length;
+      await p.click('.nota-p >> nth=0'); await p.waitForTimeout(400); await p.click('dialog [data-accion=notaEditar]'); await p.waitForTimeout(500);
+      await p.screenshot({ path: path.join(__dirname, 'capturas', 'nota-borrar-' + n + '.png') });
+      await p.click('dialog [data-accion=notaBorrar]'); await p.waitForTimeout(500);
+      console.log(n, 'borrar   guardada:', antes, '→', (await notas()).length, '· ventana abierta:', await p.evaluate(() => !!document.querySelector('dialog[open]')));
+      await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+      console.log(n, '         deshecho:', (await notas()).length);
+      await p.click('[data-accion=notaNueva]'); await p.waitForTimeout(400); await p.keyboard.type('algo a medias');
+      await p.click('dialog [data-accion=notaBorrar]'); await p.waitForTimeout(400);
+      console.log(n, '         nueva con texto pide:', await p.evaluate(() => document.querySelector('.dlg__t')?.textContent));
+      await p.click('.dlg button[value=si]'); await p.waitForTimeout(500);
+      console.log(n, '         descartada:', await p.evaluate(() => [!!document.querySelector('dialog[open]'), document.querySelector('[data-accion=notaNueva]').textContent]), (await notas()).length);
+      await p.click('[data-accion=notaNueva]'); await p.waitForTimeout(400);
+      console.log(n, '         la próxima arranca vacía:', JSON.stringify(await p.evaluate(() => document.querySelector('.rt__campo').textContent)));
+      await p.click('dialog [data-accion=notaBorrar]'); await p.waitForTimeout(400);
+      console.log(n, '         vacía, sin preguntar:', await p.evaluate(() => !document.querySelector('dialog[open]')));
       // HTML malicioso en una nota guardada (p. ej. llegada por enlace): queda inofensivo
       const cs = await p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'tradiciones'));
       cs.evidencia.find(e => e.id === 'ii1').notas.push({ id: 'mala', t: new Date().toISOString(), texto: 'x', html: '<img src=x onerror="alert(1)"><b onclick="alert(2)" style="color:red">ok</b><script>alert(3)</script><a href="javascript:alert(4)">enlace</a><iframe src="x"></iframe>' });

@@ -1207,7 +1207,10 @@ button.mz__t:hover { color: var(--tx); }
 .nota__conref { margin-top: 8px; padding: 0; background: none; border: 0; cursor: pointer; font-family: var(--cuerpo); font-size: 0.88rem; color: var(--rubrica-2); }
 .nota__conref:hover { color: var(--tx); }
 .nota__acc { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-.nota__atajo { margin-right: auto; font-size: 0.78rem; color: var(--tx-4); }
+.nota__atajo { margin-left: auto; font-size: 0.78rem; color: var(--tx-4); }
+.nota__borrar { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+.nota__borrar .i { width: 14px; height: 14px; margin: 0 !important; }
+.nota__acc { flex-wrap: wrap; }
 .notas__todas { display: block; margin: 10px auto 0; padding: 4px 12px; background: none; border: 0; cursor: pointer; font-family: var(--cuerpo); font-size: 0.88rem; color: var(--rubrica-2); }
 .notas__todas:hover { color: var(--tx); }
 .mh__notas { display: grid; gap: 10px; }

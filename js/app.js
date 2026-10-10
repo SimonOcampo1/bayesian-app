@@ -1454,7 +1454,9 @@
           '<input data-borrador="cita" value="' + esc(b.cita) + '" placeholder="Referencia: autor (año), obra, página" aria-label="Referencia">' +
           '<input data-borrador="url" inputmode="url" value="' + esc(b.url) + '" placeholder="Enlace (opcional): https://…" aria-label="Enlace"></div>' :
         '<button type="button" class="nota__conref" data-accion="notaConRef">+ Referencia</button>') +
-      '<div class="nota__acc"><span class="nota__atajo">Ctrl+Enter guarda</span>' +
+      '<div class="nota__acc">' +
+        '<button type="button" class="btn btn--chico btn--peligro nota__borrar" data-accion="notaBorrar">' + icono('papelera') + 'Borrar</button>' +
+        '<span class="nota__atajo">Ctrl+Enter guarda</span>' +
         '<button type="button" class="btn btn--chico" data-accion="notaCancelar">Cancelar</button>' +
         '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaGuardar">Guardar</button></div>');
     d.classList.add('mh--nota');
@@ -1487,7 +1489,7 @@
       '<p class="nota__fecha"><time datetime="' + esc(n.t) + '">' + fechaNota(n.t) + '</time>' + (n.ed ? ' · editada el ' + fechaNota(n.ed) : '') + '</p>' +
       '<div class="nota__cuerpo desplaza">' + cuerpoNota(n) + '</div>' + refHtml(n.ref) +
       '<div class="nota__acc" data-e="' + e.id + '" data-nota="' + n.id + '">' +
-        '<button type="button" class="btn btn--chico btn--peligro" data-accion="notaQuitar">Quitar</button>' +
+        '<button type="button" class="btn btn--chico btn--peligro nota__borrar" data-accion="notaQuitar">' + icono('papelera') + 'Borrar</button>' +
         '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaEditar">' + icono('lapiz') + 'Editar</button></div>');
     d.classList.add('mh--leer');
     vigilarDesborde($('.nota__cuerpo', d));
@@ -2210,6 +2212,20 @@
         if (ui.notaEdit && ui.notaEdit.id !== 'nueva') ui.notaEdit = null; // una edición cancelada se descarta; una nota nueva queda como borrador
         b.closest('dialog').cerrar(); pintar(); return;
       case 'notaGuardar': guardarNota(c); return;
+      case 'notaBorrar':
+        // desde el editor: una nota guardada se borra (y se deshace con Ctrl+Z);
+        // una nueva descarta su borrador, con confirmación si ya tiene texto
+        var edB = ui.notaEdit, dlgB = b.closest('dialog');
+        if (!edB) { dlgB.cerrar(); return; }
+        if (edB.id !== 'nueva') {
+          var eB = dato(c, edB.e);
+          eB.notas = eB.notas.filter(function (x) { return x.id !== edB.id; });
+          ui.notaEdit = null; dlgB.cerrar(); guardar(); pintar(); return;
+        }
+        var descartar = function () { ui.notaEdit = null; dlgB.cerrar(); pintar(); };
+        if (htmlATexto(edB.borrador.html) || (edB.borrador.cita || '').trim()) pedir({ titulo: '¿Borrar esta nota?', texto: 'Todavía no está guardada: lo escrito se pierde.', aceptar: 'Borrar', peligro: true }, descartar);
+        else descartar();
+        return;
       case 'fmt':
         var cmp = $('dialog.mh .rt__campo'); if (cmp) cmp.focus();
         document.execCommand(b.dataset.cmd, false, null);
