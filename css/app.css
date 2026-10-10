@@ -1120,3 +1120,11 @@ button.mz__t:hover { color: var(--tx); }
 .lecs i { color: var(--tx-4); margin-right: 2px; }
 .dist__et small { display: block; font-size: 0.72rem; color: var(--tx-4); font-style: italic; letter-spacing: 0; text-transform: none; }
 @media (max-width: 640px) { .seccion__acc { flex-wrap: wrap; } }
+
+/* ── «¿qué es?»: de la interfaz a la enciclopedia ──────────────── */
+.quees { font-family: var(--cuerpo); font-size: 0.82rem; font-style: italic; letter-spacing: 0; text-transform: none; color: var(--rubrica-2); text-decoration: underline; text-decoration-color: var(--linea-2); text-underline-offset: 3px; white-space: nowrap; }
+.quees:hover { color: var(--tx); }
+.pres--vacia { display: flex; align-items: center; gap: 12px; }
+.auxs__pie { display: flex; align-items: center; gap: 12px; }
+.aux__eti .quees, .ev__dep .quees, .pesa .quees, .pres__cab > .quees { margin-left: 2px; font-size: 0.78rem; }
+.pres__cab > .quees { margin-left: -8px; }

@@ -370,7 +370,7 @@
       '<div class="red__ctl"><button type="button" class="ico" data-accion="redZoom" data-z="1.25" aria-label="Acercar">+</button>' +
         '<button type="button" class="ico" data-accion="redZoom" data-z="0.8" aria-label="Alejar">−</button>' +
         '<button type="button" class="ico" data-accion="redZoom" data-z="0" aria-label="Encuadrar" title="Encuadrar">⤢</button></div>' +
-      '</div><p class="res__nota">Arrastrá para moverte; rueda o pellizco para acercar. Tocá un nodo para ver el dato. Las flechas van de la raíz a lo que gobierna.</p>';
+      '</div><p class="res__nota">Arrastrá para moverte; rueda o pellizco para acercar. Tocá un nodo para ver el dato. Las flechas van de la raíz a lo que gobierna. ' + queEs('primacia', 'Primacía y estructura de la evidencia') + '</p>';
   }
 
   function lienzoRed(c) {
@@ -536,6 +536,9 @@
   function icono(n) {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
   }
+  /* Enlace a la entrada de la enciclopedia que explica algo. */
+  function queEs(id, txt) { return '<a class="quees" href="#enciclopedia/' + id + '" title="Leer en la enciclopedia">' + (txt || '¿qué es?') + '</a>'; }
+
   function boton(accion, ic, titulo, cls) {
     return '<button type="button" class="ico ' + (cls || '') + '" data-accion="' + accion + '" title="' + titulo + '" aria-label="' + titulo + '">' + icono(ic) + '</button>';
   }
@@ -655,16 +658,16 @@
 
     var avisos = [];
     if (r.inescrutables) avisos.push(r.inescrutables + ' verosimilitud' + (r.inescrutables > 1 ? 'es inescrutables' : ' inescrutable') + ': la banda muestra lo que cuestan (Climenhaga 2025).');
-    if (r.desacuerdos) avisos.push(r.desacuerdos + (r.desacuerdos > 1 ? ' pesos' : ' peso') + ' con desacuerdo entre evaluadores: la banda lo muestra en vez de llevarlo a 50 % (VII.6). <button type="button" class="ev__enlace" data-accion="resTab" data-t="lec">Ver las lecturas</button>');
+    if (r.desacuerdos) avisos.push(r.desacuerdos + (r.desacuerdos > 1 ? ' pesos' : ' peso') + ' con desacuerdo entre evaluadores: la banda lo muestra en vez de llevarlo a 50 % (VII.6). <button type="button" class="ev__enlace" data-accion="resTab" data-t="lec">Ver las lecturas</button> · ' + queEs('desacuerdo'));
     var activas = H.filter(function (h) { return Bayes.presuncion(h) > 1; });
     if (activas.length) {
       var sp = Bayes.calcular(c, { presunciones: false }), dPres = Math.abs(r.post[a].p - sp.post[a].p);
       avisos.push('Presunción activa: ' + activas.map(function (h) { return '«' + esc(h.nombre) + '» ×' + Bayes.presuncion(h); }).join(', ') + '. ' +
-        (dPres > 0.005 ? 'Sin presunciones, «' + esc(H[a].nombre) + '» quedaría en ' + pct(sp.post[a].p) + '.' : 'No cambia el resultado.'));
+        (dPres > 0.005 ? 'Sin presunciones, «' + esc(H[a].nombre) + '» quedaría en ' + pct(sp.post[a].p) + '.' : 'No cambia el resultado.') + ' ' + queEs('presuncion'));
     }
     auxEnUso(c).filter(function (x) { return x.a.antes === 'no'; }).forEach(function (x) {
       var i = H.indexOf(x.h), sa = Bayes.calcular(c, { sinAux: x.a.id });
-      avisos.push('«' + esc(x.a.nombre || 'Una auxiliar') + '» está marcada como ad hoc (VII.4): sólo la motiva el dato que absorbe, así que su P(A | H) tendría que ser el de antes de ese dato. Sin ella, «' + esc(x.h.nombre) + '» quedaría en ' + pct(sa.post[i].p) + '.');
+      avisos.push('«' + esc(x.a.nombre || 'Una auxiliar') + '» está marcada como ad hoc (VII.4): sólo la motiva el dato que absorbe, así que su P(A | H) tendría que ser el de antes de ese dato. Sin ella, «' + esc(x.h.nombre) + '» quedaría en ' + pct(sa.post[i].p) + '. ' + queEs('auxiliares'));
     });
     if (dPrior > 0.15) avisos.push('Con priors iguales, «' + esc(H[a].nombre) + '» cambia ' + Math.round(dPrior * 100) + ' puntos: el prior está decidiendo buena parte del resultado.');
 
@@ -728,7 +731,7 @@
     return fila('Tu lectura', Bayes.calcular(c, { lectura: '' }).post) +
       ls.map(function (l) { return fila(esc(l.nombre || 'Sin nombre') + (l.escuela ? ' <small>' + esc(l.escuela) + '</small>' : ''), Bayes.calcular(c, { lectura: l.id }).post); }).join('') +
       fila('Combinado', r.post) +
-      '<p class="res__nota">Combinado: ' + esc(modo.toLowerCase()) + '. Donde una lectura no cargó un peso, cuenta la tuya.</p>' +
+      '<p class="res__nota">Combinado: ' + esc(modo.toLowerCase()) + '. Donde una lectura no cargó un peso, cuenta la tuya. ' + queEs('desacuerdo') + '</p>' +
       (disc.length ? '<h3 class="res__t">Dónde más discrepan</h3><div class="imps">' + disc.map(function (o) {
         return '<button type="button" class="imp" data-accion="selDato" data-id="' + o.e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(o.e.titulo || 'Sin título') + '</span>' +
           '<span class="imp__v">×' + (o.f >= 10 ? Math.round(o.f) : o.f.toLocaleString('es', { maximumFractionDigits: 1 })) + '</span></button>';
@@ -872,7 +875,7 @@
       '<section class="seccion">' +
         '<div class="seccion__barra"><p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
         '<div class="seccion__acc">' +
-          ((c.lecturas || []).length ? '<label class="pesa"><span>Pesa</span><select data-pesa aria-label="De quién son los pesos que se cargan"><option value="">Tu lectura</option>' +
+          ((c.lecturas || []).length ? '<label class="pesa"><span>Pesa ' + queEs('desacuerdo', '?') + '</span><select data-pesa aria-label="De quién son los pesos que se cargan"><option value="">Tu lectura</option>' +
             c.lecturas.map(function (l) { return '<option value="' + l.id + '"' + (activa(c) === l ? ' selected' : '') + '>' + esc(l.nombre || 'Sin nombre') + '</option>'; }).join('') + '</select></label>' : '') +
           '<div class="seg" role="group" aria-label="Vista de la evidencia">' +
           '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
@@ -880,7 +883,7 @@
           '<button type="button" data-accion="vistaEv" data-v="red" aria-pressed="' + (ui.vistaEv === 'red') + '">Diagrama</button></div>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
         (activa(c) && ui.vistaEv !== 'red' ? '<p class="lec-activa">Cargando la lectura de <b>' + esc(activa(c).nombre || 'sin nombre') + '</b>' + (activa(c).escuela ? ' (' + esc(activa(c).escuela) + ')' : '') +
-          '. Lo que se elija acá es suyo, no tuyo. <button type="button" class="ev__enlace" data-accion="pesarComo" data-id="">Volver a tu lectura</button></p>' : '') +
+          '. Lo que se elija acá es suyo, no tuyo. <button type="button" class="ev__enlace" data-accion="pesarComo" data-id="">Volver a tu lectura</button> · ' + queEs('desacuerdo', 'qué hace la app con varias lecturas') + '</p>' : '') +
         (ui.vistaEv === 'red' ? red(c) :
         filtros(c) +
         (ui.vistaEv === 'matriz' ? matriz(c, lista) :
@@ -1127,7 +1130,7 @@
     var ls = c.lecturas || [];
     return '<section class="evals">' +
       '<h3 class="res__t">Evaluadores <small>(VII.6)</small></h3>' +
-      '<p class="seccion__ayuda">Otras lecturas de la misma evidencia: un especialista, otra tradición, vos mismo en otro momento. Cada una carga sus propios pesos («Pesa:», en la evidencia). Los de una misma escuela cuentan como una sola voz.</p>' +
+      '<p class="seccion__ayuda">Otras lecturas de la misma evidencia: un especialista, otra tradición, vos mismo en otro momento. Cada una carga sus propios pesos («Pesa:», en la evidencia). Los de una misma escuela cuentan como una sola voz. ' + queEs('desacuerdo', 'El desacuerdo entre evaluadores') + '</p>' +
       (ls.length ? '<label class="ev__dep evals__modo"><span>Cómo entra el desacuerdo</span><select data-desacuerdo>' + MODOS.map(function (m) {
         return '<option value="' + m[0] + '"' + ((c.desacuerdo || 'banda') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
       }).join('') + '</select></label>' : '') +
@@ -1163,7 +1166,7 @@
     return '<div class="auxs">' + l.map(function (a) {
       var usos = c.evidencia.filter(function (e) { return e.aux && e.aux[h.id] && e.aux[h.id].a === a.id; });
       return '<div class="aux' + (a.antes === 'no' ? ' aux--adhoc' : '') + '" data-aux="' + a.id + '">' +
-        '<div class="aux__cab"><span class="aux__eti">Auxiliar</span>' +
+        '<div class="aux__cab"><span class="aux__eti">Auxiliar ' + queEs('auxiliares', '?') + '</span>' +
           '<input class="aux__nombre" data-acampo="nombre" value="' + esc(a.nombre) + '" placeholder="Nombre: «el desarrollo doctrinal»" aria-label="Nombre de la auxiliar">' +
           '<button type="button" class="quitar" data-accion="quitarAux" title="Quitar la auxiliar" aria-label="Quitar la auxiliar">×</button></div>' +
         '<div class="aux__fila">' +
@@ -1175,17 +1178,17 @@
         '<p class="aux__uso">' + (usos.length ? 'Absorbe ' + usos.map(function (e) { return etiqueta(c, e); }).join(', ') + '. <span data-auxefecto></span>' :
           'Ningún dato la usa todavía: se declara en la ficha del dato, bajo esta hipótesis.') + '</p></div>';
     }).join('') +
-    '<button type="button" class="btn btn--chico" data-accion="addAux" title="Lo que la hipótesis necesita suponer para absorber un dato adverso (VII.4)">+ Auxiliar</button></div>';
+    '<div class="auxs__pie"><button type="button" class="btn btn--chico" data-accion="addAux" title="Lo que la hipótesis necesita suponer para absorber un dato adverso (VII.4)">+ Auxiliar</button>' + (l.length ? '' : queEs('auxiliares')) + '</div></div>';
   }
 
   /* La presunción que reclama la hipótesis (VII.2): declarada, con su razón, y
      aplicada sólo si se activa. Su efecto se lee al lado y en «Sensibilidad». */
   function presuncionHtml(h) {
     var p = h.pres;
-    if (!p) return '<div class="pres pres--vacia"><button type="button" class="btn btn--chico" data-accion="addPres" title="La carga de la prueba que reclama esta hipótesis (VII.2)">+ Presunción declarada</button></div>';
+    if (!p) return '<div class="pres pres--vacia"><button type="button" class="btn btn--chico" data-accion="addPres" title="La carga de la prueba que reclama esta hipótesis (VII.2)">+ Presunción declarada</button>' + queEs('presuncion') + '</div>';
     return '<div class="pres' + (p.on ? ' pres--on' : '') + '">' +
       '<div class="pres__cab">' +
-        '<label class="interruptor interruptor--pres" title="Aplicarla al prior"><input type="checkbox" data-pcampo="on"' + (p.on ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Presunción</span></label>' +
+        '<label class="interruptor interruptor--pres" title="Aplicarla al prior"><input type="checkbox" data-pcampo="on"' + (p.on ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Presunción</span></label>' + queEs('presuncion', '?') +
         '<select data-pcampo="n" aria-label="Fuerza de la presunción">' + ESCALAS.presuncion.map(function (x) {
           return '<option value="' + x.k + '"' + (p.n === x.k ? ' selected' : '') + '>' + x.nombre + ' (×' + x.f + ')</option>';
         }).join('') + '</select>' +
@@ -1225,12 +1228,12 @@
               h.aux.map(function (a) { return '<option value="' + a.id + '">' + esc(a.nombre || 'Sin nombre') + '</option>'; }).join('') + '</select></div>' : '');
       }).join('') + '</div>' +
       '<div class="ev__pie">' +
-      '<label class="ev__dep" title="El dato que gobierna a éste (VII.3): sus pesos se leen sabiendo ya esa raíz"><span>Depende de</span><select data-ecampo="raiz">' +
+      '<label class="ev__dep" title="El dato que gobierna a éste (VII.3): sus pesos se leen sabiendo ya esa raíz"><span>Depende de ' + queEs('primacia', '?') + '</span><select data-ecampo="raiz">' +
         '<option value="">Ninguno</option>' + c.evidencia.filter(function (x) { return x !== e && descendientes(c, e).indexOf(x) < 0; }).map(function (x) {
           return '<option value="' + x.id + '"' + (e.raiz === x.id ? ' selected' : '') + '>' + etiqueta(c, x) + ' · ' + esc((x.titulo || 'Sin título').slice(0, 48)) + '</option>';
         }).join('') + '</select></label>' +
-      '<label class="ev__dep"' + (raizDe(c, e) ? ' title="Condicionado a su raíz: la dependencia ya está en los pesos"' : '') + '><span>Independencia</span><select data-ecampo="dep"' + (raizDe(c, e) ? ' disabled' : '') + '>' + deps + '</select></label>' +
-      '<label class="ev__dep" title="Qué tan seguro estás de que el hecho ocurrió (actualización de Jeffrey)"><span>Certeza del dato</span><select data-ecampo="cert">' + ESCALAS.certeza.map(function (x) {
+      '<label class="ev__dep"' + (raizDe(c, e) ? ' title="Condicionado a su raíz: la dependencia ya está en los pesos"' : '') + '><span>Independencia ' + queEs('acumulativa', '?') + '</span><select data-ecampo="dep"' + (raizDe(c, e) ? ' disabled' : '') + '>' + deps + '</select></label>' +
+      '<label class="ev__dep" title="Qué tan seguro estás de que el hecho ocurrió (actualización de Jeffrey)"><span>Certeza del dato ' + queEs('jeffrey', '?') + '</span><select data-ecampo="cert">' + ESCALAS.certeza.map(function (x) {
         return '<option value="' + x.k + '"' + ((e.cert || 'cierto') === x.k ? ' selected' : '') + '>' + x.nombre + '</option>';
       }).join('') + '</select></label>' +
       '<span class="ev__fuerza" data-fuerza></span></div>' +
@@ -1294,7 +1297,7 @@
     };
     if (!r && !hs.length) return '';
     return '<div class="ev__cond">' +
-      (r ? '<p><b>Condicionado a</b> ' + link(r) + '. Pesá cada hipótesis <i>sabiendo ya</i> ese dato: ¿cuánto más esperarías éste?</p>' : '') +
+      (r ? '<p><b>Condicionado a</b> ' + link(r) + '. Pesá cada hipótesis <i>sabiendo ya</i> ese dato: ¿cuánto más esperarías éste? ' + queEs('primacia') + '</p>' : '') +
       (hs.length ? '<p><b>Raíz de</b> ' + hs.map(link).join(', ') + '.</p>' : '') + '</div>';
   }
 
@@ -1691,6 +1694,9 @@
       return '<div class="esc__item"><span class="fz fz--' + n.nombre.toLowerCase().replace(' ', '-') + '">' + n.nombre + '</span><div>' +
         '<h3>Factor ' + (sig ? 'de ' + num(n.min) + ' a ' + num(sig.min) : 'mayor que ' + num(n.min)) + '</h3><p>' + n.sentido + '</p></div></div>';
     }).join('');
+    var pres = ESCALAS.presuncion.map(function (n) {
+      return '<div class="esc__item"><span class="fz">×' + n.f + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
+    }).join('');
     var cert = ESCALAS.certeza.map(function (n) {
       return '<div class="esc__item"><span class="fz">c = ' + num(n.c) + '</span><div><h3>' + n.nombre + '</h3><p>' + n.sentido + '</p></div></div>';
     }).join('');
@@ -1700,6 +1706,7 @@
     return bloque('Probabilidad', 'Para los priors y para leer los posteriors: qué tan probable es una hipótesis. Es neutral entre leerla como grado de creencia o como grado de apoyo (ver «Probabilidad epistémica»). Franjas adaptadas de Kent (1964) y del lenguaje calibrado del IPCC, sin solapamiento. El valor «cálculo» es el que entra a la fórmula; la franja dice qué abarca el nombre. Sólo «Inescrutable» abre una banda de incertidumbre en el resultado.', cred) +
       bloque('Expectativa', 'Para la verosimilitud P(E | H): si la hipótesis fuera verdadera, ¿cuánto esperaría encontrar el dato? Sólo importan las proporciones entre hipótesis: si todas están en el mismo nivel, el dato no pesa.', expe) +
       bloque('Fuerza de un dato', 'El factor de Bayes entre la hipótesis que más espera el dato y la que menos, con los umbrales de Jeffreys (1939) en la versión de Kass y Raftery (1995).', fz) +
+      bloque('Presunción', 'La carga de la prueba que reclama una hipótesis, como un multiplicador sobre las razones de su prior; sólo cuenta si se activa (ver «La carga de la prueba y las presunciones»).', pres) +
       bloque('Certeza del dato', 'Qué tan seguro estás de que el hecho ocurrió, partiendo de la indiferencia. La verosimilitud pasa a c·P(E | H) + (1 − c)·(1 − P(E | H)): actualización de Jeffrey en la forma de Field (ver «Evidencia incierta»). Con c = 1, la de siempre; cuanto más baja, menos pesa el dato.', cert) +
       bloque('Independencia', 'Exponente sobre el factor del dato. Un atenuador heurístico, no un teorema (ver «Evidencia acumulativa e independencia»).', dep);
   }

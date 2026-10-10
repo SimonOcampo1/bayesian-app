@@ -30,6 +30,10 @@ var F = {
   kass1995: 'Kass, R. E. y Raftery, A. E. (1995). Bayes factors. Journal of the American Statistical Association, 90(430), 773–795.',
   good1950: 'Good, I. J. (1950). Probability and the Weighing of Evidence. Londres: Griffin.',
   pearl1988: 'Pearl, J. (1988). Probabilistic Reasoning in Intelligent Systems. San Mateo: Morgan Kaufmann.',
+  strevens2001: 'Strevens, M. (2001). The Bayesian treatment of auxiliary hypotheses. British Journal for the Philosophy of Science, 52(3), 515–537.',
+  hunt2012: 'Hunt, J. C. (2012). On ad hoc hypotheses. Philosophy of Science, 79(1), 1–14.',
+  genest1986: 'Genest, C. y Zidek, J. V. (1986). Combining probability distributions: A critique and an annotated bibliography. Statistical Science, 1(1), 114–135.',
+  schoenfield2014: 'Schoenfield, M. (2014). Permission to believe: Why permissivism is true and what it tells us about irrelevant influences on belief. Noûs, 48(2), 193–218.',
   schum1994: 'Schum, D. A. (1994). The Evidential Foundations of Probabilistic Reasoning. Nueva York: Wiley.',
   fenton2013: 'Fenton, N., Neil, M. y Lagnado, D. A. (2013). A general structure for legal arguments about evidence using Bayesian networks. Cognitive Science, 37(1), 61–102.',
   joyce2005: 'Joyce, J. M. (2005). How probabilities reflect evidence. Philosophical Perspectives, 19, 153–179.',
@@ -128,8 +132,18 @@ var ENCICLOPEDIA = [
 <li><b>Poston (2020)</b>: sin apelar a la simplicidad, enumera las teorías globales con virtud explicativa (teísmo, naturalismo, axiarquismo) y concluye que cada una merece un prior no trivial. De ahí que poca evidencia empírica pueda mover mucho el resultado.</li>
 </ul>
 <p>La respuesta del «ahogamiento» (<i>swamping</i>), según la cual con suficiente evidencia los priors distintos convergen, vale sólo si se acuerdan las verosimilitudes, y eso es justo lo que suele estar en disputa.</p>
-<p class="app"><b>En esta app.</b> Los priors se declaran a la vista, y el análisis de sensibilidad muestra el resultado con priors iguales: si la conclusión cambia mucho, la estaba decidiendo el prior y no la evidencia (disputationes, VII.2: la carga de la prueba <i>es</i> el prior). La presunción que reclama cada hipótesis se declara aparte, con su razón escrita, y se aplica sólo si se la activa (leve ×2, moderada ×4, fuerte ×10 sobre las razones del prior); la sensibilidad muestra el resultado sin presunciones y con cada una sola. Así la carga de la prueba queda a la vista y no escondida en un número.</p>`,
+<p class="app"><b>En esta app.</b> Los priors se declaran a la vista, y el análisis de sensibilidad muestra el resultado con priors iguales: si la conclusión cambia mucho, la estaba decidiendo el prior y no la evidencia (disputationes, VII.2: la carga de la prueba <i>es</i> el prior). La presunción que reclama cada hipótesis se declara aparte: ver <a href="#enciclopedia/presuncion">La carga de la prueba y las presunciones</a>.</p>`,
   fuentes: ['climenhaga2020', 'swinburne2004', 'miller2018', 'poston2020', 'metodo'] },
+
+{ id: 'presuncion', titulo: 'La carga de la prueba y las presunciones',
+  lema: 'Quién pierde si la evidencia empata. En una cuenta bayesiana, eso es el prior, y se declara.',
+  cuerpo: `
+<p>«Que pruebe el que afirma» parece una regla de procedimiento, pero decide resultados: si la evidencia empata, gana quien no tenía la carga. Walton (2014) separa tres cosas que se confunden. La <b>carga de persuasión</b>: quién pierde si la evidencia empata. La <b>carga de producir evidencia</b>: quién tiene que poner algo sobre la mesa para que el tema se discuta. Y el <b>estándar de prueba</b> (más probable que no, más allá de toda duda razonable), que es independiente de las otras dos. La regla por defecto es que prueba el que afirma, con una excepción de equidad: no se le exige a una parte probar lo que sólo la otra puede saber.</p>
+<p>Una <b>presunción</b> es una carga de persuasión puesta de antemano: se tiene por cierto algo mientras no se pruebe lo contrario. En la disputa entre tradiciones, casi todo el debate es una pelea por la carga antes de mirar un dato. El católico y el ortodoxo reclaman la presunción de la posesión (la Iglesia antigua estaba acá; que prueben que se fue); el protestante la da vuelta (lo que no está en la Escritura tiene que probarse).</p>
+<p>En términos bayesianos, la carga de persuasión <b>es el prior</b>. Una presunción es un multiplicador sobre las razones de partida: decir «hasta que se pruebe lo contrario» es exigir que la evidencia supere ese multiplicador. Por eso una presunción que no se declara es la forma más eficaz de elegir la conclusión sin argumentarla: queda escondida en el punto de partida.</p>
+<blockquote>Una regla que no se aplica con la misma vara a las tres tradiciones no es una regla: es un argumento.</blockquote>
+<p class="app"><b>En esta app.</b> Cada hipótesis puede declarar la presunción que reclama, con su razón escrita y su fuerza: leve (×2), moderada (×4) o fuerte (×10) sobre las razones de su prior. Se aplica sólo si se la activa. La tarjeta muestra el resultado sin presunciones y con ésa sola; «Sensibilidad» muestra cada una por separado, y un aviso dice cuánto cambia la conclusión. En «Las tres tradiciones» vienen las tres escritas y apagadas, con la misma fuerza (disputationes, VII.2).</p>`,
+  fuentes: ['walton2014', 'metodo'] },
 
 { id: 'indiferencia', titulo: 'El principio de indiferencia',
   lema: 'Sin razón para preferir una opción, repartir por igual. Y por qué no es tan simple.',
@@ -161,6 +175,18 @@ var ENCICLOPEDIA = [
 <p class="app"><b>En esta app.</b> Cada dato puede declarar su raíz («Depende de»). Sus pesos se leen entonces sabiendo ya la raíz, y el exponente de independencia deja de aplicarse: la dependencia queda dentro de los pesos. El diagrama muestra la red, y cada nodo dice cuánto cambiaría el resultado sin él y sin lo que cuelga de él. En «Las tres tradiciones» vienen los bloques dirigidos de VII.3; el de la autoridad de Roma, que no tiene dirección, sigue como dependencia parcial.</p>`,
   fuentes: ['good1950', 'schum1994', 'fenton2013', 'climenhaga2020', 'joyce2005', 'metodo'] },
 
+{ id: 'auxiliares', titulo: 'Hipótesis auxiliares y lo ad hoc',
+  lema: 'Toda teoría puede salvarse de un dato adverso con un supuesto más. La pregunta es cuánto cuesta ese supuesto.',
+  cuerpo: `
+<p>Ninguna teoría predice sola: predice junto con supuestos auxiliares. Cuando un dato le es adverso, siempre se puede culpar a un auxiliar y dejar a salvo la teoría; es el problema de Duhem y Quine. La respuesta bayesiana es hacer explícito el auxiliar y repartir la culpa según las probabilidades (Howson y Urbach 2006; Strevens 2001 discute cómo hacerlo sin petición de principio).</p>
+<p>La cuenta exacta es la <b>probabilidad total</b> sobre el auxiliar <i>A</i>:</p>
+<blockquote>P(E | H) = P(A | H)·P(E | H, A) + (1 − P(A | H))·P(E | H, ¬A)</blockquote>
+<p>Con el auxiliar, la hipótesis espera mucho el dato; sin él, poco. Cuánto la ayuda depende de P(A | H): qué tan probable es el auxiliar si la teoría es verdadera. Un auxiliar barato (de prior bajo) ayuda poco. Por eso un auxiliar no se cobra a costo cero.</p>
+<p><b>Lo ad hoc.</b> Schindler (2018) da el criterio: un auxiliar es ad hoc cuando se introdujo para salvar a la teoría de un dato adverso <i>y</i> ni la teoría ni el trasfondo daban razones para él con independencia de ese dato. No basta con que haya llegado tarde: un auxiliar tardío que la teoría ya pedía no lo es. Hunt (2012) advierte que, en la práctica, «ad hoc» suele ser un juicio estético, y que un auxiliar tachado así puede rehabilitarse con datos posteriores; de ahí la necesidad de un criterio explícito y no de un rótulo. En términos bayesianos, el criterio se traduce así: P(A | H) se fija con lo que se sabía <i>antes</i> del dato que absorbe.</p>
+<p>Cada tradición tiene el suyo: el <b>desarrollo doctrinal</b> (católica; Newman lo formula en 1845, frente a la historia), la <b>Iglesia invisible</b> (protestante; anterior a la Reforma, pero no su uso para absorber la discontinuidad visible), la <b>continuidad de la Tradición</b> (ortodoxa; tiene que dar cuenta de los cambios que ella misma registra). La pregunta es la misma para los tres.</p>
+<p class="app"><b>En esta app.</b> Cada hipótesis declara sus auxiliares, con P(A | H) antes del dato, la pregunta de Schindler (¿la pedía la teoría antes?) y una nota. Un dato que el auxiliar absorbe se pesa dos veces, con él y sin él, y entra por la fórmula de arriba. La tarjeta dice cuánto quedaría la hipótesis sin el auxiliar; «Sensibilidad» lo muestra para cada uno, y si se lo marca ad hoc, un aviso lo señala (disputationes, VII.4).</p>`,
+  fuentes: ['howson2006', 'strevens2001', 'schindler2018', 'hunt2012', 'metodo'] },
+
 { id: 'jeffrey', titulo: 'Evidencia incierta: la actualización de Jeffrey',
   lema: 'No todo dato es un hecho seguro. Se puede pesar lo que se cree del dato, no sólo el dato.',
   cuerpo: `
@@ -170,6 +196,15 @@ var ENCICLOPEDIA = [
 <p>En esa forma, si el indicio es <i>c</i> a 1 − <i>c</i> más esperable con E que sin E, la verosimilitud del dato bajo cada hipótesis pasa a ser <i>c</i>·P(E | H) + (1 − <i>c</i>)·(1 − P(E | H)). Se lee así: <i>c</i> es lo seguro que estarías del hecho si partieras de la indiferencia sobre él.</p>
 <p class="app"><b>En esta app.</b> Cada dato declara su certeza: cierto (c = 1), casi cierto (0,95), muy probable (0,85), probable (0,7), dudoso (0,6). La fórmula de arriba entra en el producto como un factor más, así que el orden de los datos no cambia el resultado. Nunca por debajo de ½: tener razones para creer que el hecho <i>no</i> ocurrió es otro dato, y se carga como tal. La certeza no reemplaza a la independencia: un dato puede ser seguro y redundante, o único y dudoso.</p>`,
   fuentes: ['jeffrey1965', 'field1978', 'wagner2002', 'pearl1988'] },
+
+{ id: 'desacuerdo', titulo: 'El desacuerdo entre evaluadores',
+  lema: 'Si alguien igual de informado lee lo contrario en la misma evidencia, ¿qué hago con mi número?',
+  cuerpo: `
+<p>Hay tres respuestas. La <b>conciliacionista</b>: descubrir que un par epistémico (igual de informado, igual de capaz) cree lo contrario es razón para acercarse a su posición; en la versión fuerte de Matheson (2015), el peso de su opinión es igual al de la propia. La <b>permisivista</b> (Schoenfield 2014): a veces la misma evidencia admite más de una respuesta racional, y saber que una creencia vino de una influencia irrelevante (dónde se creció, qué escuela) no obliga siempre a abandonarla. Y la del <b>desacuerdo profundo</b>: cuando lo que se discute son los principios mismos de la evidencia (qué cuenta como autoridad, como fuente), no hay un estándar común contra el cual conciliar.</p>
+<p>Dos correcciones a la conciliación. Primera: los evaluadores no son independientes si comparten escuela o maestro; diez patrólogos de una escuela son una voz, no diez (la misma lógica que la independencia de la evidencia). Segunda: el desacuerdo no tiene por qué llevar el número a 50 %; lo más honesto es que <b>ensanche la incertidumbre</b>, que muestre cuánto se discute.</p>
+<p>Cómo combinar varias distribuciones en una es un problema clásico (Genest y Zidek 1986). La <b>media aritmética</b> de las probabilidades es la más intuitiva, pero no conmuta con la actualización: combinar y después aprender no da lo mismo que aprender y después combinar. La <b>media geométrica</b> (combinación logarítmica) sí, y por eso es la natural cuando se combinan verosimilitudes que después se multiplican.</p>
+<p class="app"><b>En esta app.</b> Cada evaluador carga su propia lectura de la evidencia (sus P(E | H)), con su escuela. Tres modos. Por defecto, tu lectura queda al centro y el desacuerdo ensancha la banda del resultado. Con «peso igual» (Matheson), el centro es la media geométrica de las voces, una por escuela. O se ignoran las demás. La pestaña «Lecturas» muestra el resultado de cada una y dónde más discrepan (disputationes, VII.6).</p>`,
+  fuentes: ['matheson2015', 'schoenfield2014', 'genest1986', 'metodo'] },
 
 { id: 'tasa-base', titulo: 'La falacia de la tasa base',
   lema: 'Confundir P(E | H) con P(H | E): el error bayesiano más común.',
@@ -246,7 +281,7 @@ var ENCICLOPEDIA = [
 <p>En la teoría bayesiana de la confirmación, <i>E</i> confirma <i>H</i> si P(H | E) > P(H). Hay varias medidas de <i>cuánto</i> (diferencia, razón, verosimilitud), y no son equivalentes; Climenhaga (2013) señala un problema para una de ellas.</p>
 <p><b>El problema de Duhem.</b> Una teoría predice sólo junto con supuestos auxiliares (instrumentos, condiciones, teorías de fondo). Si la predicción falla, ¿cae la teoría o un auxiliar? La respuesta bayesiana (Howson y Urbach) es explicitar los auxiliares y sumar sobre ellos; la culpa se reparte según los priors y las verosimilitudes.</p>
 <p><b>Lo ad hoc.</b> Una auxiliar es ad hoc cuando se introdujo para salvar la teoría de un dato adverso <i>y</i> ni la teoría ni el trasfondo daban razones para ella independientemente de ese dato (Schindler 2018). Una auxiliar tardía que la teoría ya pedía no lo es. En términos bayesianos: su prior debe fijarse por lo que se sabía <i>antes</i> del dato que absorbe; si sólo el dato la motiva, no se cobra a costo cero.</p>
-<p class="app"><b>En esta app.</b> Cada hipótesis declara sus auxiliares, con P(A | H) fijado por lo que la teoría decía antes del dato y la pregunta de Schindler (¿la pedía antes?). Un dato que la auxiliar absorbe se pesa dos veces, con ella y sin ella, y entra por probabilidad total: P(E | H) = P(A | H)·P(E | H, A) + (1 − P(A | H))·P(E | H, ¬A). Así una auxiliar barata ayuda poco, y la app muestra cuánto del resultado depende de cada una. En «Las tres tradiciones» vienen las tres de disputationes (VII.4): el desarrollo doctrinal, la continuidad de la Tradición y la Iglesia invisible, con la misma vara.</p>`,
+<p class="app"><b>En esta app.</b> Ver <a href="#enciclopedia/auxiliares">Hipótesis auxiliares y lo ad hoc</a>.</p>`,
   fuentes: ['howson2006', 'climenhaga2013', 'schindler2018'] },
 
 { id: 'historia', titulo: 'En la historia: testimonio, silencio y fuentes',
@@ -325,11 +360,11 @@ var ENCICLOPEDIA = [
 <p>Cuando las hipótesis son tres tradiciones que comparten casi todo, la mayor parte de la evidencia tiene factor 1: el teísmo, la resurrección, la experiencia religiosa común. Lo que discrimina es poco, y está repartido en cuestiones que dependen unas de otras. Las reglas del eje VII de disputationes, en una línea cada una:</p>
 <ol>
 <li><b>Silencio</b> (VII.1). Entra como un factor declarado, por defecto débil, con las explicaciones rivales del silencio a la vista. Cada tradición usa el silencio contra las otras y lo excusa en casa.</li>
-<li><b>Carga de la prueba</b> (VII.2). La carga de persuasión <i>es</i> el prior. Priors simétricos y explícitos; la presunción que reclama cada una («la Iglesia antigua estaba acá», «lo que no está en la Escritura hay que probarlo») se activa como ajuste declarado, y se mira cuánto cambia.</li>
-<li><b>Independencia</b> (VII.3). Quien gana la regla de fe gana el canon, la infalibilidad y el desarrollo. Contar el eje I como cuatro datos es contar uno cuatro veces.</li>
-<li><b>Auxiliares elásticos</b> (VII.4). El desarrollo doctrinal, la Iglesia invisible, la continuidad de la Tradición: cada uno se cobra con el prior que su teología le daba <i>antes</i> del dato que absorbe. Y se cobra igual a los tres.</li>
+<li><b>Carga de la prueba</b> (VII.2, <a href="#enciclopedia/presuncion">ver</a>). La carga de persuasión <i>es</i> el prior. Priors simétricos y explícitos; la presunción que reclama cada una («la Iglesia antigua estaba acá», «lo que no está en la Escritura hay que probarlo») se activa como ajuste declarado, y se mira cuánto cambia.</li>
+<li><b>Independencia</b> (VII.3, <a href="#enciclopedia/primacia">ver</a>). Quien gana la regla de fe gana el canon, la infalibilidad y el desarrollo. Contar el eje I como cuatro datos es contar uno cuatro veces.</li>
+<li><b>Auxiliares elásticos</b> (VII.4, <a href="#enciclopedia/auxiliares">ver</a>). El desarrollo doctrinal, la Iglesia invisible, la continuidad de la Tradición: cada uno se cobra con el prior que su teología le daba <i>antes</i> del dato que absorbe. Y se cobra igual a los tres.</li>
 <li><b>Experiencia religiosa</b> (VII.5). Cuenta para lo común, no para lo que divide, salvo una asimetría mostrada.</li>
-<li><b>Desacuerdo entre expertos</b> (VII.6). Conciliacionismo moderado; diez especialistas de una escuela son una voz; el desacuerdo ensancha la incertidumbre en lugar de llevarla a 50 %. En la app, cada evaluador carga su propia lectura de la evidencia; por defecto la tuya queda al centro y el desacuerdo abre la banda; con «peso igual» (Matheson), el centro es la media geométrica de las voces, una por escuela.</li>
+<li><b>Desacuerdo entre expertos</b> (VII.6). Conciliacionismo moderado; diez especialistas de una escuela son una voz; el desacuerdo ensancha la incertidumbre en lugar de llevarla a 50 %. Ver <a href="#enciclopedia/desacuerdo">El desacuerdo entre evaluadores</a>.</li>
 <li><b>Conversiones</b> (VII.7). No son evidencia. Las razones del converso sí, en su cuestión.</li>
 </ol>
 <p><b>Lo abierto.</b> Si el conocimiento de Dios es ascético antes que discursivo (VIII.4, la objeción apofática), este método entero mide algo, pero no lo que dice medir.</p>`,
