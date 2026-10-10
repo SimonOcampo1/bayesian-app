@@ -30,6 +30,9 @@ var F = {
   kass1995: 'Kass, R. E. y Raftery, A. E. (1995). Bayes factors. Journal of the American Statistical Association, 90(430), 773–795.',
   good1950: 'Good, I. J. (1950). Probability and the Weighing of Evidence. Londres: Griffin.',
   pearl1988: 'Pearl, J. (1988). Probabilistic Reasoning in Intelligent Systems. San Mateo: Morgan Kaufmann.',
+  schum1994: 'Schum, D. A. (1994). The Evidential Foundations of Probabilistic Reasoning. Nueva York: Wiley.',
+  fenton2013: 'Fenton, N., Neil, M. y Lagnado, D. A. (2013). A general structure for legal arguments about evidence using Bayesian networks. Cognitive Science, 37(1), 61–102.',
+  joyce2005: 'Joyce, J. M. (2005). How probabilities reflect evidence. Philosophical Perspectives, 19, 153–179.',
   jeffrey1965: 'Jeffrey, R. C. (1965). The Logic of Decision. Nueva York: McGraw-Hill.',
   field1978: 'Field, H. (1978). A note on Jeffrey conditionalization. Philosophy of Science, 45(3), 361–367.',
   wagner2002: 'Wagner, C. G. (2002). Probability kinematics and commutativity. Philosophy of Science, 69(2), 266–278.',
@@ -143,8 +146,20 @@ var ENCICLOPEDIA = [
 <p>Los factores de Bayes se multiplican cuando los datos son <b>condicionalmente independientes</b> dada cada hipótesis: conocida la verdad, uno no informa sobre el otro. Diez datos con factor 2 dan un factor de 1024. Así funciona un caso acumulativo.</p>
 <p>Pero dos testigos que leyeron la misma fuente, diez especialistas de la misma escuela o cuatro cuestiones que derivan de una sola no son diez datos: son uno contado varias veces. Lo firme, según Claveau (2013) y Claveau y Grenier: dos fuentes totalmente independientes confirman más que dos totalmente dependientes. Lo que <i>no</i> es firme: en grados intermedios, más independencia no siempre da más confirmación. Bovens y Hartmann modelan con redes bayesianas a los testigos parcialmente fiables y muestran efectos parecidos.</p>
 <p>Y la conjunción tiene costo: una hipótesis que necesita diez supuestos auxiliares plausibles es una conjunción improbable, porque las probabilidades se multiplican.</p>
-<p class="app"><b>En esta app.</b> Cada dato declara su independencia: independiente (cuenta entero), parcialmente dependiente (su factor cuenta como su raíz cuadrada), mayormente redundante (a la quinta). Es un <b>atenuador heurístico</b>, no un teorema: el tratamiento exacto exige modelar la red de dependencias. Por defecto, ante la duda, dependiente: sobrestimar la independencia infla la confianza, y ése es el error caro (disputationes, VII.3).</p>`,
+<p class="app"><b>En esta app.</b> Cada dato declara su independencia: independiente (cuenta entero), parcialmente dependiente (su factor cuenta como su raíz cuadrada), mayormente redundante (a la quinta). Es un <b>atenuador heurístico</b>, no un teorema: el tratamiento exacto exige modelar la red de dependencias. Por defecto, ante la duda, dependiente: sobrestimar la independencia infla la confianza, y ése es el error caro (disputationes, VII.3). Cuando la dependencia tiene dirección (un dato gobierna a otro), lo exacto es declararla: ver «Primacía y estructura de la evidencia».</p>`,
   fuentes: ['claveau2013', 'claveau2017', 'bovens2003', 'metodo'] },
+
+{ id: 'primacia', titulo: 'Primacía y estructura de la evidencia',
+  lema: 'Hay datos que gobiernan a otros. Eso no se declara con un peso: se declara con una flecha.',
+  cuerpo: `
+<p>No toda la evidencia está al mismo nivel. En la disputa entre tradiciones, quien gana la regla de fe gana el canon, el desarrollo y la infalibilidad (disputationes, VII.3). La intuición es correcta; la pregunta es cómo entra en la cuenta sin abrirle la puerta al sesgo, porque cada uno tiende a declarar fundamental la cuestión que su tradición gana.</p>
+<p><b>Un peso de importancia no es la respuesta.</b> Lo que un dato pesa ya está en su factor: importa en la medida en que una hipótesis lo espera mucho más que otra, y Good (1950) llama a eso, exactamente, el peso de la evidencia. Multiplicarlo además por una importancia declarada lo cuenta dos veces, y deja que la conclusión se elija por decreto. En una cuenta bayesiana, la importancia se gana en la verosimilitud, con la nota a la vista.</p>
+<p><b>La primacía de verdad es estructural.</b> Que I.1 gobierne a I.2 significa que el canon no se evalúa suelto sino <i>dado</i> lo que ya mostró la regla de fe. La forma exacta es la regla de la cadena:</p>
+<blockquote>P(E₁, E₂ | H) = P(E₁ | H) · P(E₂ | H, E₁)</blockquote>
+<p>La raíz se pesa primero; cada subordinado responde a «sabiendo ya la raíz, ¿cuánto más esperarías esto?». Si sólo repite a la raíz, su factor sale cerca de 1 sin ningún ajuste aparte. Es lo que hacen los diagramas de Wigmore, sistematizados por Schum (1994), y las redes bayesianas para argumentos legales de Fenton, Neil y Lagnado (2013), armadas con unas pocas estructuras básicas; y es el explicacionismo de Climenhaga (2020): lo básico es cada nodo dados sus padres.</p>
+<p><b>Y la primacía se mide.</b> Qué dato fue decisivo no se declara de antemano: se ve después, en cuánto cambia el resultado si se lo quita. Es una tercera dimensión de la evidencia, junto al balance y al peso: lo que Joyce (2005) llama su resiliencia.</p>
+<p class="app"><b>En esta app.</b> Cada dato puede declarar su raíz («Depende de»). Sus pesos se leen entonces sabiendo ya la raíz, y el exponente de independencia deja de aplicarse: la dependencia queda dentro de los pesos. El diagrama muestra la red, y cada nodo dice cuánto cambiaría el resultado sin él y sin lo que cuelga de él. En «Las tres tradiciones» vienen los bloques dirigidos de VII.3; el de la autoridad de Roma, que no tiene dirección, sigue como dependencia parcial.</p>`,
+  fuentes: ['good1950', 'schum1994', 'fenton2013', 'climenhaga2020', 'joyce2005', 'metodo'] },
 
 { id: 'jeffrey', titulo: 'Evidencia incierta: la actualización de Jeffrey',
   lema: 'No todo dato es un hecho seguro. Se puede pesar lo que se cree del dato, no sólo el dato.',

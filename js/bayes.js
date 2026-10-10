@@ -61,6 +61,8 @@ var Bayes = (function () {
     return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable };
   }
 
+  function tieneRaiz(ev, hay) { return !!ev.raiz && ev.raiz !== ev.id && !!hay[ev.raiz]; }
+
   /* La presunción de una hipótesis: un factor sobre su prior, si está activa
      (o siempre, con `aunqueApagada`, para mostrar su efecto). */
   function presuncion(h, aunqueApagada) {
@@ -93,8 +95,12 @@ var Bayes = (function () {
     var contrib = [];               // contribución en log de cada dato a cada hipótesis
     var inescrutables = 0;
 
+    // Un dato con raíz declarada se pesó «sabiendo ya la raíz»: P(E | H, raíz).
+    // Es la regla de la cadena, exacta; el exponente de independencia ya no va.
+    var hay = {};
+    caso.evidencia.forEach(function (ev) { hay[ev.id] = true; });
     E.forEach(function (ev) {
-      var d = pesoDep(ev.dep);
+      var d = tieneRaiz(ev, hay) ? 1 : pesoDep(ev.dep);
       var c = H.map(function (h, i) {
         var L = verosimilitud(ev, h);
         if (L.inescrutable) inescrutables++;

@@ -54,7 +54,7 @@
   var volverGuardado = null;
   try { volverGuardado = JSON.parse(sessionStorage.getItem('statera.volver')); } catch (e) {}
   var vistaEv = 'ficha';
-  try { vistaEv = localStorage.getItem('statera.vistaEv') === 'matriz' ? 'matriz' : 'ficha'; } catch (e) {}
+  try { vistaEv = { matriz: 'matriz', red: 'red' }[localStorage.getItem('statera.vistaEv')] || 'ficha'; } catch (e) {}
   var ui = { filtro: 'todos', vistaEv: vistaEv, vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
@@ -206,9 +206,21 @@
       e.lik = pe ? clonar(pe.lik || {}) : {};
       e.dep = pe ? (pe.dep || 'ind') : 'ind';
       if (pe && pe.cert) e.cert = pe.cert; else delete e.cert;
+      if (pe && pe.raiz) e.raiz = pe.raiz; else delete e.raiz;
     });
     anotar(c, 'Valores reiniciados' + (p ? ' a los de la plantilla' : ' a neutral'));
   }
+
+  /* Estructura de la evidencia: un dato puede declarar su raíz (el dato que lo
+     gobierna, VII.3). Sus pesos se leen entonces «sabiendo ya la raíz». */
+  function raizDe(c, e) { return (e.raiz && e.raiz !== e.id && dato(c, e.raiz)) || null; }
+  function hijosDe(c, e) { return c.evidencia.filter(function (x) { return x.raiz === e.id && x !== e; }); }
+  function descendientes(c, e) {
+    var out = [], pend = [e];
+    while (pend.length) hijosDe(c, pend.pop()).forEach(function (h) { if (h !== e && out.indexOf(h) < 0) { out.push(h); pend.push(h); } });
+    return out;
+  }
+  function etiqueta(c, e) { return 'E' + (c.evidencia.indexOf(e) + 1); }
 
   function hip(c, id) { return c.hipotesis.filter(function (h) { return h.id === id; })[0]; }
   function dato(c, id) { return c.evidencia.filter(function (e) { return e.id === id; })[0]; }
@@ -271,12 +283,7 @@
     };
     var banda = x.hi - x.lo > 0.005 ? '<p class="mh__banda">Banda de incertidumbre: ' + pct(x.lo) + ' – ' + pct(x.hi) + '</p>' : '';
 
-    var d = document.createElement('dialog');
-    d.className = 'dlg mh';
-    d.style.setProperty('--c', h.color);
-    d.setAttribute('aria-labelledby', 'mh-t');
-    d.innerHTML =
-      '<button type="button" class="mh__cerrar ico" aria-label="Cerrar">' + icono('cruz') + '</button>' +
+    ventana(h.color, ev,
       '<p class="mh__eti"><i></i>Hipótesis</p>' +
       '<h2 class="mh__t" id="mh-t">' + esc(h.nombre) + '</h2>' +
       (h.desc ? '<p class="mh__desc">' + esc(h.desc) + '</p>' : '') +
@@ -284,7 +291,16 @@
       '<div class="mh__pista"><span style="width:' + (x.p * 100) + '%"></span></div>' + banda +
       '<h3 class="res__t">Lo que más la favorece</h3>' + lista(pro, true) +
       (con.length ? '<h3 class="res__t">Lo que más la perjudica</h3>' + lista(con, false) : '') +
-      '<p class="res__nota">Cuánto cambiaría su probabilidad si se quitara cada dato.</p>';
+      '<p class="res__nota">Cuánto cambiaría su probabilidad si se quitara cada dato.</p>');
+  }
+
+  /* Ventana de detalle (hipótesis o dato): crece desde donde se tocó. */
+  function ventana(color, ev, html) {
+    var d = document.createElement('dialog');
+    d.className = 'dlg mh';
+    d.style.setProperty('--c', color);
+    d.setAttribute('aria-labelledby', 'mh-t');
+    d.innerHTML = '<button type="button" class="mh__cerrar ico" aria-label="Cerrar">' + icono('cruz') + '</button>' + html;
     document.body.appendChild(d);
     if (lenis) lenis.stop();
     d.showModal();
@@ -303,6 +319,166 @@
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('.mh__cerrar')) cerrar(); });
     d.addEventListener('cancel', function (e) { e.preventDefault(); cerrar(); });
     d.addEventListener('close', function () { if (lenis) lenis.start(); d.remove(); });
+  }
+
+  /* Ventana de un dato (desde el diagrama): qué es, cómo se pesó, su lugar en
+     la estructura y, si no está sellado, cuánto mueve el resultado. */
+  function modalDato(c, id, ev) {
+    var e = dato(c, id); if (!e) return;
+    var k = c.evidencia.indexOf(e), sell = oculto(c), r = Bayes.calcular(c), it = r.items[k];
+    var raiz = raizDe(c, e), hs = hijosDe(c, e), H = c.hipotesis;
+    var enlace = function (x) { return '<button type="button" class="ev__enlace" data-accion="verDato" data-id="' + x.id + '">' + etiqueta(c, x) + ' · ' + esc(x.titulo || 'Sin título') + '</button>'; };
+    var color = !sell && it.favorece >= 0 ? H[it.favorece].color : '#B4553E';
+    var cambio = '';
+    if (!sell) {
+      // sin este dato y lo que cuelga de él: los subordinados no se sostienen sin su raíz
+      var fuera = [e].concat(descendientes(c, e));
+      var sin = Bayes.calcular({ hipotesis: H, evidencia: c.evidencia.filter(function (x) { return fuera.indexOf(x) < 0; }) });
+      var L = r.lider;
+      cambio = '<p class="mh__banda">Sin este dato' + (fuera.length > 1 ? ' y los ' + (fuera.length - 1) + ' que dependen de él' : '') + ', «' + esc(H[L].nombre) + '» pasaría de ' + pct(r.post[L].p) + ' a ' + pct(sin.post[L].p) + '.</p>';
+    }
+    var fs = fuentesTxt(e);
+    ventana(color, ev,
+      '<p class="mh__eti"><i></i>Dato ' + etiqueta(c, e) + '</p>' +
+      '<h2 class="mh__t" id="mh-t">' + esc(e.titulo || 'Sin título') + '</h2>' +
+      ((e.nota || '').trim() ? '<p class="mh__desc mh__nota">' + esc(e.nota.trim()) + '</p>' : '<p class="mh__desc"><i>Sin nota.</i></p>') +
+      '<h3 class="res__t">Cómo se pesó' + (raiz ? ' <small>(sabiendo ya ' + etiqueta(c, raiz) + ')</small>' : '') + '</h3>' +
+      '<ul class="mh__pesos">' + H.map(function (h) {
+        return '<li style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b></li>';
+      }).join('') + '</ul>' +
+      '<p class="mh__meta">' + [raiz ? '' : depTxt(e) || 'Independiente', certTxt(e) ? 'certeza: ' + certTxt(e).toLowerCase() : 'cierto'].filter(Boolean).join(' · ') + '</p>' +
+      (sell ? '<p class="mh__meta"><span class="oculto">fuerza sellada</span></p>' : '<p class="mh__fz">' + fuerzaHtml(c, it) + '</p>' + cambio) +
+      (raiz || hs.length ? '<h3 class="res__t">En la estructura</h3>' +
+        (raiz ? '<p class="mh__estr">Depende de ' + enlace(raiz) + '</p>' : '') +
+        (hs.length ? '<p class="mh__estr">Dependen de él: ' + hs.map(enlace).join(', ') + '</p>' : '') : '') +
+      (fs.length ? '<h3 class="res__t">Fuentes</h3><ul class="mh__fuentes">' + fs.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="mh__acc"><button type="button" class="btn" data-accion="selFicha" data-id="' + e.id + '">Editar en la ficha</button></div>');
+  }
+
+  /* ── Diagrama de la evidencia ───────────────────────────────────────
+     La red: las hipótesis arriba (de ellas depende todo dato), debajo cada
+     árbol de raíz y subordinados, y aparte los datos sin dependencias. Se
+     arrastra para moverse, rueda o pellizco para acercar; tocar abre el nodo. */
+  var NW = 200, NH = 50, GX = 18, GY = 46;
+  function red(c) {
+    if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos.</div>';
+    return '<div class="red" data-red data-lenis-prevent>' +
+      '<svg class="red__svg" role="group" aria-label="Diagrama de la evidencia"><defs><marker id="red-flecha" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>' +
+      '<g data-lienzo>' + lienzoRed(c) + '</g></svg>' +
+      '<div class="red__ctl"><button type="button" class="ico" data-accion="redZoom" data-z="1.25" aria-label="Acercar">+</button>' +
+        '<button type="button" class="ico" data-accion="redZoom" data-z="0.8" aria-label="Alejar">−</button>' +
+        '<button type="button" class="ico" data-accion="redZoom" data-z="0" aria-label="Encuadrar" title="Encuadrar">⤢</button></div>' +
+      '</div><p class="res__nota">Arrastrá para moverte; rueda o pellizco para acercar. Tocá un nodo para ver el dato. Las flechas van de la raíz a lo que gobierna.</p>';
+  }
+
+  function lienzoRed(c) {
+    var sell = oculto(c), r = Bayes.calcular(c), H = c.hipotesis;
+    var ancho = Math.max(2 * NW + GX, Math.min(1500, document.documentElement.clientWidth - 40));
+    var pos = {}, y = 0, svg = '';
+    // hipótesis
+    var hw = Math.min(220, (ancho - GX * (H.length - 1)) / H.length), hx = (ancho - (hw * H.length + GX * (H.length - 1))) / 2;
+    H.forEach(function (h, i) {
+      svg += '<g class="red__h" transform="translate(' + (hx + i * (hw + GX)) + ' 0)" data-accion="' + (sell ? '' : 'verHip') + '" data-i="' + i + '" role="button" tabindex="0">' +
+        '<rect width="' + hw + '" height="40" rx="20" style="--c:' + h.color + '"/>' +
+        '<circle cx="20" cy="20" r="6" fill="' + h.color + '"/>' +
+        '<text x="34" y="25">' + esc(recorte(h.nombre, Math.floor((hw - 44) / 7.5))) + (sell ? '' : ' · ' + pct(r.post[i].p)) + '</text><title>' + esc(h.nombre) + '</title></g>';
+    });
+    y = 40 + 18;
+    svg += '<text class="red__sub" x="' + ancho / 2 + '" y="' + (y + 12) + '" text-anchor="middle">cada dato se pesa bajo cada hipótesis: H → E</text>';
+    y += 40;
+    // árboles
+    var raices = c.evidencia.filter(function (e) { return !raizDe(c, e) && hijosDe(c, e).length; });
+    var anchoArbol = function (e) { var hs = hijosDe(c, e); return hs.length ? Math.max(NW, hs.reduce(function (s, h) { return s + anchoArbol(h); }, 0) + GX * (hs.length - 1)) : NW; };
+    var alto = function (e) { var hs = hijosDe(c, e); return NH + (hs.length ? GY + Math.max.apply(null, hs.map(alto)) : 0); };
+    var ubicar = function (e, x, yy) {
+      var w = anchoArbol(e); pos[e.id] = { x: x + w / 2 - NW / 2, y: yy };
+      var cx = x; hijosDe(c, e).forEach(function (h) { ubicar(h, cx, yy + NH + GY); cx += anchoArbol(h) + GX; });
+    };
+    var x = 0, filaAlto = 0;
+    raices.forEach(function (e) {
+      var w = anchoArbol(e);
+      if (x > 0 && x + w > ancho) { y += filaAlto + GY; x = 0; filaAlto = 0; }
+      ubicar(e, x, y); x += w + GX * 2; filaAlto = Math.max(filaAlto, alto(e));
+    });
+    if (raices.length) y += filaAlto + GY;
+    // sueltos
+    var sueltos = c.evidencia.filter(function (e) { return !pos[e.id]; });
+    if (sueltos.length) {
+      svg += '<text class="red__sub red__sub--izq" x="0" y="' + (y + 4) + '">' + (raices.length ? 'Sin dependencias declaradas' : 'Ningún dato declara su raíz: todos cuelgan sólo de las hipótesis') + '</text>';
+      y += 18;
+      var cols = Math.max(1, Math.floor((ancho + GX) / (NW + GX)));
+      sueltos.forEach(function (e, i) { pos[e.id] = { x: (i % cols) * (NW + GX), y: y + Math.floor(i / cols) * (NH + GX) }; });
+    }
+    // aristas y nodos
+    var aristas = '', nodos = '';
+    c.evidencia.forEach(function (e, k) {
+      var p = pos[e.id], rz = raizDe(c, e), it = r.items[k];
+      if (rz && pos[rz.id]) {
+        var a = pos[rz.id], x1 = a.x + NW / 2, y1 = a.y + NH, x2 = p.x + NW / 2, y2 = p.y - 2;
+        aristas += '<path class="red__arista" d="M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (y1 + GY / 2) + ' ' + x2 + ' ' + (y2 - GY / 2) + ' ' + x2 + ' ' + y2 + '" marker-end="url(#red-flecha)"/>';
+      }
+      var col = !sell && it.favorece >= 0 ? c.hipotesis[it.favorece].color : null;
+      var tinte = col ? Math.min(0.55, 0.12 + Math.log10(it.factor) * 0.22).toFixed(2) : 0;
+      nodos += '<g class="red__n" transform="translate(' + p.x + ' ' + p.y + ')" data-accion="verDato" data-id="' + e.id + '" role="button" tabindex="0" aria-label="' + esc(etiqueta(c, e) + ': ' + (e.titulo || 'Sin título')) + '">' +
+        '<rect width="' + NW + '" height="' + NH + '" rx="4"' + (col ? ' style="--c:' + col + ';--a:' + tinte + '" class="tinto"' : '') + '/>' +
+        '<text class="red__e" x="10" y="20">' + etiqueta(c, e) + '</text>' +
+        (!sell && it.favorece >= 0 ? '<text class="red__f" x="' + (NW - 10) + '" y="20" text-anchor="end">' + esc(factorTxt(it.factor)) + '</text>' : '') +
+        '<text class="red__t" x="10" y="38">' + esc(recorte(e.titulo || 'Sin título', 27)) + '</text>' +
+        (!(e.nota || '').trim() ? '<circle class="red__sinnota" cx="' + (NW - 8) + '" cy="' + (NH - 8) + '" r="2.5"><title>sin nota</title></circle>' : '') +
+        '<title>' + esc(e.titulo || 'Sin título') + '</title></g>';
+    });
+    return aristas + nodos + svg;
+  }
+  function recorte(t, n) { t = String(t); return t.length > n ? t.slice(0, Math.max(1, n - 1)) + '…' : t; }
+
+  /* Mover y acercar: arrastre (un dedo o el mouse), rueda, pellizco (dos dedos).
+     Un arrastre no cuenta como toque: no abre el nodo de abajo. */
+  function activarRed(c) {
+    var svg = $('[data-red] svg'); if (!svg) return;
+    var g = $('[data-lienzo]', svg);
+    var t = ui.redT && ui.redT.caso === c.id ? ui.redT : encuadre(svg, g, c);
+    var aplicar = function () { g.setAttribute('transform', 'translate(' + t.x + ' ' + t.y + ') scale(' + t.k + ')'); ui.redT = t; };
+    var zoom = function (f, px, py) {
+      var k = Math.min(3, Math.max(0.2, t.k * f)); f = k / t.k;
+      t.x = px - (px - t.x) * f; t.y = py - (py - t.y) * f; t.k = k; aplicar();
+    };
+    aplicar();
+    svg._zoom = function (f) {
+      if (!f) { t = encuadre(svg, g, c); aplicar(); return; }
+      zoom(f, svg.clientWidth / 2, svg.clientHeight / 2);
+    };
+    var punteros = {}, movido = 0, previo = null;
+    var local = function (e) { var b = svg.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    svg.addEventListener('pointerdown', function (e) { punteros[e.pointerId] = local(e); movido = 0; previo = null; });
+    svg.addEventListener('pointermove', function (e) {
+      if (!punteros[e.pointerId]) return;
+      var p = local(e), ids = Object.keys(punteros);
+      if (ids.length === 1) {
+        var q = punteros[e.pointerId], dx = p.x - q.x, dy = p.y - q.y;
+        movido += Math.abs(dx) + Math.abs(dy);
+        if (movido > 6) { if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId); t.x += dx; t.y += dy; aplicar(); }
+      } else if (ids.length === 2) {
+        punteros[e.pointerId] = p;
+        var a = punteros[ids[0]], b = punteros[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (previo) zoom(d / previo, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        previo = d; movido = 99;
+      }
+      punteros[e.pointerId] = p;
+    });
+    // el clic que sigue a un arrastre se descarta; después, la marca se borra
+    // (si no, un Enter sobre un nodo, más tarde, también se descartaría)
+    var soltar = function (e) { delete punteros[e.pointerId]; previo = null; setTimeout(function () { movido = 0; }, 0); };
+    svg.addEventListener('pointerup', soltar);
+    svg.addEventListener('pointercancel', soltar);
+    svg.addEventListener('click', function (e) { if (movido > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
+    svg.addEventListener('wheel', function (e) { e.preventDefault(); var p = local(e); zoom(Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+  }
+  function encuadre(svg, g, c) {
+    g.removeAttribute('transform');
+    var bb = g.getBBox(), w = svg.clientWidth, h = svg.clientHeight;
+    var k = Math.min(1, (w - 24) / (bb.width || 1), (h - 24) / (bb.height || 1));
+    k = Math.max(k, Math.min(1, (w - 24) / (bb.width || 1))); // en lo ancho entra entero; lo alto se recorre
+    return { caso: c.id, k: k, x: (w - bb.width * k) / 2 - bb.x * k, y: 12 - bb.y * k };
   }
 
   /* ── Formato ────────────────────────────────────────────────────── */
@@ -647,15 +823,17 @@
         '<div class="seccion__barra"><p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
         '<div class="seccion__acc"><div class="seg" role="group" aria-label="Vista de la evidencia">' +
           '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
-          '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button></div>' +
+          '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button>' +
+          '<button type="button" data-accion="vistaEv" data-v="red" aria-pressed="' + (ui.vistaEv === 'red') + '">Diagrama</button></div>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
+        (ui.vistaEv === 'red' ? red(c) :
         filtros(c) +
         (ui.vistaEv === 'matriz' ? matriz(c, lista) :
         '<div class="md">' +
           '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c, lista) +
             '</nav>' +
           '<div class="md__det">' + detalleDato(c, lista) + '</div>' +
-        '</div>') +
+        '</div>')) +
       '</section>') +
 
     '';
@@ -663,6 +841,7 @@
     refrescar();
     vigilarHero();
     botonesHistoria();
+    if (ui.tab === 'ev' && ui.vistaEv === 'red') activarRed(c);
     if (guia != null) marcarGuia(); // la vista se rehízo: el resaltado vuelve a su lugar
   }
 
@@ -696,7 +875,7 @@
     return ks.every(function (k) { return k === ks[0]; });
   }
   function pasa(c, e, f) {
-    return f === 'nota' ? !(e.nota || '').trim() : f === 'plano' ? esPlano(c, e) : f === 'dep' ? (e.dep || 'ind') !== 'ind' : true;
+    return f === 'nota' ? !(e.nota || '').trim() : f === 'plano' ? esPlano(c, e) : f === 'dep' ? (e.dep || 'ind') !== 'ind' || !!e.raiz : true;
   }
   /* Los datos a la vista, con su número real. El seleccionado se queda aunque ya
      no pase (se le acaba de escribir la nota): sale cuando se pasa a otro. */
@@ -825,6 +1004,7 @@
         var e = o.e;
         return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
           '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b>' + esc(e.titulo || 'Sin título') +
+            (raizDe(c, e) ? '<small class="mz__raiz">↳ ' + etiqueta(c, raizDe(c, e)) + '</small>' : '') +
             (!(e.nota || '').trim() ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
           H.map(function (h) { return celda(e, h); }).join('') +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
@@ -905,11 +1085,17 @@
       '</div>' +
       '<textarea data-lenis-prevent class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
       fuentesHtml(c, e) +
+      estructuraHtml(c, e) +
       '<div class="ev__filas">' + c.hipotesis.map(function (h) {
         return '<div class="ev__fila" style="--c:' + h.color + '"><span class="ev__h"><i></i>' + esc(h.nombre) + '</span>' +
           selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>';
       }).join('') + '</div>' +
-      '<div class="ev__pie"><label class="ev__dep"><span>Independencia</span><select data-ecampo="dep">' + deps + '</select></label>' +
+      '<div class="ev__pie">' +
+      '<label class="ev__dep" title="El dato que gobierna a éste (VII.3): sus pesos se leen sabiendo ya esa raíz"><span>Depende de</span><select data-ecampo="raiz">' +
+        '<option value="">Ninguno</option>' + c.evidencia.filter(function (x) { return x !== e && descendientes(c, e).indexOf(x) < 0; }).map(function (x) {
+          return '<option value="' + x.id + '"' + (e.raiz === x.id ? ' selected' : '') + '>' + etiqueta(c, x) + ' · ' + esc((x.titulo || 'Sin título').slice(0, 48)) + '</option>';
+        }).join('') + '</select></label>' +
+      '<label class="ev__dep"' + (raizDe(c, e) ? ' title="Condicionado a su raíz: la dependencia ya está en los pesos"' : '') + '><span>Independencia</span><select data-ecampo="dep"' + (raizDe(c, e) ? ' disabled' : '') + '>' + deps + '</select></label>' +
       '<label class="ev__dep" title="Qué tan seguro estás de que el hecho ocurrió (actualización de Jeffrey)"><span>Certeza del dato</span><select data-ecampo="cert">' + ESCALAS.certeza.map(function (x) {
         return '<option value="' + x.k + '"' + ((e.cert || 'cierto') === x.k ? ' selected' : '') + '>' + x.nombre + '</option>';
       }).join('') + '</select></label>' +
@@ -968,6 +1154,16 @@
     });
   }
 
+  function estructuraHtml(c, e) {
+    var r = raizDe(c, e), hs = hijosDe(c, e), link = function (x) {
+      return '<button type="button" class="ev__enlace" data-accion="selDato" data-id="' + x.id + '">' + etiqueta(c, x) + ' · ' + esc(x.titulo || 'Sin título') + '</button>';
+    };
+    if (!r && !hs.length) return '';
+    return '<div class="ev__cond">' +
+      (r ? '<p><b>Condicionado a</b> ' + link(r) + '. Pesá cada hipótesis <i>sabiendo ya</i> ese dato: ¿cuánto más esperarías éste?</p>' : '') +
+      (hs.length ? '<p><b>Raíz de</b> ' + hs.map(link).join(', ') + '.</p>' : '') + '</div>';
+  }
+
   function fuerzaHtml(c, it, corta) {
     if (it.favorece < 0) return corta ? '<span class="fz fz--nula">×1</span>' :
       '<span class="fz fz--nula">No discrimina</span> <span class="fz__d">todas las hipótesis lo esperan igual</span>';
@@ -1009,6 +1205,8 @@
       if (f) f.innerHTML = sell ? '<span class="oculto">fuerza sellada</span>' : fuerzaHtml(c, it);
     });
 
+    var lz = $('[data-lienzo]');
+    if (lz) lz.innerHTML = lienzoRed(c); // tintes y factores son derivados: sellar los oculta al instante
     var hero = $('[data-hero]');
     if (hero) hero.innerHTML = sell ? velo(c) : resultados(c, r);
 
@@ -1056,7 +1254,7 @@
     { sel: '.barra__caso', t: 'Un caso, una pregunta', x: 'Cada caso pesa hipótesis rivales. Elegí uno de la lista o empezá desde una plantilla: las abiertas vienen en neutral, para que la herramienta no elija por vos.' },
     { sel: '[data-hero]', t: 'El resultado', x: 'La probabilidad de cada hipótesis después de la evidencia. Tocá un tramo para ver qué datos la sostienen; debajo, la trayectoria, la sensibilidad al prior y la influencia de cada dato.' },
     { sel: '.subtabs--main', t: 'Hipótesis y evidencia', x: 'Las hipótesis llevan su prior. Cada dato, para cada hipótesis: si fuera verdadera, ¿cuánto esperarías encontrarlo?' },
-    { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'La nota dice por qué; las fuentes, de dónde. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha o matriz, según convenga.' },
+    { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'La nota dice por qué; las fuentes, de dónde. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha, matriz o diagrama, según convenga.' },
     { sel: '.interruptor', t: 'Sellar y revelar', x: 'Sellado, la app oculta todo lo derivado mientras pesás: así no ajustás los insumos mirando adónde va el total. La Revelación lo descubre de una vez, después de declarar tu intuición.' },
     { sel: '[data-nav=enciclopedia]', t: 'Para seguir', x: 'La enciclopedia explica el método, las escalas y las fuentes. Ctrl+Z deshace; el menú ⋯ guarda versiones, copia el enlace del caso e imprime el informe.' }
   ];
@@ -1182,7 +1380,7 @@
             return '<span class="rv__p" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + esc(ks[j]) + '</b></span>';
           }).join('') + '</div>' +
           '<div class="rv__marcas">' +
-            (dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
+            (raizDe(c, e) ? '<span class="rv__m">condicionado a ' + etiqueta(c, raizDe(c, e)) + '</span>' : dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
             (e.cert && e.cert !== 'cierto' ? '<span class="rv__m">certeza: ' + esc(certTxt(e).toLowerCase()) + '</span>' : '') +
             (plano ? '<span class="rv__m rv__m--aviso">todas igual: no pesa</span>' : '') +
             (!(e.nota || '').trim() ? '<span class="rv__m rv__m--aviso">sin nota</span>' : '') +
@@ -1584,6 +1782,7 @@
         var quitar = function () {
           var ki = c.evidencia.indexOf(e);
           c.evidencia = c.evidencia.filter(function (x) { return x !== e; });
+          c.evidencia.forEach(function (x) { if (x.raiz === e.id) delete x.raiz; }); // sus subordinados quedan sueltos
           var vecino = c.evidencia[Math.min(ki, c.evidencia.length - 1)];
           ui.sel = vecino ? vecino.id : null;
           anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»');
@@ -1617,6 +1816,10 @@
         eq.fuentes.splice(iq, 1);
         guardar(); pintar(); return;
       case 'catalogo': dialogoCatalogo(c, dato(c, cardE.dataset.e)); return;
+      case 'verDato':
+        var abierta = b.closest('dialog'); if (abierta) abierta.close();
+        modalDato(c, b.dataset.id, ev); return;
+      case 'redZoom': var sv = $('[data-red] svg'); if (sv && sv._zoom) sv._zoom(+b.dataset.z); return;
       case 'addPres':
         hip(c, card.dataset.h).pres = { n: 'p4', on: false, nota: '' };
         guardar(); pintar();
@@ -1632,6 +1835,7 @@
         try { localStorage.setItem('statera.vistaEv', ui.vistaEv); } catch (e) {}
         break;
       case 'selFicha':
+        var dlgAbierta = b.closest('dialog'); if (dlgAbierta) dlgAbierta.close();
         ui.sel = b.dataset.id; ui.vistaEv = 'ficha'; ui.pagina = null;
         try { localStorage.setItem('statera.vistaEv', 'ficha'); } catch (e) {}
         pintar();
@@ -1775,7 +1979,9 @@
     if (ev.target.dataset && ev.target.dataset.celda && /^[0-9.,]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       ev.preventDefault(); numeroCelda(ev.target.dataset.celda, ev.key); return;
     }
-    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.accion === 'verHip') { ev.preventDefault(); ev.target.click(); return; }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && /^(verHip|verDato)$/.test(ev.target.dataset.accion)) {
+      ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return;
+    }
     if (ev.key === 'Enter' && (ev.target.classList.contains('rev__titulo') || ev.target.classList.contains('ev__titulo'))) ev.preventDefault();
   });
 
@@ -1817,6 +2023,12 @@
       anotar(c, 'Presunción de «' + hp.nombre + '»: ' + antes + ' → ' + (hp.pres.on ? 'activa, ' + ESCALAS.nivel('presuncion', hp.pres.n).nombre.toLowerCase() : 'sin aplicar'));
       t.closest('.pres').classList.toggle('pres--on', hp.pres.on);
       guardar(); refrescar(); return;
+    }
+    if (t.dataset.ecampo === 'raiz') {
+      var er = dato(c, t.closest('[data-e]').dataset.e), nr = t.value && dato(c, t.value);
+      anotar(c, '«' + (er.titulo || 'dato') + '»: ' + (nr ? 'condicionado a ' + etiqueta(c, nr) : 'sin raíz'));
+      if (nr) er.raiz = nr.id; else delete er.raiz;
+      guardar(); pintar(); return;
     }
     if (t.dataset.ecampo === 'cert') {
       var ec = dato(c, t.closest('[data-e]').dataset.e);
@@ -1962,7 +2174,7 @@
       L.push('### E' + (k + 1) + '. ' + (e.titulo || 'Sin título'), '', '| Hipótesis | Expectativa |', '|---|---|');
       H.forEach(function (h) { L.push('| ' + celda(h.nombre) + ' | ' + nivelTxt(e.lik && e.lik[h.id], 'expectativa') + ' |'); });
       L.push('');
-      var meta = [depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+      var meta = [raizDe(c, e) ? 'Condicionado a ' + etiqueta(c, raizDe(c, e)) : depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
       if (meta) L.push('*' + meta + '*', '');
       L.push((e.nota || '').trim() || '*Sin nota.*', '');
       var fs = fuentesTxt(e);
@@ -1997,7 +2209,7 @@
         return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '.' + esc(presTxt(h)) + '</small></li>';
       }).join('') + '</ul>' +
       '<h2>Evidencia</h2>' + c.evidencia.map(function (e, k) {
-        var meta = [depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+        var meta = [raizDe(c, e) ? 'Condicionado a ' + etiqueta(c, raizDe(c, e)) : depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
         return '<section class="inf__ev"><h3><span>E' + (k + 1) + '</span> ' + esc(e.titulo || 'Sin título') + '</h3>' +
           '<p class="inf__pesos">' + H.map(function (h) { return '<span>' + punto(h) + esc(h.nombre) + ': <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b></span>'; }).join('') + '</p>' +
           (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
@@ -2060,6 +2272,18 @@
       if (e && ESCALAS.nivel('certeza', e.cert) && e.cert !== 'cierto') r.cert = e.cert;
       if (fs.length) r.fuentes = fs;
       return r;
+    });
+    // la raíz, con los ids nuevos; sin ciclos (se corta el lazo)
+    var eid = {};
+    x.evidencia.slice(0, 500).forEach(function (e, k) { if (e && e.id != null) eid[e.id] = evs[k].id; });
+    x.evidencia.slice(0, 500).forEach(function (e, k) { if (e && eid[e.raiz] && eid[e.raiz] !== evs[k].id) evs[k].raiz = eid[e.raiz]; });
+    evs.forEach(function (e) {
+      var vistos = {}, p = e;
+      while (p && p.raiz) {
+        if (vistos[p.id]) { delete e.raiz; break; }
+        vistos[p.id] = 1;
+        p = evs.filter(function (y) { return y.id === p.raiz; })[0];
+      }
     });
     var rv = x.revelado && fechaOk(x.revelado.t) ? { t: x.revelado.t, post: (Array.isArray(x.revelado.post) ? x.revelado.post : []).slice(0, 12).map(function (p) { return Math.min(1, Math.max(0, +p || 0)); }) } : null;
     var it = x.intuicion && x.intuicion.h != null && mapa[x.intuicion.h] ? { h: mapa[x.intuicion.h], n: s(x.intuicion.n, 8) } : null;

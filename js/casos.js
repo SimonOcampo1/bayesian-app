@@ -145,6 +145,13 @@ var CASOS = (function () {
   };
   tradiciones.hipotesis.forEach(function (x) { x.pres = { n: 'p4', on: false, nota: PRES[x.id] }; });
 
+  // VII.3: los bloques dirigidos. Quien gana la regla de fe gana el resto del eje;
+  // V.2 es III.6 aplicado; la Reforma es la continuidad aplicada a un siglo; la
+  // Septuaginta es la entrada ortodoxa al canon. El bloque de Roma (I.3, I.6,
+  // II.1, II.2) no tiene dirección: sigue como «parcialmente dependiente».
+  var RAIZ = { i2: 'i1', i3: 'i1', i4: 'i1', v2: 'iii6', vi4: 'vi3', viii3: 'i2' };
+  tradiciones.evidencia.forEach(function (x) { if (RAIZ[x.id]) x.raiz = RAIZ[x.id]; });
+
   return {
     COLORES: COLORES,
     plantillas: [diagnostico, taxi, urna, dios, resurreccion, tradiciones],

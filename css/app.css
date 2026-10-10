@@ -1031,3 +1031,49 @@ button.mz__t:hover { color: var(--tx); }
 .interruptor--pres { font-size: 0.72rem; }
 .rev__pres { margin: 6px 0 0; font-size: 0.86rem; color: var(--rubrica-2); }
 @media (max-width: 640px) { .pres { margin-left: 0; } .pres__efecto { flex-basis: 100%; order: 3; } }
+
+/* ── Estructura de la evidencia: raíz y subordinados ───────────── */
+.ev__cond { margin: 0 0 12px; padding: 8px 12px; background: var(--bg-hondo); border-radius: var(--r); font-size: 0.92rem; color: var(--tx-2); line-height: 1.5; }
+.ev__cond p { margin: 0; }
+.ev__cond p + p { margin-top: 4px; }
+.ev__cond b { font-weight: 500; color: var(--rubrica-2); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin-right: 4px; }
+.ev__enlace { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--tx); text-decoration: underline; text-decoration-color: var(--linea-2); text-underline-offset: 3px; text-align: left; }
+.ev__enlace:hover { color: var(--rubrica-2); }
+.ev__dep select:disabled { opacity: .45; cursor: not-allowed; }
+.ev__dep select[data-ecampo=raiz] { max-width: min(260px, 60vw); }
+.mz__raiz { margin-left: 8px; font-family: var(--datos); font-weight: 300; font-size: 0.72rem; color: var(--rubrica-2); }
+
+/* ── Diagrama ──────────────────────────────────────────────────── */
+.red { position: relative; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); overflow: hidden; }
+.red__svg { display: block; width: 100%; height: min(68vh, 640px); touch-action: none; cursor: grab; user-select: none; color: var(--tx-4); }
+.red__svg:active { cursor: grabbing; }
+.red__ctl { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.red__ctl .ico { background: var(--card-2); border-color: var(--linea-n); font-size: 1.2rem; line-height: 1; }
+.red__h rect { fill: color-mix(in oklab, var(--c) 18%, var(--card)); stroke: color-mix(in oklab, var(--c) 60%, transparent); }
+.red__h text { fill: var(--tx); font-family: var(--display); font-size: 16px; }
+.red__h[data-accion=verHip] { cursor: pointer; }
+.red__h[data-accion=verHip]:hover rect { fill: color-mix(in oklab, var(--c) 30%, var(--card)); }
+.red__sub { fill: var(--tx-4); font-family: var(--cuerpo); font-size: 12px; font-style: italic; }
+.red__sub--izq { text-anchor: start; letter-spacing: .02em; }
+.red__arista { fill: none; stroke: var(--rubrica-3); stroke-width: 1.4; color: var(--rubrica-3); }
+.red__n { cursor: pointer; }
+.red__n rect { fill: var(--card); stroke: var(--linea-2); transition: stroke .2s; }
+.red__n rect.tinto { fill: color-mix(in oklab, var(--c) calc(var(--a) * 100%), var(--card)); stroke: color-mix(in oklab, var(--c) 55%, transparent); }
+.red__n:hover rect, .red__n:focus-visible rect { stroke: var(--rubrica-2); stroke-width: 1.5; }
+.red__n:focus, .red__h:focus { outline: none; }
+.red__e { fill: var(--rubrica-2); font-family: var(--display); font-size: 13px; letter-spacing: .06em; }
+.red__f { fill: var(--tx-2); font-family: var(--datos); font-weight: 300; font-size: 11px; }
+.red__t { fill: var(--tx); font-family: var(--cuerpo); font-size: 13px; }
+.red__sinnota { fill: var(--rubrica-2); }
+
+/* ── Ventana de un dato ────────────────────────────────────────── */
+.mh__nota { white-space: pre-line; max-height: 30vh; overflow-y: auto; }
+.mh__pesos { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.92rem; color: var(--tx-2); }
+.mh__pesos i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+.mh__pesos b { font-weight: 500; color: var(--tx); }
+.mh__meta { margin: 0 0 8px; font-size: 0.82rem; color: var(--tx-3); letter-spacing: .02em; }
+.mh__fz { margin: 0 0 6px; font-size: 0.92rem; color: var(--tx-2); }
+.mh__estr { margin: 0 0 6px; font-size: 0.92rem; color: var(--tx-2); line-height: 1.6; }
+.mh__fuentes { margin: 0; padding-left: 16px; font-size: 0.86rem; color: var(--tx-2); line-height: 1.45; }
+.mh__acc { display: flex; justify-content: flex-end; margin-top: 16px; }
+.res__t small { font-size: 0.78em; letter-spacing: 0; text-transform: none; color: var(--tx-3); }

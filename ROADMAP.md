@@ -36,7 +36,10 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
     tradición y ver el resultado con y sin ella~~ (hecho).
 11. **Hipótesis auxiliares (VII.4):** prior fijado antes del dato que absorben;
     mostrar cuánto depende el resultado de cada una.
-12. Bloques de dependencia explícitos (VII.3) en lugar del exponente por dato.
+12. ~~Bloques de dependencia explícitos (VII.3) en lugar del exponente por dato~~ (hecho, antes
+    que el 11): cadena condicional (un dato declara su raíz; sus pesos se leen
+    «sabiendo ya la raíz») y diagrama de la red con ventana por nodo. Primacía como
+    estructura, no como peso de importancia (ver la entrada «Primacía» de la enciclopedia).
 13. Varios evaluadores (VII.6): pesos de cada uno lado a lado, dispersión.
 14. Sensibilidad por dato (qué dato, un escalón arriba o abajo, mueve más) y
     punto de quiebre («qué prior haría ganar a la segunda»).
@@ -58,4 +61,4 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
     Statera en `/statera` del sitio, o un servicio compartido).
 21. Notas precargadas desde `defensas.md` cuando esté escrito.
 22. Mantener sincronizadas las dependencias: `disputationes/web/paginas.py`
-    (`DEPENDE`) y la plantilla `tradiciones` de `js/casos.js`.
+    (`DEPENDE`) y la plantilla `tradiciones` de `js/casos.js` (`dep` y ahora `RAIZ`).

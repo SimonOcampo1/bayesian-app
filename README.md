@@ -12,7 +12,8 @@ o servir la carpeta: `python3 -m http.server -d .`
 - **Taller** — hipótesis con prior, datos con P(E | H) por hipótesis, nota que
   justifica cada peso, independencia declarada. La evidencia se ve en ficha (un
   dato por vez) o en matriz (datos × hipótesis, una celda por peso, para cargar
-  rápido; la elección se recuerda en `statera.vistaEv`). Filtros: todos, sin nota,
+  rápido) o en diagrama (la red: hipótesis, raíces y subordinados; arrastrar,
+  acercar, tocar un nodo abre su ventana); la elección se recuerda en `statera.vistaEv`). Filtros: todos, sin nota,
   no discrimina (todas las hipótesis en el mismo nivel), dependientes; el dato
   seleccionado queda a la vista hasta pasar a otro. Reordenar con ↑ ↓ en la ficha
   o Alt+↑/↓: el orden es el de la trayectoria. Resultado: distribución, banda de
@@ -114,7 +115,10 @@ disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
 - Las plantillas abiertas vienen en «Indiferente» y con priors simétricos: una
   plantilla pesada elegiría el resultado (metodo.md VII.2).
 - La independencia es un exponente sobre el factor (1, ½, ⅕): heurística, no
-  teorema. Lo exacto sería una red bayesiana explícita (VII.3, Climenhaga 2020).
+  teorema. Cuando la dependencia tiene dirección, lo exacto es declararla: un dato
+  con raíz se pesa «sabiendo ya la raíz» (regla de la cadena) y pierde el
+  exponente. La primacía entra como estructura, nunca como peso de importancia:
+  eso contaría dos veces el factor y dejaría elegir la conclusión por decreto.
 - Las presunciones (VII.2) multiplican las razones del prior (×2, ×4, ×10) sólo si
   se activan; en `tradiciones` vienen escritas y apagadas, iguales para las tres.
   La sensibilidad muestra el resultado sin ellas y con cada una sola.

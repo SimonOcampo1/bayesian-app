@@ -61,6 +61,18 @@ cp.hipotesis[0].pres.on = false;
 near(Bayes.calcular(cp, { presunciones: 'h0' }).post[0].p, 0.8);
 near(Bayes.calcular(cp, { uniforme: true }).post[0].p, 0.5);
 
+// Cadena condicional: un dato con raíz no lleva exponente aunque diga «parcial»
+var cr = caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 0.8 }, { v: 0.2 }] }, { dep: 'parc', lik: [{ v: 0.6 }, { v: 0.4 }] }]);
+var conExp = Bayes.calcular(cr).post[0].p;
+cr.evidencia[1].raiz = 'e0';
+near(Bayes.calcular(cr).post[0].p, (0.8 * 0.6) / (0.8 * 0.6 + 0.2 * 0.4));
+assert(Bayes.calcular(cr).post[0].p > conExp);
+// una raíz que no existe (o él mismo) no cuenta: vuelve el exponente
+cr.evidencia[1].raiz = 'nada';
+near(Bayes.calcular(cr).post[0].p, conExp);
+cr.evidencia[1].raiz = 'e1';
+near(Bayes.calcular(cr).post[0].p, conExp);
+
 // Cien datos fuertes no se van a NaN (logaritmos)
 var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));
