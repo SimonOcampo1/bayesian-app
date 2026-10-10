@@ -343,6 +343,8 @@
     rehacer: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+    imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/>',
+    documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
   function icono(n) {
@@ -579,6 +581,8 @@
             itemMenu('enlace', 'enlace', 'Copiar enlace del caso') +
             itemMenu('versiones', 'reloj', 'Versiones anteriores') +
             itemMenu('reiniciar', 'reiniciar', 'Reiniciar valores') +
+            itemMenu('imprimir', 'imprimir', 'Informe: imprimir o PDF') +
+            itemMenu('markdown', 'documento', 'Informe en Markdown') +
             itemMenu('exportar', 'bajar', 'Exportar como archivo') +
             itemMenu('importar', 'subir', 'Importar archivo') +
             itemMenu('borrar', 'papelera', 'Borrar este caso', 'peligro') +
@@ -1230,6 +1234,8 @@
         return;
       case 'exportar': exportar(c); return;
       case 'enlace': copiarEnlace(c); return;
+      case 'imprimir': imprimir(c); return;
+      case 'markdown': descargar(informeMd(c), nombreArchivo(c) + '.md', 'text/markdown'); return;
       case 'versiones': dialogoVersiones(c); return;
       case 'deshacer': historia(true); return;
       case 'rehacer': historia(false); return;
@@ -1471,13 +1477,115 @@
 
   /* ── Exportar / importar ────────────────────────────────────────── */
 
-  function exportar(c) {
-    var blob = new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' });
+  function nombreArchivo(c) {
+    return (c.titulo || 'caso').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'caso';
+  }
+  function descargar(texto, nombre, tipo) {
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = (c.titulo || 'caso').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.statera.json';
+    a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
+    a.download = nombre;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function exportar(c) { descargar(JSON.stringify(c, null, 2), nombreArchivo(c) + '.statera.json', 'application/json'); }
+
+  /* ── Informe ─────────────────────────────────────────────────────────
+     Lo que se entrega a otro: hipótesis, cada dato con sus pesos y su nota,
+     y el resultado. Dos salidas del mismo recorrido: Markdown y una hoja
+     para imprimir (o guardar como PDF desde el diálogo del navegador).
+     Sellado, el informe no trae nada derivado: ni posterior ni fuerzas. */
+  function razonTxt(c, r, a, b) {
+    var d = document.createElement('div'); d.innerHTML = razon(c, r, a, b);
+    return 'Razón ' + $('.razon__v', d).textContent + '. ' + $('.razon__d', d).textContent;
+  }
+  function depTxt(e) { return (e.dep || 'ind') === 'ind' ? '' : ESCALAS.nivel('dependencia', e.dep).nombre; }
+  function fuerzaTxt(c, it) {
+    if (it.favorece < 0) return 'No discrimina: todas las hipótesis lo esperan igual.';
+    return 'Favorece a ' + c.hipotesis[it.favorece].nombre + ' frente a ' + c.hipotesis[it.desfavorece].nombre + ' ' + factorTxt(it.factor) + ' (' + it.fuerza.nombre.toLowerCase() + ').';
+  }
+  function cabInforme(c) {
+    return 'Statera · ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' +
+      c.hipotesis.length + ' hipótesis, ' + c.evidencia.length + ' datos' + (oculto(c) ? ' · resultado sellado' : '');
+  }
+
+  function informeMd(c) {
+    var r = Bayes.calcular(c), sell = oculto(c), H = c.hipotesis;
+    var celda = function (t) { return String(t || '').replace(/\|/g, '\\|').replace(/\n+/g, ' '); };
+    var L = ['# ' + (c.titulo || 'Sin título'), ''];
+    if (c.desc) L.push(c.desc, '');
+    L.push('*' + cabInforme(c) + '*', '');
+    if (!sell) {
+      var orden = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
+      L.push('## Resultado', '', '| Hipótesis | Prior | Posterior | Nivel |', '|---|---:|---:|---|');
+      orden.forEach(function (i) {
+        var x = r.post[i];
+        L.push('| ' + celda(H[i].nombre) + ' | ' + pct(r.priors[i]) + ' | ' + pct(x.p) + (x.hi - x.lo > 0.005 ? ' (banda ' + pct(x.lo) + ' – ' + pct(x.hi) + ')' : '') + ' | ' + x.nivel.nombre + ' |');
+      });
+      if (orden.length > 1) L.push('', razonTxt(c, r, orden[0], orden[1]));
+      L.push('');
+    }
+    L.push('## Hipótesis', '');
+    H.forEach(function (h) { L.push('- **' + h.nombre + '**' + (h.desc ? ': ' + h.desc : '') + ' Prior: ' + nivelTxt(h.prior, 'credencia') + '.'); });
+    L.push('', '## Evidencia', '');
+    c.evidencia.forEach(function (e, k) {
+      L.push('### E' + (k + 1) + '. ' + (e.titulo || 'Sin título'), '', '| Hipótesis | Expectativa |', '|---|---|');
+      H.forEach(function (h) { L.push('| ' + celda(h.nombre) + ' | ' + nivelTxt(e.lik && e.lik[h.id], 'expectativa') + ' |'); });
+      L.push('');
+      var meta = [depTxt(e), sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+      if (meta) L.push('*' + meta + '*', '');
+      L.push((e.nota || '').trim() || '*Sin nota.*', '');
+    });
+    if (c.revelado && (c.bitacora || []).length) {
+      L.push('## Bitácora', '', 'Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:', '');
+      c.bitacora.forEach(function (b) { L.push('- ' + fecha(b.t) + ': ' + b.texto); });
+      L.push('');
+    }
+    return L.join('\n');
+  }
+
+  function informeHtml(c) {
+    var r = Bayes.calcular(c), sell = oculto(c), H = c.hipotesis;
+    var punto = function (h) { return '<i style="background:' + h.color + '"></i>'; };
+    var res = '';
+    if (!sell) {
+      var orden = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
+      res = '<h2>Resultado</h2><table class="inf__res"><thead><tr><th>Hipótesis</th><th class="n">Prior</th><th class="n">Posterior</th><th></th></tr></thead><tbody>' +
+        orden.map(function (i) {
+          var x = r.post[i];
+          return '<tr><td>' + punto(H[i]) + esc(H[i].nombre) + '<small>' + esc(x.nivel.nombre) + (x.hi - x.lo > 0.005 ? ' · banda ' + pct(x.lo) + ' – ' + pct(x.hi) : '') + '</small></td>' +
+            '<td class="n">' + pct(r.priors[i]) + '</td><td class="n">' + pct(x.p) + '</td>' +
+            '<td class="inf__pista"><span style="width:' + (x.p * 100) + '%;background:' + H[i].color + '"></span></td></tr>';
+        }).join('') + '</tbody></table>' +
+        (orden.length > 1 ? '<p class="inf__razon">' + esc(razonTxt(c, r, orden[0], orden[1])) + '</p>' : '');
+    }
+    return '<header><p class="inf__cab">' + esc(cabInforme(c)) + '</p><h1>' + esc(c.titulo || 'Sin título') + '</h1>' +
+      (c.desc ? '<p class="inf__desc">' + esc(c.desc) + '</p>' : '') + '</header>' + res +
+      '<h2>Hipótesis</h2><ul class="inf__hips">' + H.map(function (h) {
+        return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '</small></li>';
+      }).join('') + '</ul>' +
+      '<h2>Evidencia</h2>' + c.evidencia.map(function (e, k) {
+        var meta = [depTxt(e), sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
+        return '<section class="inf__ev"><h3><span>E' + (k + 1) + '</span> ' + esc(e.titulo || 'Sin título') + '</h3>' +
+          '<p class="inf__pesos">' + H.map(function (h) { return '<span>' + punto(h) + esc(h.nombre) + ': <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b></span>'; }).join('') + '</p>' +
+          (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
+          '<p class="inf__nota">' + (esc((e.nota || '').trim()) || '<em>Sin nota.</em>') + '</p></section>';
+      }).join('') +
+      (c.revelado && (c.bitacora || []).length ? '<h2>Bitácora</h2><p>Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:</p><ul>' +
+        c.bitacora.map(function (b) { return '<li>' + fecha(b.t) + ': ' + esc(b.texto) + '</li>'; }).join('') + '</ul>' : '');
+  }
+
+  function imprimir(c) {
+    var d = document.createElement('article');
+    d.className = 'informe';
+    d.innerHTML = informeHtml(c);
+    document.body.appendChild(d);
+    var titulo = document.title;
+    document.title = c.titulo || 'Informe'; // es el nombre que propone «Guardar como PDF»
+    window.addEventListener('afterprint', function fin() {
+      window.removeEventListener('afterprint', fin);
+      d.remove(); document.title = titulo;
+    });
+    window.print();
   }
 
   /* Un archivo de afuera es entrada no confiable: se valida la forma y se

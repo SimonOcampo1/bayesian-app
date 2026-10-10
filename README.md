@@ -31,6 +31,14 @@ o servir la carpeta: `python3 -m http.server -d .`
 
 Los casos viven en `localStorage` (`statera.v1`); exportar/importar como JSON.
 
+## Informe
+
+Menú ⋯ → «Informe: imprimir o PDF» (hoja clara propia, sólo en `@media print`;
+«Guardar como PDF» desde el diálogo del navegador) o «Informe en Markdown».
+Trae resultado y razón entre las dos primeras, hipótesis con prior, y cada dato
+con sus pesos, independencia, fuerza y nota; bitácora si el caso fue revelado.
+Sellado, no trae nada derivado (ni resultado ni fuerzas).
+
 ## Historia y sincronización
 
 - **Deshacer / rehacer**: botones de la barra, Ctrl+Z y Ctrl+Mayús+Z (o Ctrl+Y)

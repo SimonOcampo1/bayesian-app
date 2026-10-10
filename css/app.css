@@ -845,3 +845,39 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 /* enlace de vuelta al sitio que abrió Statera */
 .volver { display: inline-flex; align-items: center; gap: 6px; margin: -8px 0 14px; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--rubrica-2); }
 .volver:hover { color: var(--tx); }
+
+/* ── Informe para imprimir ─────────────────────────────────────────
+   Sólo existe al imprimir: papel crema, tinta carbón, Garamond. */
+.informe { display: none; }
+@media print {
+  @page { margin: 18mm 16mm; }
+  html, body { background: #fff !important; }
+  body > :not(.informe) { display: none !important; }
+  .informe {
+    display: block; color: #1d1c1a; font-family: var(--cuerpo); font-size: 10.5pt; line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .informe h1 { font-family: var(--display); font-weight: 500; font-size: 24pt; line-height: 1.1; margin: 2pt 0 6pt; }
+  .informe h2 { font-family: var(--display); font-weight: 500; font-size: 15pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: .6pt solid #B4553E; break-after: avoid; }
+  .informe h3 { font-family: var(--display); font-weight: 500; font-size: 12.5pt; margin: 0 0 3pt; break-after: avoid; }
+  .informe h3 span { color: #B4553E; margin-right: 4pt; }
+  .informe i { display: inline-block; width: 7pt; height: 7pt; border-radius: 50%; margin-right: 5pt; vertical-align: .05em; }
+  .informe small { color: #6b6a64; font-size: 9pt; }
+  .inf__cab { margin: 0; font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #8E3F2D; }
+  .inf__desc { margin: 0; color: #45443f; }
+  .inf__res { width: 100%; border-collapse: collapse; }
+  .inf__res th { text-align: left; font-family: var(--cuerpo); font-weight: 400; font-size: 8.5pt; letter-spacing: .12em; text-transform: uppercase; color: #6b6a64; padding: 0 6pt 3pt 0; }
+  .inf__res td { padding: 4pt 6pt 4pt 0; border-top: .4pt solid #ddd9cf; vertical-align: middle; }
+  .inf__res td small { display: block; padding-left: 12pt; }
+  .inf__res .n { font-family: var(--datos); font-weight: 300; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .inf__pista { width: 32%; }
+  .inf__pista span { display: block; height: 6pt; border-radius: 1pt; }
+  .inf__razon { margin: 8pt 0 0; color: #45443f; }
+  .inf__hips { list-style: none; padding: 0; margin: 0; }
+  .inf__hips li { margin: 0 0 3pt; }
+  .inf__ev { break-inside: avoid; padding: 8pt 0; border-bottom: .4pt solid #ddd9cf; }
+  .inf__pesos { margin: 0 0 3pt; display: flex; flex-wrap: wrap; gap: 2pt 14pt; font-size: 9.5pt; }
+  .inf__pesos b { font-weight: 500; }
+  .inf__meta { margin: 0 0 3pt; font-size: 9pt; font-style: italic; color: #6b6a64; }
+  .inf__nota { margin: 0; white-space: pre-line; text-align: justify; hyphens: auto; }
+}

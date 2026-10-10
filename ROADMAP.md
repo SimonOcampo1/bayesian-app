@@ -21,7 +21,7 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 1. ~~Sincronizar entre dispositivos, liviano~~ (hecho: «Copiar enlace del caso»,
    `#taller?z=`). Falta el completo: almacenamiento con cuenta (servicio externo).
 2. ~~Deshacer / rehacer (Ctrl+Z) e historial de versiones del caso~~ (hecho).
-3. Exportar informe (PDF imprimible / Markdown): hipótesis, pesos con nota, resultado.
+3. ~~Exportar informe (PDF imprimible / Markdown): hipótesis, pesos con nota, resultado~~ (hecho).
 4. Instalable en el celular y offline (manifest + service worker).
 5. Vista matriz (datos × hipótesis) para carga rápida.
 6. Reordenar y filtrar datos (sin nota, no discrimina, dependientes).
