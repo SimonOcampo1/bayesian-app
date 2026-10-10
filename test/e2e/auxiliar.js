@@ -10,8 +10,8 @@ const path = require('path'), fs = require('fs');
     await p.goto('http://localhost:8793/?r=' + n + '#taller?plantilla=tradiciones&dato=i4', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
     const caso = () => p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'tradiciones'));
     // en la ficha de I.4: la católica lo absorbe con el desarrollo
-    console.log(n, 'selectores «absorbe»:', await p.evaluate(() => document.querySelectorAll('[data-absorbe]').length));
-    await p.selectOption('[data-absorbe=cat]', 'aux-cat'); await p.waitForTimeout(300);
+    console.log(n, 'línea «absorbe»:', await p.evaluate(() => [document.querySelectorAll('[data-absorbe]').length, document.querySelectorAll('[data-absorbe] option').length - 1]));
+    await p.selectOption('[data-absorbe]', 'cat:aux-cat'); await p.waitForTimeout(300);
     console.log(n, 'filas', await p.evaluate(() => [...document.querySelectorAll('.ev__fila .ev__h')].map(x => x.textContent.replace(/\s+/g, ' ').trim()).join(' | ')));
     // sin desarrollo: sorprendente; con desarrollo: muy esperable
     await (await p.$$('.ev .ev__fila'))[0].$('.ficha[data-nivel=e2]').then(f => f.click()); await p.waitForTimeout(150);

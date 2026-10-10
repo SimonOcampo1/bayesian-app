@@ -1071,8 +1071,8 @@ button.mz__t:hover { color: var(--tx); }
 .ev__pa { font-family: var(--datos); font-weight: 300; }
 .ev__fila--aux { padding-top: 0; margin-top: -4px; }
 .ev__fila--aux .ev__enlace { font-size: 0.74rem; color: var(--tx-3); margin-top: 2px; }
-.ev__absorbe { margin: -6px 0 8px; }
-.ev__absorbe select { background-color: var(--bg-hondo); border: 1px dashed var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.82rem; color: var(--tx-3); max-width: 100%; }
+.ev__absorbe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--linea-n); font-size: 0.88rem; color: var(--tx-3); }
+.ev__absorbe select { background-color: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: 2px; padding: 4px 8px; font-size: 0.86rem; color: var(--tx-2); max-width: 100%; }
 .mz__a { position: absolute; top: 2px; right: 4px; font-family: var(--datos); font-weight: 400; font-size: 0.6rem; color: var(--tx-2); pointer-events: none; }
 
 /* ── Evaluadores y lecturas (VII.6) ────────────────────────────── */

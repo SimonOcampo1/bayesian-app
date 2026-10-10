@@ -1261,10 +1261,9 @@
           (x ? '<div class="ev__fila ev__fila--aux" style="--c:' + h.color + '"><span class="ev__h"><small>con «' + esc(x.a.nombre || 'la auxiliar') + '» · ' +
               '<span class="ev__pa">P(A | H) ' + pct(Bayes.valor(x.a.prior, 'credencia').p) + '</span> · ' +
               '<button type="button" class="ev__enlace" data-accion="quitarAbs" data-h="' + h.id + '">no la usa</button></small></span>' +
-            selector('expectativa', x.lik, 'aux:' + e.id + ':' + h.id, h.color) + '</div>' :
-           (h.aux || []).length && !activa(c) ? '<div class="ev__absorbe"><select data-absorbe="' + h.id + '" aria-label="Auxiliar de ' + esc(h.nombre) + ' que absorbe este dato"><option value="">' + esc(h.nombre) + ': ¿lo absorbe una auxiliar?</option>' +
-              h.aux.map(function (a) { return '<option value="' + a.id + '">' + esc(a.nombre || 'Sin nombre') + '</option>'; }).join('') + '</select></div>' : '');
+            selector('expectativa', x.lik, 'aux:' + e.id + ':' + h.id, h.color) + '</div>' : '');
       }).join('') + '</div>' +
+      absorbeHtml(c, e) +
       '<div class="ev__pie">' +
       '<label class="ev__dep" title="El dato que gobierna a éste (VII.3): sus pesos se leen sabiendo ya esa raíz"><span>Depende de ' + queEs('primacia', '?') + '</span><select data-ecampo="raiz">' +
         '<option value="">Ninguno</option>' + c.evidencia.filter(function (x) { return x !== e && descendientes(c, e).indexOf(x) < 0; }).map(function (x) {
@@ -1327,6 +1326,20 @@
         guardar(); pintar();
       });
     });
+  }
+
+  /* Auxiliares que podrían absorber este dato: una línea por dato, con las de
+     todas las hipótesis que todavía no lo usan. Al elegir una, esa hipótesis
+     pasa a pesarse con y sin el supuesto. */
+  function absorbeHtml(c, e) {
+    if (activa(c)) return '';
+    var libres = c.hipotesis.filter(function (h) { return (h.aux || []).length && !Bayes.auxDe(e, h); });
+    if (!libres.length) return '';
+    return '<div class="ev__absorbe"><span>¿Alguna hipótesis necesita un supuesto extra para esperar este dato?</span>' +
+      '<select data-absorbe aria-label="Auxiliar que absorbe este dato"><option value="">Elegir una auxiliar…</option>' +
+      libres.map(function (h) {
+        return '<optgroup label="' + esc(h.nombre) + '">' + h.aux.map(function (a) { return '<option value="' + h.id + ':' + a.id + '">' + esc(h.nombre) + ' · ' + esc(a.nombre || 'Sin nombre') + '</option>'; }).join('') + '</optgroup>';
+      }).join('') + '</select>' + queEs('auxiliares') + '</div>';
   }
 
   function estructuraHtml(c, e) {
@@ -2293,10 +2306,10 @@
       anotar(c, 'Desacuerdo entre evaluadores: ' + (c.desacuerdo || 'banda') + ' → ' + t.value);
       c.desacuerdo = t.value; guardar(); refrescar(); return;
     }
-    if (t.dataset.absorbe) {
+    if (t.hasAttribute('data-absorbe')) {
       if (!t.value) return;
-      var ez = dato(c, t.closest('[data-e]').dataset.e), hz = hip(c, t.dataset.absorbe);
-      var az = hz.aux.filter(function (y) { return y.id === t.value; })[0];
+      var ez = dato(c, t.closest('[data-e]').dataset.e), hz = hip(c, t.value.split(':')[0]);
+      var az = hz.aux.filter(function (y) { return y.id === t.value.split(':')[1]; })[0];
       ez.aux = ez.aux || {};
       // con la auxiliar arranca igual que sin ella: nada cambia hasta que se pese
       ez.aux[hz.id] = { a: az.id, lik: clonar((ez.lik && ez.lik[hz.id]) || { n: 'e4' }) };
