@@ -702,9 +702,16 @@
     var actual = esNum ? '=' : (en && en.n) || 'e4';
     return '<span class="mz__c' + (actual === 'ex' ? ' x' : '') + '" role="cell" style="' + celdaEstilo(h, en) + '">' + celdaTexto(en) +
       '<select data-celda="lik:' + e.id + ':' + h.id + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
-      (esNum ? '<option value="=" selected>= ' + num(en.v) + '</option>' : '') +
       ESCALAS.expectativa.map(function (n) { return '<option value="' + n.k + '"' + (n.k === actual ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') +
-      '<option value="num">Número…</option></select></span>';
+      opcionNumero(en) + '</select></span>';
+  }
+
+  /* El número va abajo de todo, en la misma opción que lo edita. Con número, lo
+     elegido es una opción oculta: así elegir «editar» siempre dispara el cambio. */
+  function opcionNumero(en) {
+    var esNum = en && en.v != null && en.v !== '';
+    return '<option value="num">' + (esNum ? 'Número: ' + num(en.v) + ' · editar' : 'Número…') + '</option>' +
+      (esNum ? '<option value="=" hidden disabled selected></option>' : '');
   }
 
   /* Pone una celda al día con lo guardado, sin reemplazar el desplegable (así
@@ -718,8 +725,8 @@
     cel.classList.toggle('x', !esNum && !!en && en.n === 'ex');
     $$('.mz__l, .mz__p', cel).forEach(function (x) { x.remove(); });
     cel.insertAdjacentHTML('afterbegin', celdaTexto(en));
-    var eq = $('option[value="="]', sel); if (eq) eq.remove();
-    if (esNum) sel.insertAdjacentHTML('afterbegin', '<option value="=">= ' + num(en.v) + '</option>');
+    $$('option[value="num"], option[value="="]', sel).forEach(function (o) { o.remove(); });
+    sel.insertAdjacentHTML('beforeend', opcionNumero(en));
     sel.value = esNum ? '=' : (en && en.n) || 'e4';
     var li = $('.li[data-id="' + e.id + '"] .li__calor'); if (li) li.innerHTML = calor(c, e);
     if (foco) sel.focus();

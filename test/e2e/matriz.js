@@ -72,6 +72,17 @@ const path = require('path');
   await p.goto('http://localhost:8793/?r=u#taller?plantilla=urna', { waitUntil: 'networkidle' }); await p.waitForTimeout(300);
   await p.selectOption('.mz__c select >> nth=0', 'num'); await p.waitForTimeout(250);
   const pre = await p.inputValue('.dlg__num'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
-  console.log('urna sin tocar:', pre, '→', await p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'urna').evidencia[0].lik.u1.v));
+  console.log('opciones con número:', await p.evaluate(() => { const s = document.querySelector('.mz__c select'); return { valor: s.value, ultimas: [...s.options].slice(-2).map(o => (o.hidden ? '(oculta)' : '') + o.textContent) }; }));
+  // elegir «editar» abre el diálogo con el valor
+  await p.selectOption('.mz__c select >> nth=0', 'num'); await p.waitForTimeout(250);
+  await p.fill('.dlg__num', '0,2'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  console.log('editado:', await p.evaluate(() => [JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'urna').evidencia[0].lik.u1.v, [...document.querySelector('.mz__c select').options].slice(-2).map(o => (o.hidden ? '(oculta)' : '') + o.textContent).join(' | ')]));
+  // a un nivel: desaparece el número
+  await p.selectOption('.mz__c select >> nth=0', 'e6'); await p.waitForTimeout(200);
+  console.log('a nivel:', await p.evaluate(() => [...document.querySelector('.mz__c select').options].slice(-1)[0].textContent));
+  await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(200); // vuelve a 1/3
+  await p.selectOption('.mz__c select >> nth=0', 'num'); await p.waitForTimeout(250);
+  const pre2 = await p.inputValue('.dlg__num'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  console.log('urna sin tocar:', pre2, '→', await p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'urna').evidencia[0].lik.u1.v));
   await b.close();
 })();
