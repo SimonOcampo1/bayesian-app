@@ -122,6 +122,9 @@ disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
 - Las presunciones (VII.2) multiplican las razones del prior (×2, ×4, ×10) sólo si
   se activan; en `tradiciones` vienen escritas y apagadas, iguales para las tres.
   La sensibilidad muestra el resultado sin ellas y con cada una sola.
+- Las auxiliares (VII.4) entran por probabilidad total: un dato que la auxiliar A
+  de H absorbe se pesa con A y sin A, y P(E|H) = P(A|H)·P(E|H,A) + (1−P(A|H))·P(E|H,¬A).
+  P(A|H) se fija por lo que la teoría decía antes del dato; marcada ad hoc, avisa.
 - La certeza del dato es Jeffrey en la forma de Field (1978), la «evidencia
   virtual» de Pearl: L′ = c·P(E|H) + (1−c)·(1−P(E|H)). Entra al producto como un
   factor más y por eso conmuta; la regla original (fijar P(E) a posteriori) no.

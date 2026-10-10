@@ -145,6 +145,15 @@ var CASOS = (function () {
   };
   tradiciones.hipotesis.forEach(function (x) { x.pres = { n: 'p4', on: false, nota: PRES[x.id] }; });
 
+  // VII.4: el comodín de cada una, con la misma pregunta para las tres. P(A | H)
+  // en equilibrio y «¿la pedía antes?» sin decidir: eso lo fija quien pesa.
+  var AUX = {
+    cat: ['El desarrollo doctrinal', 'Newman lo formula en 1845, frente a la historia. La pregunta (VII.4): ¿lo pedía la eclesiología católica antes de los datos que absorbe (I.4, VI.3)?'],
+    ort: ['La continuidad de la Tradición', 'Tiene que dar cuenta de los cambios que la misma Iglesia ortodoxa registra. ¿La pedía antes de esos datos?'],
+    pro: ['La Iglesia invisible', 'Anterior a la Reforma (Agustín), pero su uso para absorber la discontinuidad visible no lo es. ¿La pedía la eclesiología reformada antes de ese dato?']
+  };
+  tradiciones.hipotesis.forEach(function (x) { x.aux = [{ id: 'aux-' + x.id, nombre: AUX[x.id][0], prior: { n: 'c5' }, antes: '', nota: AUX[x.id][1] }]; });
+
   // VII.3: los bloques dirigidos. Quien gana la regla de fe gana el resto del eje;
   // V.2 es III.6 aplicado; la Reforma es la continuidad aplicada a un siglo; la
   // Septuaginta es la entrada ortodoxa al canon. El bloque de Roma (I.3, I.6,

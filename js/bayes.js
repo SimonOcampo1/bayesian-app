@@ -54,8 +54,24 @@ var Bayes = (function () {
      un indicio de E que lo hace c a 1−c más probable. Su verosimilitud bajo H es
      c·P(E|H) + (1−c)·(1−P(E|H)). Es un factor más del producto: conmuta, a
      diferencia de la regla de Jeffrey que fija P(E) a posteriori. */
-  function verosimilitud(ev, h) {
-    var L = valor(ev.lik && ev.lik[h.id], 'expectativa'), c = certeza(ev);
+  /* Auxiliar (VII.4): si el dato lo absorbe una auxiliar A de H, lo cargado en
+     `lik` es P(E | H, ¬A) y en `aux[h].lik`, P(E | H, A). Por probabilidad total,
+     P(E | H) = P(A|H)·P(E|H,A) + (1 − P(A|H))·P(E|H,¬A): la auxiliar cuesta su
+     prior, fijado por lo que la teoría decía antes del dato. sinAux: una auxiliar
+     (id) o todas (true) con P(A|H) = 0, para medir cuánto depende el resultado. */
+  function auxDe(ev, h) {
+    var x = ev.aux && ev.aux[h.id];
+    var a = x && (h.aux || []).filter(function (y) { return y.id === x.a; })[0];
+    return a ? { a: a, lik: x.lik } : null;
+  }
+  function verosimilitud(ev, h, opts) {
+    var L = valor(ev.lik && ev.lik[h.id], 'expectativa'), c = certeza(ev), x = auxDe(ev, h);
+    if (x) {
+      var sin = opts && (opts.sinAux === true || opts.sinAux === x.a.id);
+      var pa = sin ? 0 : valor(x.a.prior, 'credencia').p, LA = valor(x.lik, 'expectativa');
+      var mezcla = function (a, b) { return clamp(pa * a + (1 - pa) * b); };
+      L = { p: mezcla(LA.p, L.p), lo: mezcla(LA.lo, L.lo), hi: mezcla(LA.hi, L.hi), inescrutable: L.inescrutable || LA.inescrutable };
+    }
     if (c >= 1) return L;
     var f = function (x) { return clamp(c * x + (1 - c) * (1 - x)); }; // creciente si c > ½: la banda se conserva
     return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable };
@@ -102,7 +118,7 @@ var Bayes = (function () {
     E.forEach(function (ev) {
       var d = tieneRaiz(ev, hay) ? 1 : pesoDep(ev.dep);
       var c = H.map(function (h, i) {
-        var L = verosimilitud(ev, h);
+        var L = verosimilitud(ev, h, opts);
         if (L.inescrutable) inescrutables++;
         lp[i] += d * Math.log(L.p);
         llo[i] += d * Math.log(L.lo);
@@ -173,7 +189,7 @@ var Bayes = (function () {
     return r.post[i].p - normalizar(r.logs.map(function (l, j) { return l - c[j]; }))[i];
   }
 
-  return { valor: valor, certeza: certeza, presuncion: presuncion, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
+  return { valor: valor, auxDe: auxDe, certeza: certeza, presuncion: presuncion, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
 })();
 
 if (typeof module !== 'undefined') module.exports = Bayes;

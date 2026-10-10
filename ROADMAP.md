@@ -34,8 +34,8 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 9. ~~Evidencia incierta (actualización de Jeffrey): «qué tan seguro estoy del dato»~~ (hecho).
 10. ~~Presunciones como ajuste declarado (VII.2): activar la presunción de cada
     tradición y ver el resultado con y sin ella~~ (hecho).
-11. **Hipótesis auxiliares (VII.4):** prior fijado antes del dato que absorben;
-    mostrar cuánto depende el resultado de cada una.
+11. ~~Hipótesis auxiliares (VII.4): prior fijado antes del dato que absorben;
+    mostrar cuánto depende el resultado de cada una~~ (hecho).
 12. ~~Bloques de dependencia explícitos (VII.3) en lugar del exponente por dato~~ (hecho, antes
     que el 11): cadena condicional (un dato declara su raíz; sus pesos se leen
     «sabiendo ya la raíz») y diagrama de la red con ventana por nodo. Primacía como

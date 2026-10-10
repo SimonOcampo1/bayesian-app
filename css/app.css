@@ -1077,3 +1077,26 @@ button.mz__t:hover { color: var(--tx); }
 .mh__fuentes { margin: 0; padding-left: 16px; font-size: 0.86rem; color: var(--tx-2); line-height: 1.45; }
 .mh__acc { display: flex; justify-content: flex-end; margin-top: 16px; }
 .res__t small { font-size: 0.78em; letter-spacing: 0; text-transform: none; color: var(--tx-3); }
+
+/* ── Auxiliares (VII.4) ────────────────────────────────────────── */
+.auxs { margin: 10px 0 0 34px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.aux { align-self: stretch; padding: 8px 0 4px; border-top: 1px solid var(--linea-n); }
+.aux__cab { display: flex; align-items: center; gap: 10px; }
+.aux__eti { flex: none; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tx-3); }
+.aux--adhoc .aux__eti { color: var(--rubrica-2); }
+.aux__nombre { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 3px 0; font-family: var(--display); font-size: 1.1rem; color: var(--tx); }
+.aux__nombre:focus { outline: none; border-bottom-color: var(--linea-2); }
+.aux__fila { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 2px; }
+.aux__fila select { max-width: min(300px, 70vw); }
+.aux__uso { margin: 2px 0 0; font-size: 0.84rem; color: var(--tx-3); }
+.ev__h { flex-wrap: wrap; }
+.ev__h small { display: block; flex-basis: 100%; padding-left: 16px; font-size: 0.72rem; color: var(--tx-3); letter-spacing: .02em; }
+.ev__fila--aux .ev__enlace { font-size: inherit !important; margin: 0 !important; padding: 0; }
+.ev__sinaux { margin-top: 2px; }
+.ev__pa { font-family: var(--datos); font-weight: 300; }
+.ev__fila--aux { padding-top: 0; margin-top: -4px; }
+.ev__fila--aux .ev__enlace { font-size: 0.74rem; color: var(--tx-3); margin-top: 2px; }
+.ev__absorbe { margin: -6px 0 8px; }
+.ev__absorbe select { background-color: var(--bg-hondo); border: 1px dashed var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.82rem; color: var(--tx-3); max-width: 100%; }
+.mz__a { position: absolute; top: 2px; right: 4px; font-family: var(--datos); font-weight: 400; font-size: 0.6rem; color: var(--tx-2); pointer-events: none; }
+@media (max-width: 640px) { .auxs { margin-left: 0; } }

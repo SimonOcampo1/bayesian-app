@@ -73,6 +73,23 @@ near(Bayes.calcular(cr).post[0].p, conExp);
 cr.evidencia[1].raiz = 'e1';
 near(Bayes.calcular(cr).post[0].p, conExp);
 
+// Auxiliar: P(A|H0) = 0,5; sin A el dato es 0,1 bajo H0, con A 0,9. H1 lo espera 0,5.
+var ca = caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 0.1 }, { v: 0.5 }] }]);
+ca.hipotesis[0].aux = [{ id: 'a1', nombre: 'Desarrollo', prior: { v: 0.5 } }];
+near(Bayes.calcular(ca).post[0].p, 0.1 / 0.6); // sin declarar que lo absorbe, nada cambia
+ca.evidencia[0].aux = { h0: { a: 'a1', lik: { v: 0.9 } } };
+var lh0 = 0.5 * 0.9 + 0.5 * 0.1;
+near(Bayes.calcular(ca).post[0].p, lh0 / (lh0 + 0.5));
+near(Bayes.calcular(ca, { sinAux: 'a1' }).post[0].p, 0.1 / 0.6);
+near(Bayes.calcular(ca, { sinAux: true }).post[0].p, 0.1 / 0.6);
+// una auxiliar barata (prior bajo) ayuda poco: no se cobra a costo cero
+ca.hipotesis[0].aux[0].prior = { v: 0.1 };
+lh0 = 0.1 * 0.9 + 0.9 * 0.1;
+near(Bayes.calcular(ca).post[0].p, lh0 / (lh0 + 0.5));
+// una auxiliar que no existe se ignora
+ca.evidencia[0].aux.h0.a = 'otra';
+near(Bayes.calcular(ca).post[0].p, 0.1 / 0.6);
+
 // Cien datos fuertes no se van a NaN (logaritmos)
 var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));
