@@ -17,7 +17,7 @@ o servir la carpeta: `python3 -m http.server -d .`
   no discrimina (todas las hipótesis en el mismo nivel), dependientes; el dato
   seleccionado queda a la vista hasta pasar a otro. Reordenar con ↑ ↓ en la ficha
   o Alt+↑/↓: el orden es el de la trayectoria. Resultado: distribución, banda de
-  incertidumbre, trayectoria dato a dato, sensibilidad a priors iguales, datos más
+  incertidumbre, trayectoria dato a dato, sensibilidad (priors iguales, punto de quiebre, qué peso movido un escalón cambia más), datos más
   influyentes.
 - **Revelación** — un dato por vez, resultado sellado; intuición declarada antes de
   revelar; bitácora de lo que se cambia después.

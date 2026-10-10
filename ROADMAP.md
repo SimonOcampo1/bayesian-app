@@ -41,8 +41,8 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
     «sabiendo ya la raíz») y diagrama de la red con ventana por nodo. Primacía como
     estructura, no como peso de importancia (ver la entrada «Primacía» de la enciclopedia).
 13. ~~Varios evaluadores (VII.6): pesos de cada uno lado a lado, dispersión~~ (hecho).
-14. Sensibilidad por dato (qué dato, un escalón arriba o abajo, mueve más) y
-    punto de quiebre («qué prior haría ganar a la segunda»).
+14. ~~Sensibilidad por dato (qué dato, un escalón arriba o abajo, mueve más) y
+    punto de quiebre («qué prior haría ganar a la segunda»)~~ (hecho, en la pestaña Sensibilidad).
 15. Calibración personal: intuición declarada contra resultado, a lo largo de los casos.
 16. Rangos propios por dato, no sólo «Inescrutable».
 

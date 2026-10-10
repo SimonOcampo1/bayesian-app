@@ -1365,3 +1365,7 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
   .mz__f { row-gap: 12px !important; }
   .mz__f > .mz__t { min-height: 36px; }
 }
+
+/* Sensibilidad por dato: el movimiento probado, debajo del título */
+.imp--sens .imp__t small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero__panel .efecto { margin: 6px 0 4px; }

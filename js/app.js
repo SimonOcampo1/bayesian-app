@@ -747,7 +747,8 @@
       '<div class="dist"><span class="dist__et">Priors iguales</span>' + barraApilada(uni.post.map(function (x) { return x.p; }), H) + '</div>' +
       presSens(c, H) + auxSens(c, H) +
       '<p class="res__nota">Mismos datos, dos puntos de partida. Si las barras se parecen, decide la evidencia; si no, decide el prior' +
-      (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>';
+      (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>' +
+      (b != null ? quiebre(c, r, a, b) : '') + sensDatosHtml(c, r, a);
     else if (ui.resTab === 'imp') panel = influencia(c, r, a);
     else if (ui.resTab === 'lec') panel = lecturasPanel(c, r);
     else panel = bitacora(c);
@@ -767,6 +768,70 @@
       }).join('') + '</div>' +
       tabPag(tabs) +
       '<div class="hero__panel">' + panel + '</div>';
+  }
+
+  /* Un escalón arriba o abajo en la escala de expectativa (sin «Inescrutable»).
+     Un número directo se lee como el nivel más cercano. */
+  function escalon(entrada, dir) {
+    var niv = ESCALAS.expectativa.filter(function (n) { return !n.inescrutable; }), k;
+    if (entrada && entrada.v != null && entrada.v !== '') {
+      var v = +entrada.v;
+      k = niv.reduce(function (m, n, i) { return Math.abs(n.p - v) < Math.abs(niv[m].p - v) ? i : m; }, 0);
+    } else {
+      k = niv.findIndex(function (n) { return n.k === ((entrada && entrada.n) || 'e4'); });
+      if (k < 0) return null;
+    }
+    var j = k + dir;
+    return j >= 0 && j < niv.length ? { n: niv[j].k } : null;
+  }
+
+  /* Sensibilidad por dato: cada peso, movido un escalón arriba y abajo; de cada
+     dato queda el movimiento que más cambia a la que va ganando. Sobre una copia
+     del caso: nada de esto se guarda ni entra en la historia. */
+  function sensDatos(c, r, a) {
+    var cc = clonar(c), base = r.post[a].p, out = [];
+    cc.evidencia.forEach(function (e, k) {
+      var mejor = null;
+      cc.hipotesis.forEach(function (h) {
+        [1, -1].forEach(function (dir) {
+          var orig = e.lik && e.lik[h.id], nuevo = escalon(orig, dir);
+          if (!nuevo) return;
+          e.lik = e.lik || {}; e.lik[h.id] = nuevo;
+          var d = Bayes.calcular(cc).post[a].p - base;
+          if (orig === undefined) delete e.lik[h.id]; else e.lik[h.id] = orig;
+          if (!mejor || Math.abs(d) > Math.abs(mejor.d)) mejor = { k: k, h: h, de: orig, a: nuevo, d: d };
+        });
+      });
+      if (mejor && Math.abs(mejor.d) > 0.0005) out.push(mejor);
+    });
+    return out.sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); }).slice(0, 6);
+  }
+  function sensDatosHtml(c, r, a) {
+    var sd = sensDatos(c, r, a), H = c.hipotesis;
+    if (!sd.length) return '';
+    var max = Math.abs(sd[0].d);
+    return '<h3 class="res__t">Qué peso, movido un escalón, cambia más</h3><div class="imps">' + sd.map(function (o) {
+      var e = c.evidencia[o.k], sube = o.d > 0;
+      return '<button type="button" class="imp imp--sens" data-accion="selDato" data-id="' + e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(e.titulo || 'Sin título') +
+          '<small>' + esc(o.h.nombre) + ': ' + esc(nivelTxt(o.de, 'expectativa')) + ' → ' + esc(nivelTxt(o.a, 'expectativa')) + '</small></span>' +
+        '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.d) / max * 100) + '%"></span></span>' +
+        '<span class="imp__v">' + (sube ? '+' : '−') + (Math.abs(o.d) * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' pp</span></button>';
+    }).join('') + '</div><p class="res__nota">Cuánto se movería «' + esc(H[a].nombre) + '» si ese peso estuviera un escalón más arriba o más abajo. Los primeros son los que más conviene justificar bien.</p>';
+  }
+
+  /* Punto de quiebre: posterior = prior × factor, así que para que la segunda
+     alcance a la primera, sus razones de prior tienen que multiplicarse por la
+     razón posterior de ahora; las demás conservan sus proporciones entre sí. */
+  function quiebre(c, r, a, b) {
+    var H = c.hipotesis, q = r.post[a].p / Math.max(r.post[b].p, 1e-300), wb = r.priors[b];
+    if (q < 1.02) return '<h3 class="res__t">Punto de quiebre</h3><p class="res__nota">«' + esc(H[a].nombre) + '» y «' + esc(H[b].nombre) + '» están prácticamente empatadas: cualquier cambio de prior las da vuelta.</p>';
+    var nuevo = wb * q / (1 - wb + wb * q);
+    var veces = q >= 1e6 ? 'más de un millón de veces' : '×' + (q >= 100 ? Math.round(q).toLocaleString('es') : q.toLocaleString('es', { maximumFractionDigits: q < 10 ? 1 : 0 }));
+    return '<h3 class="res__t">Punto de quiebre</h3>' +
+      '<div class="efecto">' + efectoHtml(wb, nuevo, H[b].color, 'prior de «' + esc(H[b].nombre) + '»: hoy → para empatar') + '</div>' +
+      '<p class="res__nota">Para alcanzar a «' + esc(H[a].nombre) + '», las razones del prior de «' + esc(H[b].nombre) + '» tendrían que multiplicarse ' + veces + ': su parte del prior, de ' + pct(wb) + ' a ' + pct(nuevo) + ' (las demás se achican en proporción)' +
+      ', «' + esc(ESCALAS.leer(nuevo).nombre.toLowerCase()) + '». ' +
+      (nuevo > 0.99 ? 'Ningún prior razonable la hace ganar: lo está decidiendo la evidencia.' : nuevo < wb * 2 ? 'Un cambio chico de prior alcanza: el resultado es frágil.' : '') + '</p>';
   }
 
   /* Las presunciones declaradas, en la sensibilidad: sin ninguna, y cada una sola. */
