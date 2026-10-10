@@ -10,7 +10,9 @@ o servir la carpeta: `python3 -m http.server -d .`
 ## Vistas
 
 - **Taller** — hipótesis con prior, datos con P(E | H) por hipótesis, nota que
-  justifica cada peso, independencia declarada. Resultado: distribución, banda de
+  justifica cada peso, independencia declarada. La evidencia se ve en ficha (un
+  dato por vez) o en matriz (datos × hipótesis, una celda por peso, para cargar
+  rápido; la elección se recuerda en `statera.vistaEv`). Resultado: distribución, banda de
   incertidumbre, trayectoria dato a dato, sensibilidad a priors iguales, datos más
   influyentes.
 - **Revelación** — un dato por vez, resultado sellado; intuición declarada antes de

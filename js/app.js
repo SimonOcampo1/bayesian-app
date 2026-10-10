@@ -51,7 +51,9 @@
   var estado = cargar();
   var volverGuardado = null;
   try { volverGuardado = JSON.parse(sessionStorage.getItem('statera.volver')); } catch (e) {}
-  var ui = { vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
+  var vistaEv = 'ficha';
+  try { vistaEv = localStorage.getItem('statera.vistaEv') === 'matriz' ? 'matriz' : 'ficha'; } catch (e) {}
+  var ui = { vistaEv: vistaEv, vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -614,12 +616,16 @@
     :
       '<section class="seccion">' +
         '<div class="seccion__barra"><p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
-        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div>' +
+        '<div class="seccion__acc"><div class="seg" role="group" aria-label="Vista de la evidencia">' +
+          '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
+          '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button></div>' +
+        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
+        (ui.vistaEv === 'matriz' ? matriz(c) :
         '<div class="md">' +
           '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c) +
             '</nav>' +
           '<div class="md__det">' + detalleDato(c) + '</div>' +
-        '</div>' +
+        '</div>') +
       '</section>') +
 
     '';
@@ -651,25 +657,68 @@
 
   /* La lista se pagina: con 35 datos, una columna infinita no se recorre. La
      página es la del dato seleccionado, salvo que se haya hojeado a mano. */
-  function listaPaginada(c) {
-    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / porPagina()));
+  /* Fija ui.pagina dentro de rango (la del dato seleccionado si no se hojeó a
+     mano) y devuelve el paginador; vacío si entra todo en una página. */
+  function paginador(c, por) {
+    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / por));
     var ks = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
-    if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / porPagina());
+    if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / por);
     ui.pagina = Math.min(Math.max(0, ui.pagina), paginas - 1);
-    var desde = ui.pagina * porPagina();
-    var items = c.evidencia.slice(desde, desde + porPagina()).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
-    var pager = '';
-    if (paginas > 1) {
-      pager = '<div class="pager" data-n="' + paginas + '">' +
-        '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina - 1) + '"' + (ui.pagina ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>';
-      for (var i = 0; i < paginas; i++) {
-        var a = i * porPagina() + 1, b = Math.min(n, (i + 1) * porPagina());
-        pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="E' + a + '–E' + b + '">' + (i + 1) + '</button>';
-      }
-      pager += '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina + 1) + '"' + (ui.pagina < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button>' +
-        '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + porPagina()) + '</span></div>';
+    if (paginas < 2) return '';
+    var desde = ui.pagina * por;
+    var pager = '<div class="pager" data-n="' + paginas + '">' +
+      '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina - 1) + '"' + (ui.pagina ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>';
+    for (var i = 0; i < paginas; i++) {
+      var a = i * por + 1, b = Math.min(n, (i + 1) * por);
+      pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="E' + a + '–E' + b + '">' + (i + 1) + '</button>';
     }
-    return pager + items;
+    return pager + '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina + 1) + '"' + (ui.pagina < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button>' +
+      '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + por) + '</span></div>';
+  }
+
+  function listaPaginada(c) {
+    var pager = paginador(c, porPagina()), desde = ui.pagina * porPagina();
+    return pager + c.evidencia.slice(desde, desde + porPagina()).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
+  }
+
+  /* Matriz: datos × hipótesis, para cargar rápido. Cada celda es un
+     desplegable teñido del color de su hipótesis según cuánto espera el dato
+     (el mismo calor de la lista). Son insumos: se ven aun sellado; la fuerza no. */
+  function celdaEstilo(h, entrada) {
+    var L = Bayes.valor(entrada, 'expectativa');
+    return '--c:' + h.color + ';--a:' + (L.inescrutable ? 0.12 : (0.06 + 0.5 * Math.sqrt(L.p)).toFixed(2));
+  }
+  /* Lo que se lee en la celda: el nombre del nivel; en pantalla chica, su
+     valor de cálculo, que siempre entra. El desplegable va encima, invisible. */
+  function celdaTexto(en) {
+    if (en && en.v != null && en.v !== '') return '<span class="mz__l">= ' + num(en.v) + '</span><span class="mz__p">' + pct(+en.v) + '</span>';
+    var n = ESCALAS.nivel('expectativa', en && en.n) || ESCALAS.nivel('expectativa', 'e4');
+    return '<span class="mz__l">' + esc(n.nombre) + '</span><span class="mz__p">' + (n.inescrutable ? '?' : pct(n.p)) + '</span>';
+  }
+  function celda(e, h) {
+    var en = e.lik && e.lik[h.id], esNum = en && en.v != null && en.v !== '';
+    var actual = esNum ? '=' : (en && en.n) || 'e4';
+    return '<span class="mz__c' + (actual === 'ex' ? ' x' : '') + '" role="cell" style="' + celdaEstilo(h, en) + '">' + celdaTexto(en) +
+      '<select data-celda="lik:' + e.id + ':' + h.id + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
+      (esNum ? '<option value="=" selected>= ' + num(en.v) + '</option>' : '') +
+      ESCALAS.expectativa.map(function (n) { return '<option value="' + n.k + '"' + (n.k === actual ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') +
+      '</select></span>';
+  }
+  function matriz(c) {
+    var por = CHICA.matches ? 10 : 20, pager = paginador(c, por), desde = ui.pagina * por, H = c.hipotesis;
+    if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
+    return pager + '<div class="mz" style="--n:' + H.length + '" role="table" aria-label="Datos por hipótesis">' +
+      '<div class="mz__f mz__cab" role="row"><span class="mz__t" role="columnheader">Dato</span>' + H.map(function (h) {
+        return '<span class="mz__h" role="columnheader" style="--c:' + h.color + '" title="' + esc(h.nombre) + '"><i></i>' + esc(h.nombre) + '</span>';
+      }).join('') + '<span class="mz__fz" role="columnheader">Fuerza</span></div>' +
+      c.evidencia.slice(desde, desde + por).map(function (e, i) {
+        return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
+          '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (desde + i + 1) + '</b>' + esc(e.titulo || 'Sin título') +
+            (!(e.nota || '').trim() ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
+          H.map(function (h) { return celda(e, h); }).join('') +
+          '<span class="mz__fz" role="cell" data-mzfz></span></div>';
+      }).join('') + '</div>' +
+      '<p class="res__nota"><span class="mz__ayuda-d">En una celda enfocada, la inicial elige el nivel y Tab pasa a la siguiente.</span><span class="mz__ayuda-m">Tocá una celda para elegir el nivel.</span> El número directo y la nota se cargan en la ficha.</p>';
   }
 
   function vecino(c, k, lado) {
@@ -756,6 +805,8 @@
         $('.li__calor', li).innerHTML = calor(c, e);
         $('[data-lifz]', li).innerHTML = sell ? '' : fuerzaHtml(c, it, true);
       }
+      var mz = $('[data-mz="' + e.id + '"] [data-mzfz]');
+      if (mz) mz.innerHTML = sell ? '' : fuerzaHtml(c, it, true);
       var f = $('[data-e="' + e.id + '"] [data-fuerza]');
       if (f) f.innerHTML = sell ? '<span class="oculto">fuerza sellada</span>' : fuerzaHtml(c, it);
     });
@@ -1274,6 +1325,16 @@
         else quitar();
         return;
       case 'tab': ui.tab = b.dataset.t; break;
+      case 'vistaEv':
+        ui.vistaEv = b.dataset.v; ui.pagina = null;
+        try { localStorage.setItem('statera.vistaEv', ui.vistaEv); } catch (e) {}
+        break;
+      case 'selFicha':
+        ui.sel = b.dataset.id; ui.vistaEv = 'ficha'; ui.pagina = null;
+        try { localStorage.setItem('statera.vistaEv', 'ficha'); } catch (e) {}
+        pintar();
+        var df = $('.md__det'); if (df) desplazar(df, false, -(altoTop() + 64));
+        return;
       case 'resTab':
         ui.resTab = b.dataset.t;
         if (ui.vista === 'taller') { refrescar(); return; }
@@ -1383,6 +1444,20 @@
   document.addEventListener('change', function (ev) {
     var t = ev.target, c = caso();
     if (t.dataset.hcampo === 'color') { pintar(); return; }
+    if (t.dataset.celda) {
+      if (t.value === '=') return;
+      var en = { n: t.value }, pc = t.dataset.celda.split(':');
+      fijarEntrada(c, t.dataset.celda, en);
+      var cel = t.parentNode;
+      cel.style.cssText = celdaEstilo(hip(c, pc[2]), en);
+      cel.classList.toggle('x', t.value === 'ex');
+      cel.querySelectorAll('.mz__l, .mz__p').forEach(function (x) { x.remove(); });
+      cel.insertAdjacentHTML('afterbegin', celdaTexto(en));
+      var num0 = $('option[value="="]', t); if (num0) num0.remove();
+      var li = $('.li[data-id="' + pc[1] + '"] .li__calor'); if (li) li.innerHTML = calor(c, dato(c, pc[1]));
+      guardar(); refrescar();
+      return;
+    }
     if (t.dataset.accion === 'elegir' && t.value.indexOf('plantilla:') === 0) {
       var i = +t.value.split(':')[1], np = desdePlantilla(CASOS.plantillas[i]);
       np.plantilla = CASOS.plantillas[i].id;
