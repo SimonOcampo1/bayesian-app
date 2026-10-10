@@ -47,6 +47,17 @@ propio primero a la red, así cada deploy se ve al instante, y cae a la caché s
 conexión; fuentes y Lenis salen de la caché primero. No hay versión que subir a
 mano al publicar. Desde `file://` no se registra y todo sigue igual.
 
+## Recorrido y teclado
+
+- **Recorrido de bienvenida**: seis pasos sobre la interfaz real (caso, resultado,
+  pestañas, dato, sello, enciclopedia). Sale solo la primera vez, salvo que se
+  llegue por un enlace profundo; se reabre desde «Recorrido» en el pie. Escape lo
+  cierra; `statera.recorrido` recuerda que ya se vio.
+- **Teclado**: cada fila de fichas de nivel es un grupo de radios (un solo
+  tabulador por fila; ← → ↑ ↓, Inicio y Fin eligen el nivel). Fuera de los campos,
+  ← → recorren los datos, Alt+↑/↓ los reordena y Ctrl+Z deshace. En la matriz, la
+  inicial elige el nivel y un dígito abre el número.
+
 ## Fuentes por dato
 
 Cada dato lleva una lista de fuentes: cita, lugar (páginas, capítulo) y enlace

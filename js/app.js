@@ -48,6 +48,8 @@
 
   /* ── Estado ─────────────────────────────────────────────────────── */
 
+  var primeraVez = false;
+  try { primeraVez = !localStorage.getItem('statera.v1') && !localStorage.getItem('statera.recorrido'); } catch (e) {}
   var estado = cargar();
   var volverGuardado = null;
   try { volverGuardado = JSON.parse(sessionStorage.getItem('statera.volver')); } catch (e) {}
@@ -368,17 +370,18 @@
   function selector(escala, entrada, ref, color, grande) {
     var niveles = ESCALAS[escala];
     var actual = entrada && entrada.v != null && entrada.v !== '' ? null : (entrada && entrada.n) || (escala === 'credencia' ? 'c5' : 'e4');
+    var tab = actual || (escala === 'credencia' ? 'c5' : 'e4'); // con número, se entra por el nivel neutral
     var fichas = niveles.map(function (n) {
       var on = n.k === actual;
       var alto = n.inescrutable ? 100 : Math.max(6, Math.round(Math.sqrt(n.p) * 100));
       return '<button type="button" class="ficha' + (on ? ' on' : '') + (n.inescrutable ? ' ficha--x' : '') +
-        '" data-nivel="' + n.k + '" aria-pressed="' + on + '" title="' + esc(n.nombre + ': ' + n.sentido) + '">' +
+        '" data-nivel="' + n.k + '" role="radio" aria-checked="' + on + '" tabindex="' + (n.k === tab ? 0 : -1) + '" title="' + esc(n.nombre + ': ' + n.sentido) + '">' +
         '<span class="ficha__barra" style="height:' + alto + '%"></span>' +
         '<span class="ficha__nombre">' + esc(n.nombre) + '</span></button>';
     }).join('');
     var v = entrada && entrada.v != null && entrada.v !== '' ? entrada.v : '';
     return '<div class="sel' + (grande ? ' sel--grande' : '') + (v !== '' ? ' sel--num' : '') + '" data-ref="' + ref + '" data-escala="' + escala + '" style="--c:' + color + '">' +
-      '<div class="sel__fichas" role="group">' + fichas + '</div>' +
+      '<div class="sel__fichas" role="radiogroup" aria-label="' + (escala === 'credencia' ? 'Probabilidad' : 'Expectativa') + ' (flechas para cambiar)">' + fichas + '</div>' +
       '<div class="sel__eje" aria-hidden="true"><span>' + (escala === 'credencia' ? 'improbable' : 'lo excluye') + '</span><span>' +
         (escala === 'credencia' ? 'cierta' : 'lo implica') + '</span>' + (escala === 'expectativa' ? '<span class="sel__eje-x">?</span>' : '') + '</div>' +
       '<label class="sel__num"><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label>' +
@@ -640,6 +643,7 @@
     refrescar();
     vigilarHero();
     botonesHistoria();
+    if (guia != null) marcarGuia(); // la vista se rehízo: el resaltado vuelve a su lugar
   }
 
   /* Mapa de calor de un dato: una celda por hipótesis, más opaca cuanto más la
@@ -993,6 +997,60 @@
     }, { rootMargin: '-' + altoTop() + 'px 0px 0px 0px' });
     observador.observe(hero);
     mini.onclick = function () { desplazar(hero, false, -altoTop() - 16); };
+  }
+
+  /* ── Recorrido de bienvenida ───────────────────────────────────────
+     Una tarjeta fija abajo que señala la parte real de la interfaz en cada
+     paso. Sale sola la primera vez (no si se llega por un enlace profundo:
+     quien viene de otro sitio va a un dato preciso) y se reabre desde el pie. */
+  var GUIA = [
+    { sel: '.barra__caso', t: 'Un caso, una pregunta', x: 'Cada caso pesa hipótesis rivales. Elegí uno de la lista o empezá desde una plantilla: las abiertas vienen en neutral, para que la herramienta no elija por vos.' },
+    { sel: '[data-hero]', t: 'El resultado', x: 'La probabilidad de cada hipótesis después de la evidencia. Tocá un tramo para ver qué datos la sostienen; debajo, la trayectoria, la sensibilidad al prior y la influencia de cada dato.' },
+    { sel: '.subtabs--main', t: 'Hipótesis y evidencia', x: 'Las hipótesis llevan su prior. Cada dato, para cada hipótesis: si fuera verdadera, ¿cuánto esperarías encontrarlo?' },
+    { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'La nota dice por qué; las fuentes, de dónde. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha o matriz, según convenga.' },
+    { sel: '.interruptor', t: 'Sellar y revelar', x: 'Sellado, la app oculta todo lo derivado mientras pesás: así no ajustás los insumos mirando adónde va el total. La Revelación lo descubre de una vez, después de declarar tu intuición.' },
+    { sel: '[data-nav=enciclopedia]', t: 'Para seguir', x: 'La enciclopedia explica el método, las escalas y las fuentes. Ctrl+Z deshace; el menú ⋯ guarda versiones, copia el enlace del caso e imprime el informe.' }
+  ];
+  var guia = null, CLAVE_GUIA = 'statera.recorrido';
+
+  function abrirGuia() {
+    guia = 0; ui.tab = 'ev';
+    if (ui.vista !== 'taller') location.hash = '#taller'; else pintar();
+    pintarGuia();
+  }
+  function cerrarGuia() {
+    guia = null;
+    try { localStorage.setItem(CLAVE_GUIA, '1'); } catch (e) {}
+    pintarGuia();
+  }
+  function marcarGuia() {
+    $$('.guia-foco').forEach(function (el) { el.classList.remove('guia-foco'); });
+    var el = guia != null && $(GUIA[guia].sel);
+    if (el) el.classList.add('guia-foco');
+    return el;
+  }
+  function pintarGuia() {
+    var g = $('.guia'), el = marcarGuia();
+    if (guia == null) { if (g) g.remove(); return; }
+    if (!g) {
+      g = document.createElement('aside');
+      g.className = 'guia'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-labelledby', 'guia-t');
+      document.body.appendChild(g);
+    }
+    var p = GUIA[guia], ultimo = guia === GUIA.length - 1;
+    g.innerHTML = '<p class="guia__eti">Recorrido <small>' + (guia + 1) + ' / ' + GUIA.length + '</small></p>' +
+      '<h2 class="guia__t" id="guia-t">' + p.t + '</h2><p class="guia__d">' + p.x + '</p>' +
+      '<div class="guia__acc">' + (ultimo ? '' : '<button type="button" class="btn btn--chico guia__saltar" data-accion="guia" data-g="fin">Saltar</button>') +
+        (guia ? '<button type="button" class="btn" data-accion="guia" data-g="-1">‹ Anterior</button>' : '') +
+        '<button type="button" class="btn btn--rubrica" data-accion="guia" data-g="' + (ultimo ? 'fin' : '1') + '">' + (ultimo ? 'Terminar' : 'Siguiente ›') + '</button></div>';
+    $('.btn--rubrica', g).focus({ preventScroll: true });
+    // lo señalado, arriba y lejos de la tarjeta; el encabezado no se baja
+    if (el && !el.closest('.top')) {
+      // la barra mini aparece al bajar: se descuenta, para que no tape el borde de lo señalado
+      var mini = el.getBoundingClientRect().top > 0 && el !== $('[data-hero]') ? ($('[data-mini]').offsetHeight || 0) : 0;
+      desplazar(el, false, -(altoTop() + mini + 20));
+    }
+    else if (el) desplazar(0);
   }
 
   /* ── Vista: Revelación ──────────────────────────────────────────── */
@@ -1381,7 +1439,8 @@
     $$('.ficha', sel).forEach(function (f) {
       var on = !esNum && f.dataset.nivel === entrada.n;
       f.classList.toggle('on', on);
-      f.setAttribute('aria-pressed', on);
+      f.setAttribute('aria-checked', on);
+      if (!esNum) f.tabIndex = on ? 0 : -1;
     });
     sel.classList.toggle('sel--num', !!esNum);
     if (!esNum) $('[data-num]', sel).value = '';
@@ -1479,6 +1538,11 @@
         else quitar();
         return;
       case 'tab': ui.tab = b.dataset.t; break;
+      case 'guia':
+        if (b.dataset.g === 'fin') cerrarGuia();
+        else { guia = Math.max(0, guia + +b.dataset.g); pintarGuia(); }
+        return;
+      case 'recorrido': abrirGuia(); return;
       case 'filtro':
         ui.filtro = b.dataset.f; ui.pagina = null;
         var sd = dato(c, ui.sel);
@@ -1593,7 +1657,7 @@
       var entrada = v == null ? { n: actual ? actual.dataset.nivel : (sel.dataset.escala === 'credencia' ? 'c5' : 'e4') } : { v: v };
       fijarEntrada(c, sel.dataset.ref, entrada);
       sel.classList.toggle('sel--num', v != null);
-      $$('.ficha', sel).forEach(function (f) { if (v != null) { f.classList.remove('on'); f.setAttribute('aria-pressed', 'false'); } });
+      $$('.ficha', sel).forEach(function (f) { if (v != null) { f.classList.remove('on'); f.setAttribute('aria-checked', 'false'); } });
       $('[data-leyenda]', sel).innerHTML = leyenda(sel.dataset.escala, entrada, sel.classList.contains('sel--grande'));
       guardar(t); refrescar();
       return;
@@ -1608,6 +1672,23 @@
   // fuera de los campos, ← y → recorren los datos
   document.addEventListener('keydown', function (ev) {
     var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
+    if (guia != null && ev.key === 'Escape' && !$('dialog[open]')) { cerrarGuia(); return; }
+    // en una fila de fichas, las flechas eligen el nivel (como un grupo de radios)
+    var fi = ev.target.classList && ev.target.classList.contains('ficha') && !ev.altKey && !ev.ctrlKey && !ev.metaKey;
+    var paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -99, End: 99 }[ev.key];
+    if (fi && paso) {
+      ev.preventDefault();
+      var fs = $$('.ficha', ev.target.parentNode), k = fs.indexOf(ev.target);
+      var dest = fs[Math.min(fs.length - 1, Math.max(0, k + paso))];
+      if (dest !== ev.target || !dest.classList.contains('on')) {
+        var ref = dest.closest('.sel').dataset.ref, nv = dest.dataset.nivel;
+        dest.focus(); dest.click();
+        // si la vista se rehízo (la intuición repinta la revelación), el foco vuelve a la ficha
+        var otra = $('.sel[data-ref="' + ref + '"] .ficha[data-nivel="' + nv + '"]');
+        if (otra && otra !== document.activeElement) otra.focus();
+      }
+      return;
+    }
     // Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y: en un campo de texto deshace el navegador; fuera, el caso
     var escribe = ev.target.tagName === 'TEXTAREA' || ev.target.isContentEditable || (ev.target.tagName === 'INPUT' && /^(text|number|search)$/.test(ev.target.type));
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && /^[zy]$/i.test(ev.key) && !escribe && !$('dialog[open]')) {
@@ -1939,7 +2020,10 @@
 
   CHICA.addEventListener('change', function () { ui.pagina = null; if (ui.vista === 'taller') pintar(); });
   window.addEventListener('hashchange', ruta);
+  var porEnlace = (location.hash || '').indexOf('?') >= 0;
   ruta();
+  // ponytail: sin recorrido automático bajo un navegador automatizado (las pruebas lo abren a mano)
+  if (primeraVez && !porEnlace && !navigator.webdriver) setTimeout(abrirGuia, 700);
 
   // instalable y sin red; desde file:// no hay service worker y todo sigue igual
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

@@ -994,3 +994,25 @@ button.mz__t:hover { color: var(--tx); }
   .inf__fuentes { margin: 4pt 0 0; padding-left: 12pt; font-size: 9pt; color: #45443f; }
   .inf__fuentes li { margin: 0 0 1pt; }
 }
+
+/* ── Recorrido de bienvenida ───────────────────────────────────── */
+.pie__guia { background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; font: inherit; color: var(--rubrica-2); text-decoration: underline; text-decoration-color: var(--linea-2); text-underline-offset: 3px; }
+.pie__guia:hover { color: var(--tx); }
+.guia {
+  position: fixed; z-index: 40; left: 0; right: 0; margin: 0 auto; bottom: 16px; /* centrada sin transform: la animación de entrada lo pisa */
+  width: min(460px, calc(100vw - 32px)); padding: 18px 22px 16px;
+  background: var(--card-2); border: 1px solid var(--linea-2); border-radius: 8px; box-shadow: 0 18px 50px var(--tinta-b);
+  animation: dlg-entra .3s var(--ease) both;
+}
+.guia__eti { margin: 0 0 4px; font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rubrica-2); }
+.guia__eti small { font-family: var(--datos); font-weight: 300; letter-spacing: 0; margin-left: 6px; color: var(--tx-3); }
+.guia__t { margin: 0 0 6px; font-family: var(--display); font-weight: 500; font-size: 1.4rem; line-height: 1.2; }
+.guia__d { margin: 0; color: var(--tx-2); line-height: 1.5; font-size: 0.98rem; }
+.guia__acc { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; }
+.guia__saltar { margin-right: auto; border-color: transparent; color: var(--tx-3); }
+.guia-foco { outline: 2px solid var(--rubrica-2) !important; outline-offset: 6px; border-radius: 4px; transition: outline-color .3s; }
+@media (max-width: 640px) {
+  .guia { bottom: 8px; padding: 14px 16px 12px; }
+  .guia__t { font-size: 1.2rem; }
+  .guia__d { font-size: 0.92rem; }
+}
