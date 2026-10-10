@@ -1311,3 +1311,23 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
 .notas-b::after { content: ''; position: absolute; inset: -6px; }
 /* Diagrama: el porcentaje de cada hipótesis, segundo renglón de su pastilla */
 .red__hp { fill: var(--tx-2); font-family: var(--datos); font-weight: 300; font-size: 12px; }
+
+/* Ajustes a todo el ancho: nombre debajo de su etiqueta, barra de costo
+   estirada, fichas en partes iguales, y la razón en una caja como los demás campos */
+.ajuste .aux__nombre { display: block; width: 100%; margin-top: 6px; font-size: 1.25rem; padding: 4px 0; border-bottom: 1px solid var(--linea-n); }
+.ajuste .aux__nombre:focus { border-bottom-color: var(--rubrica-2); }
+.aux__par { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+.aux__v { display: flex; width: 100%; gap: 12px; }
+.aux__v select { flex: none; min-width: 150px; }
+.aux__v .costo { flex: 1; width: auto; height: 6px; border-radius: 3px; }
+.aux__v .costo i { border-radius: 3px; }
+.ajuste .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; gap: 6px; }
+.ajuste .chip { text-align: center; padding: 6px 8px; }
+.pres .ajuste__cab .chips { flex: 1 1 100%; order: 3; }
+.ajuste__nota {
+  margin: 10px 0 0; padding: 9px 12px; min-height: 3.2em;
+  background: var(--bg-hondo) !important; border: 1px solid var(--linea-n); border-radius: 4px;
+  font-style: normal; color: var(--tx-2);
+}
+.ajuste__nota::placeholder { font-style: italic; color: var(--tx-4); }
+.ajuste__nota:focus { border-color: var(--rubrica-2); color: var(--tx); }

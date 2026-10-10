@@ -1282,8 +1282,8 @@
       var pa = Bayes.valor(a.prior, 'credencia').p;
       return '<div class="ajuste aux' + (a.antes === 'no' ? ' aux--adhoc' : '') + '" data-aux="' + a.id + '">' +
         '<div class="ajuste__cab"><span class="ajuste__eti">Auxiliar ' + queEs('auxiliares') + '</span>' +
-          '<input class="aux__nombre" data-acampo="nombre" value="' + esc(a.nombre) + '" placeholder="Nombre: «el desarrollo doctrinal»" aria-label="Nombre de la auxiliar">' +
           '<button type="button" class="quitar" data-accion="quitarAux" title="Quitar la auxiliar" aria-label="Quitar la auxiliar">×</button></div>' +
+        '<input class="aux__nombre" data-acampo="nombre" value="' + esc(a.nombre) + '" placeholder="Nombre: «el desarrollo doctrinal»" aria-label="Nombre de la auxiliar">' +
         '<div class="aux__par">' +
           '<span class="aux__k">Si la hipótesis es verdadera, ¿qué tan probable es, con lo que se sabía antes del dato?</span>' +
           '<span class="aux__v"><select data-acampo="prior" aria-label="P(A | H) antes del dato">' +
