@@ -412,10 +412,15 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .ev__fila { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; }
 .ev__h { display: flex; align-items: center; gap: 8px; padding-top: 10px; font-family: var(--display); font-size: 1.05rem; color: var(--tx-2); min-width: 0; overflow-wrap: anywhere; }
 .ev__h i, .rev__hip h3 i, .rev__fila h3 i, .intu__h i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
-.ev__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linea-n); }
+.ev__pie { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linea-n); }
+.ev__params { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 300px); gap: 8px 12px; align-items: center; }
+.ev__params .ev__dep { display: contents; }
+.ev__params .ev__dep > span { display: contents; } /* texto, «?» y desplegable: tres columnas, el «?» siempre alineado */
+.ev__params .quees { margin-left: 0; }
+.ev__params select { width: 100%; max-width: none !important; min-height: 34px; padding-right: 30px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev__dep { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--tx-3); }
 .ev__dep select, .rev__dep select { background-color: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: 2px; padding: 4px 8px; font-size: 0.92rem; letter-spacing: 0; text-transform: none; color: var(--tx-2); max-width: 100%; }
-.ev__fuerza { font-size: 0.95rem; color: var(--tx-3); text-align: right; }
+.ev__fuerza { font-size: 0.95rem; color: var(--tx-3); text-align: right; align-self: flex-end; }
 
 /* Fuerza */
 .fz {
@@ -1087,11 +1092,16 @@ button.mz__t:hover { color: var(--tx); }
 @media (max-width: 640px) { .seccion__acc { flex-wrap: wrap; } }
 
 /* ── «¿qué es?»: de la interfaz a la enciclopedia ──────────────── */
-.quees { font-family: var(--cuerpo); font-size: 0.82rem; font-style: italic; letter-spacing: 0; text-transform: none; color: var(--rubrica-2); text-decoration: underline; text-decoration-color: var(--linea-2); text-underline-offset: 3px; white-space: nowrap; }
-.quees:hover { color: var(--tx); }
+.quees {
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; margin-left: 8px; vertical-align: middle;
+  border: 1px solid var(--rubrica-3); border-radius: 50%; text-decoration: none; color: var(--rubrica-2);
+  font-family: var(--datos); font-weight: 400; font-style: normal; font-size: 0.72rem; letter-spacing: 0; text-transform: none; line-height: 1;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.quees::after { content: ''; position: absolute; inset: -10px; } /* se toca bien con el dedo sin agrandar el signo */
+.quees:hover, .quees:focus-visible { color: var(--tx); border-color: var(--rubrica-2); background: rgba(180, 85, 62, .18); }
 .pres--vacia { display: flex; align-items: center; gap: 12px; }
 .auxs__pie { display: flex; align-items: center; gap: 12px; }
-.ajuste__eti .quees, .ev__dep .quees, .pesa .quees, .ajuste__cab > .quees { margin-left: 2px; font-size: 0.78rem; }
 
 /* ── Ajustes declarados de una hipótesis: presunción y auxiliares ─
    Cada ajuste es una pieza con cabecera, razón escrita y su efecto
@@ -1104,7 +1114,7 @@ button.mz__t:hover { color: var(--tx); }
 .ajuste--vacio b { font-weight: 500; color: var(--tx-2); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; margin-right: 6px; }
 .ajuste__cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 .ajuste__cab > .quitar { margin-left: auto; font-size: 1.1rem; }
-.ajuste__cab > .quees { margin-left: -8px; }
+.ajuste__cab > .quees { margin-left: -4px; }
 .ajuste__eti { flex: none; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tx-2); }
 .aux--adhoc .ajuste__eti { color: var(--rubrica-2); }
 .ajuste__nota {
@@ -1195,3 +1205,9 @@ button.mz__t:hover { color: var(--tx); }
 /* La cuenta de la normalización de los priors, cuando lo declarado no suma 100 % */
 .norma { margin: -2px 0 14px; padding: 10px 14px; border: 1px solid var(--linea); border-radius: var(--r); background: oklch(0.55 0.13 38 / .06); font-size: 0.95rem; line-height: 1.5; color: var(--tx-2); max-width: 90ch; }
 .norma b { font-family: var(--datos); font-weight: 400; color: var(--tx); }
+
+@media (max-width: 640px) {
+  .ev__params { grid-template-columns: minmax(0, 1fr) auto minmax(0, 50%); gap: 10px 10px; }
+  .ev__params .ev__dep { letter-spacing: 0.06em; }
+  .ev__fuerza { align-self: flex-start; }
+}

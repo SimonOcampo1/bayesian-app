@@ -3,13 +3,17 @@ const { chromium } = require('playwright-core');
 const path = require('path');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome' });
-  for (const [w, n] of [[1440, 'd'], [390, 'm']]) {
+  for (const [w, n] of [[1440, 'd'], [340, 'm']]) {
     const p = await b.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: n === 'm' ? 2 : 1 });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://localhost:8793/#taller', { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('statera.vistaEv', 'ficha'); });
     await p.goto('http://localhost:8793/?q=' + n + '#taller?plantilla=tradiciones&dato=i2', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
     const destinos = sel => p.evaluate(sel => [...new Set([...document.querySelectorAll(sel + ' .quees')].map(a => a.getAttribute('href').split('/')[1]))].join(' '), sel);
     console.log(n, 'ficha     ', await destinos('.ev'));
+    console.log(n, 'alineados ', await p.evaluate(() => {
+      const iz = sel => new Set([...document.querySelectorAll(sel)].map(x => Math.round(x.getBoundingClientRect().left))).size === 1;
+      return { '?': iz('.ev__params .quees'), desplegables: iz('.ev__params select'), circulo: getComputedStyle(document.querySelector('.quees')).borderRadius === '50%', texto: [...document.querySelectorAll('.quees')].every(a => a.textContent === '?') };
+    }));
     await p.click('[data-accion=tab][data-t=hip]'); await p.waitForTimeout(300);
     await p.click('[data-accion=addLec]'); await p.waitForTimeout(250); await p.keyboard.type('Pérez');
     console.log(n, 'hipótesis ', await destinos('.seccion'), '· sw', await p.evaluate(() => document.documentElement.scrollWidth));
