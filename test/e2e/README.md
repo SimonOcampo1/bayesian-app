@@ -18,6 +18,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `movil.js` | celular: descripción, pestañas con flechas, lista paginada, paleta, detalle, revisión |
 | `dlg.js` | diálogos propios: cancelar, Escape, clic fuera, aceptar; quitar el sello |
 | `sincro.js` | copiar enlace del caso → otro navegador: notas y sello, reemplazo con versión, enlace inflado rechazado |
+| `filtro.js` | filtros (cuentas, recorrido filtrado, el seleccionado se queda), reordenar con botones y Alt+↑, deshacer |
 | `matriz.js` | vista matriz: carga por celda y por teclado, deshacer, sellado sin fuerza, celular sin desborde, paginada, cabecera fija |
 | `offline.js` | manifest sin errores e instalable; sin red abre taller, enciclopedia y enlaces, con fuentes |
 | `iconos.js` | no es prueba: genera los PNG de `icons/` desde `icono.svg` |

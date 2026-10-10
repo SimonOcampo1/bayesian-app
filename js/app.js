@@ -53,7 +53,7 @@
   try { volverGuardado = JSON.parse(sessionStorage.getItem('statera.volver')); } catch (e) {}
   var vistaEv = 'ficha';
   try { vistaEv = localStorage.getItem('statera.vistaEv') === 'matriz' ? 'matriz' : 'ficha'; } catch (e) {}
-  var ui = { vistaEv: vistaEv, vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
+  var ui = { filtro: 'todos', vistaEv: vistaEv, vista: 'taller', paso: 0, encId: 'teorema', encQ: '', tab: 'ev', resTab: 'tray', sel: null, pagina: null, encSec: null, revPag: 0, irADato: false, volver: volverGuardado, recienRevelado: false };
 
   function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
@@ -570,7 +570,11 @@
     }).join('') + '</optgroup><optgroup label="Nuevo desde plantilla">' + CASOS.plantillas.map(function (pl, i) {
       return '<option value="plantilla:' + i + '">+ ' + esc(pl.titulo) + '</option>';
     }).join('') + '</optgroup>';
-    if (!dato(c, ui.sel)) ui.sel = c.evidencia.length ? c.evidencia[0].id : null;
+    if (!dato(c, ui.sel)) {
+      var pasan = c.evidencia.filter(function (e) { return pasa(c, e, ui.filtro); });
+      ui.sel = pasan.length ? pasan[0].id : null;
+    }
+    var lista = visibles(c);
 
     v.innerHTML = '' +
     '<div class="barra">' +
@@ -622,11 +626,12 @@
           '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
           '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button></div>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
-        (ui.vistaEv === 'matriz' ? matriz(c) :
+        filtros(c) +
+        (ui.vistaEv === 'matriz' ? matriz(c, lista) :
         '<div class="md">' +
-          '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c) +
+          '<nav class="md__lista" aria-label="Datos">' + listaPaginada(c, lista) +
             '</nav>' +
-          '<div class="md__det">' + detalleDato(c) + '</div>' +
+          '<div class="md__det">' + detalleDato(c, lista) + '</div>' +
         '</div>') +
       '</section>') +
 
@@ -659,11 +664,35 @@
 
   /* La lista se pagina: con 35 datos, una columna infinita no se recorre. La
      página es la del dato seleccionado, salvo que se haya hojeado a mano. */
+  /* Filtros de la evidencia. Son sobre los insumos (no sobre resultados), así que
+     valen también sellado. «No discrimina»: todas las hipótesis en el mismo nivel. */
+  var FILTROS = [['todos', 'Todos'], ['nota', 'Sin nota'], ['plano', 'No discrimina'], ['dep', 'Dependientes']];
+  function esPlano(c, e) {
+    var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
+    return ks.every(function (k) { return k === ks[0]; });
+  }
+  function pasa(c, e, f) {
+    return f === 'nota' ? !(e.nota || '').trim() : f === 'plano' ? esPlano(c, e) : f === 'dep' ? (e.dep || 'ind') !== 'ind' : true;
+  }
+  /* Los datos a la vista, con su número real. El seleccionado se queda aunque ya
+     no pase (se le acaba de escribir la nota): sale cuando se pasa a otro. */
+  function visibles(c) {
+    return c.evidencia.map(function (e, k) { return { e: e, k: k }; })
+      .filter(function (o) { return o.e.id === ui.sel || pasa(c, o.e, ui.filtro); });
+  }
+  function filtros(c) {
+    if (!c.evidencia.length) return '';
+    return '<div class="filtros" role="group" aria-label="Mostrar">' + FILTROS.map(function (f) {
+      var n = c.evidencia.filter(function (e) { return pasa(c, e, f[0]); }).length, on = ui.filtro === f[0];
+      return '<button type="button" data-accion="filtro" data-f="' + f[0] + '" aria-pressed="' + on + '"' + (n || on ? '' : ' disabled') + '>' + f[1] + ' <small>' + n + '</small></button>';
+    }).join('') + '</div>';
+  }
+
   /* Fija ui.pagina dentro de rango (la del dato seleccionado si no se hojeó a
      mano) y devuelve el paginador; vacío si entra todo en una página. */
-  function paginador(c, por) {
-    var n = c.evidencia.length, paginas = Math.max(1, Math.ceil(n / por));
-    var ks = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
+  function paginador(lista, por) {
+    var n = lista.length, paginas = Math.max(1, Math.ceil(n / por)), todos = ui.filtro === 'todos';
+    var ks = lista.findIndex(function (o) { return o.e.id === ui.sel; });
     if (ui.pagina == null) ui.pagina = ks < 0 ? 0 : Math.floor(ks / por);
     ui.pagina = Math.min(Math.max(0, ui.pagina), paginas - 1);
     if (paginas < 2) return '';
@@ -672,15 +701,19 @@
       '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina - 1) + '"' + (ui.pagina ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>';
     for (var i = 0; i < paginas; i++) {
       var a = i * por + 1, b = Math.min(n, (i + 1) * por);
-      pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="E' + a + '–E' + b + '">' + (i + 1) + '</button>';
+      pager += '<button type="button" class="pager__p' + (i === ui.pagina ? ' on' : '') + '" data-accion="pagina" data-p="' + i + '" title="' + (todos ? 'E' + a + '–E' + b : a + '–' + b + ' de ' + n) + '">' + (i + 1) + '</button>';
     }
     return pager + '<button type="button" class="ico" data-accion="pagina" data-p="' + (ui.pagina + 1) + '"' + (ui.pagina < paginas - 1 ? '' : ' disabled') + ' aria-label="Página siguiente">›</button>' +
-      '<span class="pager__r">E' + (desde + 1) + '–E' + Math.min(n, desde + por) + '</span></div>';
+      '<span class="pager__r">' + (todos ? 'E' + (desde + 1) + '–E' + Math.min(n, desde + por) : (desde + 1) + '–' + Math.min(n, desde + por) + ' de ' + n) + '</span></div>';
   }
 
-  function listaPaginada(c) {
-    var pager = paginador(c, porPagina()), desde = ui.pagina * porPagina();
-    return pager + c.evidencia.slice(desde, desde + porPagina()).map(function (e, i) { return itemDato(c, e, desde + i); }).join('');
+  function listaPaginada(c, lista) {
+    var pager = paginador(lista, porPagina()), desde = ui.pagina * porPagina();
+    return pager + lista.slice(desde, desde + porPagina()).map(function (o) { return itemDato(c, o.e, o.k); }).join('');
+  }
+  function vacioFiltro() {
+    var f = FILTROS.filter(function (x) { return x[0] === ui.filtro; })[0];
+    return '<div class="vacio md__vacio">Ningún dato en «' + f[1] + '». <button type="button" class="btn btn--chico" data-accion="filtro" data-f="todos">Ver todos</button></div>';
   }
 
   /* Matriz: datos × hipótesis, para cargar rápido. Cada celda es un
@@ -756,16 +789,18 @@
     var campo = $('.dlg__num'); // el cursor después de lo ya escrito (el dígito que abrió el diálogo)
     if (campo) campo.setSelectionRange(campo.value.length, campo.value.length);
   }
-  function matriz(c) {
-    var por = CHICA.matches ? 10 : 20, pager = paginador(c, por), desde = ui.pagina * por, H = c.hipotesis;
+  function matriz(c, lista) {
+    var por = CHICA.matches ? 10 : 20, pager = paginador(lista, por), desde = ui.pagina * por, H = c.hipotesis;
     if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
+    if (!lista.length) return vacioFiltro();
     return pager + '<div class="mz" style="--n:' + H.length + '" role="table" aria-label="Datos por hipótesis">' +
       '<div class="mz__f mz__cab" role="row"><span class="mz__t" role="columnheader">Dato</span>' + H.map(function (h) {
         return '<span class="mz__h" role="columnheader" style="--c:' + h.color + '" title="' + esc(h.nombre) + '"><i></i>' + esc(h.nombre) + '</span>';
       }).join('') + '<span class="mz__fz" role="columnheader">Fuerza</span></div>' +
-      c.evidencia.slice(desde, desde + por).map(function (e, i) {
+      lista.slice(desde, desde + por).map(function (o) {
+        var e = o.e;
         return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
-          '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (desde + i + 1) + '</b>' + esc(e.titulo || 'Sin título') +
+          '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b>' + esc(e.titulo || 'Sin título') +
             (!(e.nota || '').trim() ? '<small class="mz__sn">sin nota</small>' : '') + '</button>' +
           H.map(function (h) { return celda(e, h); }).join('') +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
@@ -782,15 +817,17 @@
       (lado === 'sig' ? '<span class="md__flecha">→</span>' : '') + '</button>';
   }
 
-  function detalleDato(c) {
-    var k = c.evidencia.findIndex(function (e) { return e.id === ui.sel; });
-    if (k < 0) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
+  function detalleDato(c, lista) {
+    if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
+    var j = lista.findIndex(function (o) { return o.e.id === ui.sel; });
+    if (j < 0) return vacioFiltro();
+    var k = lista[j].k, todos = ui.filtro === 'todos';
     return tarjetaDato(c, c.evidencia[k], k) +
       '<nav class="md__nav" aria-label="Recorrer datos">' +
-        vecino(c, k - 1, 'ant') +
-        '<span class="md__pos">' + (k + 1) + '<small> / ' + c.evidencia.length + '</small></span>' +
-        (k < c.evidencia.length - 1 ? vecino(c, k + 1, 'sig') :
-          '<button type="button" class="md__paso md__paso--sig" data-accion="addDato"><span class="md__flecha">+</span><span class="md__vt"><b>Nuevo dato</b></span></button>') +
+        vecino(c, j > 0 ? lista[j - 1].k : -1, 'ant') +
+        '<span class="md__pos">' + (j + 1) + '<small> / ' + lista.length + (todos ? '' : ' filtrados') + '</small></span>' +
+        (j < lista.length - 1 ? vecino(c, lista[j + 1].k, 'sig') : todos ?
+          '<button type="button" class="md__paso md__paso--sig" data-accion="addDato"><span class="md__flecha">+</span><span class="md__vt"><b>Nuevo dato</b></span></button>' : '<span></span>') +
       '</nav>';
   }
 
@@ -818,6 +855,10 @@
       '<div class="ev__cab">' +
         '<span class="ev__num">E' + (k + 1) + '</span>' +
         '<textarea class="ev__titulo" rows="1" data-ecampo="titulo" placeholder="El dato, como un hecho: «la tumba fue hallada vacía»" aria-label="Dato">' + esc(e.titulo) + '</textarea>' +
+        '<span class="ev__mover">' +
+          '<button type="button" class="quitar" data-accion="mover" data-d="-1" title="Subir (Alt+↑)" aria-label="Subir el dato"' + (k ? '' : ' disabled') + '>↑</button>' +
+          '<button type="button" class="quitar" data-accion="mover" data-d="1" title="Bajar (Alt+↓)" aria-label="Bajar el dato"' + (k < c.evidencia.length - 1 ? '' : ' disabled') + '>↓</button>' +
+        '</span>' +
         '<button type="button" class="quitar" data-accion="quitarDato" title="Quitar dato" aria-label="Quitar dato">×</button>' +
       '</div>' +
       '<textarea data-lenis-prevent class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
@@ -965,10 +1006,7 @@
   function pasoRevision(c) {
     var n = c.evidencia.length;
     var sinNota = c.evidencia.filter(function (e) { return !(e.nota || '').trim(); }).length;
-    var planos = c.evidencia.filter(function (e) {
-      var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
-      return ks.every(function (k) { return k === ks[0]; });
-    }).length;
+    var planos = c.evidencia.filter(function (e) { return esPlano(c, e); }).length;
     var paginas = Math.max(1, Math.ceil(n / POR_REV));
     ui.revPag = Math.min(Math.max(0, ui.revPag || 0), paginas - 1);
     var desde = ui.revPag * POR_REV;
@@ -976,7 +1014,7 @@
     var filas = c.evidencia.slice(desde, desde + POR_REV).map(function (e, i) {
       var k = desde + i, dep = ESCALAS.nivel('dependencia', e.dep || 'ind');
       var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
-      var plano = ks.every(function (x) { return x === ks[0]; });
+      var plano = esPlano(c, e);
       return '<div class="rv">' +
         '<span class="rv__n">E' + (k + 1) + '</span>' +
         '<div class="rv__c"><p class="rv__t">' + esc(e.titulo || 'Sin título') + '</p>' +
@@ -1272,6 +1310,18 @@
     }
   }
 
+  /* Cambia un dato de lugar: el orden es el de la trayectoria. */
+  function moverDato(c, e, d) {
+    var k = c.evidencia.indexOf(e), dst = k + d;
+    if (!e || dst < 0 || dst >= c.evidencia.length) return;
+    c.evidencia.splice(dst, 0, c.evidencia.splice(k, 1)[0]);
+    anotar(c, '«' + (e.titulo || 'dato') + '» pasa de E' + (k + 1) + ' a E' + (dst + 1));
+    ui.sel = e.id; ui.pagina = null;
+    guardar(); pintar();
+    var b = $('[data-accion=mover][data-d="' + d + '"]'); // el foco sigue en la flecha, para repetir
+    if (b && !b.disabled && document.activeElement === document.body) b.focus({ preventScroll: true });
+  }
+
   function repintarSelector(sel, entrada) {
     var escala = sel.dataset.escala;
     var grande = sel.classList.contains('sel--grande');
@@ -1377,6 +1427,15 @@
         else quitar();
         return;
       case 'tab': ui.tab = b.dataset.t; break;
+      case 'filtro':
+        ui.filtro = b.dataset.f; ui.pagina = null;
+        var sd = dato(c, ui.sel);
+        if (!sd || !pasa(c, sd, ui.filtro)) {
+          var pf = c.evidencia.filter(function (x) { return pasa(c, x, ui.filtro); })[0];
+          ui.sel = pf ? pf.id : null;
+        }
+        break;
+      case 'mover': moverDato(c, dato(c, cardE.dataset.e), +b.dataset.d); return;
       case 'vistaEv':
         ui.vistaEv = b.dataset.v; ui.pagina = null;
         try { localStorage.setItem('statera.vistaEv', ui.vistaEv); } catch (e) {}
@@ -1483,6 +1542,9 @@
       ev.preventDefault();
       historia(ev.key.toLowerCase() === 'z' && !ev.shiftKey);
       return;
+    }
+    if (!campo && ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ui.vista === 'taller' && ui.tab === 'ev' && ui.vistaEv === 'ficha' && dato(caso(), ui.sel)) {
+      ev.preventDefault(); moverDato(caso(), dato(caso(), ui.sel), ev.key === 'ArrowUp' ? -1 : 1); return;
     }
     if (!campo && !ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && ui.vista === 'taller' && ui.tab === 'ev') {
       var paso = $(ev.key === 'ArrowLeft' ? '.md__paso--ant' : '.md__paso--sig');

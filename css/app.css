@@ -935,3 +935,26 @@ button.mz__t:hover { color: var(--tx); }
   .mz__fz .fz { font-size: 0.68rem; padding: 1px 4px; }
   html.con-mini .mz__cab { top: calc(var(--alto-top, 64px) + 45px); }
 }
+
+/* ── Filtros y orden de la evidencia ───────────────────────────── */
+.filtros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 12px; }
+.filtros button {
+  background: none; border: 0; border-bottom: 1px solid transparent; padding: 4px 0; cursor: pointer; color: var(--tx-3);
+  font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; transition: color .2s, border-color .2s;
+}
+.filtros button small { font-family: var(--datos); font-weight: 300; letter-spacing: 0; margin-left: 3px; color: var(--tx-4); }
+.filtros button:hover:not(:disabled) { color: var(--tx); }
+.filtros button[aria-pressed=true] { color: var(--tx); border-bottom-color: var(--rubrica); }
+.filtros button[aria-pressed=true] small { color: var(--rubrica-2); }
+.filtros button:disabled { opacity: .35; cursor: default; }
+.ev__mover { display: inline-flex; flex: none; }
+.ev__mover .quitar:disabled { opacity: .2; cursor: default; color: var(--tx-3); }
+.ev__mover .quitar:hover:not(:disabled) { color: var(--tx); }
+@media (max-width: 640px) {
+  .filtros { gap: 4px 12px; }
+  .filtros button { font-size: 0.64rem; letter-spacing: 0.05em; }
+}
+@media (max-width: 380px) {
+  .filtros { gap: 4px 9px; }
+  .filtros button { letter-spacing: 0; }
+}

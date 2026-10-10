@@ -24,7 +24,7 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 3. ~~Exportar informe (PDF imprimible / Markdown): hipótesis, pesos con nota, resultado~~ (hecho).
 4. ~~Instalable en el celular y offline (manifest + service worker)~~ (hecho).
 5. ~~Vista matriz (datos × hipótesis) para carga rápida~~ (hecho).
-6. Reordenar y filtrar datos (sin nota, no discrimina, dependientes).
+6. ~~Reordenar y filtrar datos (sin nota, no discrimina, dependientes)~~ (hecho).
 7. Fuentes por dato (referencias estructuradas; en disputationes, enlazadas a `fuentes/`).
 8. Recorrido de bienvenida; navegar las fichas de nivel con el teclado.
 
