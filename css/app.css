@@ -1191,3 +1191,7 @@ button.mz__t:hover { color: var(--tx); }
   .enc__cuerpo blockquote { padding: 0 .75em; }
   .frac > span { padding-left: 3px !important; padding-right: 3px !important; }
 }
+
+/* La cuenta de la normalización de los priors, cuando lo declarado no suma 100 % */
+.norma { margin: -2px 0 14px; padding: 10px 14px; border: 1px solid var(--linea); border-radius: var(--r); background: oklch(0.55 0.13 38 / .06); font-size: 0.95rem; line-height: 1.5; color: var(--tx-2); max-width: 90ch; }
+.norma b { font-family: var(--datos); font-weight: 400; color: var(--tx); }

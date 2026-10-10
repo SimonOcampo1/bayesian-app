@@ -868,6 +868,7 @@
       '<section class="seccion">' +
         '<div class="seccion__barra"><p class="seccion__ayuda">Excluyentes entre sí. Su prior: qué tan probable es cada una antes de los datos. <a href="#enciclopedia/priors">¿De dónde sale un prior?</a></p>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addHip">' + icono('mas') + 'Hipótesis</button></div>' +
+        '<p class="norma" data-norma hidden></p>' +
         '<div class="hips">' + c.hipotesis.map(function (h) { return tarjetaHip(c, h); }).join('') + '</div>' +
         evaluadoresHtml(c) +
       '</section>'
@@ -1372,11 +1373,26 @@
       var sinA = Bayes.calcular(c, { sinAux: el.closest('[data-aux]').dataset.aux });
       el.innerHTML = efectoHtml(sinA.post[i].p, r.post[i].p, c.hipotesis[i].color, 'sin ella → con ella');
     });
+    // Lo declarado no suma 100 %: se dice la cuenta, en vez de que el «33 %» aparezca sin explicación
+    var norma = $('[data-norma]');
+    if (norma) {
+      var decl = c.hipotesis.map(function (h) { return Bayes.valor(h.prior, 'credencia').p; });
+      var suma = decl.reduce(function (s, x) { return s + x; }, 0), conPres = c.hipotesis.some(function (h) { return Bayes.presuncion(h) > 1; });
+      var iguales = r.priors.every(function (x) { return Math.abs(x - r.priors[0]) < 0.0005; });
+      norma.hidden = Math.abs(suma - 1) < 0.005 && !conPres;
+      norma.innerHTML = 'Declaraste ' + decl.map(function (x) { return pct(x); }).join(' + ') + ' = <b>' + (suma * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' %</b>' + (conPres ? ', más las presunciones activas' : '') +
+        '. Como las hipótesis son excluyentes, la app las reparte en proporción para que sumen 100 %: ' +
+        (iguales ? '<b>' + pct(r.priors[0]) + ' cada una</b>' : c.hipotesis.map(function (h, i) { return esc(h.nombre) + ' <b>' + pct(r.priors[i]) + '</b>'; }).join(', ')) +
+        '. Cuenta la proporción entre ellas, no el número suelto. ' + queEs('priors');
+    }
     var sinPres = null;
     $$('[data-h]').forEach(function (el) {
       var i = c.hipotesis.findIndex(function (h) { return h.id === el.dataset.h; });
       var p = $('[data-priornorm]', el);
-      if (p && i >= 0) p.textContent = 'prior ' + pct(r.priors[i]);
+      if (p && i >= 0) {
+        p.textContent = 'prior ' + pct(r.priors[i]);
+        p.title = 'Su parte entre las ' + c.hipotesis.length + ' hipótesis: lo declarado, repartido en proporción para que sumen 100 %.';
+      }
       var fx = $('[data-presefecto]', el);
       if (fx && i >= 0) {
         if (sell) { fx.innerHTML = ''; return; }
