@@ -958,3 +958,39 @@ button.mz__t:hover { color: var(--tx); }
   .filtros { gap: 4px 9px; }
   .filtros button { letter-spacing: 0; }
 }
+
+/* ── Fuentes de un dato ────────────────────────────────────────── */
+.fts { margin: -2px 0 14px; }
+.fts__t { margin: 0 0 6px; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tx-3); }
+.fts__t small { font-family: var(--datos); font-weight: 300; letter-spacing: 0; color: var(--tx-4); margin-left: 3px; }
+.ft { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 0.7fr) 26px 30px; gap: 8px; align-items: start; padding: 4px 0; border-bottom: 1px solid var(--linea-n); }
+.ft textarea, .ft input {
+  min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--tx-2); padding: 4px 0; resize: none;
+  font-family: var(--cuerpo); font-size: 0.92rem; line-height: 1.4;
+}
+.ft__cita { field-sizing: content; overflow: hidden; }
+.ft__lugar, .ft__url { font-size: 0.85rem !important; color: var(--tx-3) !important; }
+.ft textarea:focus, .ft input:focus { outline: none; border-bottom-color: var(--linea-2); color: var(--tx); }
+.ft ::placeholder { color: var(--tx-4); font-style: italic; }
+.ft__ir { justify-self: center; padding-top: 3px; text-decoration: none; color: var(--rubrica-2); font-size: 1rem; }
+.ft__ir:hover { color: var(--tx); }
+.ft .quitar { padding: 2px 6px; font-size: 1.1rem; }
+.fts__acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+@media (max-width: 640px) { .solo-ancho { display: none; } }
+.obras .vers__b { align-items: start; }
+.obras__c { grid-column: 1; font-size: 0.88rem; line-height: 1.4; }
+.obras__t { grid-column: 1; font-size: 0.68rem !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rubrica-2); }
+.vers__b:disabled { cursor: default; opacity: .45; }
+.vers__b:disabled:hover { background: none; }
+@media (max-width: 640px) {
+  .ft { grid-template-columns: minmax(0, 1fr) 26px 30px; row-gap: 0; }
+  .ft__cita { grid-column: 1; grid-row: 1; }
+  .ft__lugar { grid-column: 1; grid-row: 2; }
+  .ft__url { grid-column: 1; grid-row: 3; }
+  .ft__ir { grid-row: 1; grid-column: 2; }
+  .ft .quitar { grid-row: 1; grid-column: 3; }
+}
+@media print {
+  .inf__fuentes { margin: 4pt 0 0; padding-left: 12pt; font-size: 9pt; color: #45443f; }
+  .inf__fuentes li { margin: 0 0 1pt; }
+}

@@ -32,6 +32,7 @@ o servir la carpeta: `python3 -m http.server -d .`
 | `js/casos.js` | plantillas: tasa base, taxi, urna, teísmo, resurrección, tres tradiciones |
 | `js/enciclopedia.js` | contenido y bibliografía |
 | `js/app.js` | interfaz |
+| `js/obras.js` | catálogo APA de disputationes por cuestión, **generado**: `python3 herramientas/obras.py` |
 | `test/bayes.test.js` | `node test/bayes.test.js` |
 | `sw.js`, `manifest.webmanifest` | instalable y sin red (ver abajo) |
 | `icons/` | `icono.svg` y sus PNG; regenerarlos con `node test/e2e/iconos.js` |
@@ -45,6 +46,16 @@ Los casos viven en `localStorage` (`statera.v1`); exportar/importar como JSON.
 propio primero a la red, así cada deploy se ve al instante, y cae a la caché sin
 conexión; fuentes y Lenis salen de la caché primero. No hay versión que subir a
 mano al publicar. Desde `file://` no se registra y todo sigue igual.
+
+## Fuentes por dato
+
+Cada dato lleva una lista de fuentes: cita, lugar (páginas, capítulo) y enlace
+(sólo http/https). En un caso de la plantilla `tradiciones`, «Del catálogo de
+disputationes» ofrece las obras de la cuestión del dato, con DOI y la tradición
+que defienden. El catálogo es `js/obras.js`, generado desde
+`../disputationes/docs/obras.md` con `python3 herramientas/obras.py` (rehacerlo
+cuando cambie obras.md) y cargado sólo al pedirlo. Las fuentes van en el informe
+y viajan en el enlace del caso y al exportar.
 
 ## Informe
 

@@ -4,7 +4,7 @@
    instalar lo indispensable y el resto a medida que se pide. */
 
 var CACHE = 'statera-v1';
-var BASE = ['./', 'index.html', 'css/app.css', 'js/escalas.js', 'js/bayes.js', 'js/casos.js', 'js/enciclopedia.js', 'js/app.js',
+var BASE = ['./', 'index.html', 'css/app.css', 'js/escalas.js', 'js/bayes.js', 'js/casos.js', 'js/enciclopedia.js', 'js/app.js', 'js/obras.js',
   'manifest.webmanifest', 'icons/icono-192.png',
   'https://cdn.jsdelivr.net/npm/lenis@1.3.21/dist/lenis.min.js'];
 

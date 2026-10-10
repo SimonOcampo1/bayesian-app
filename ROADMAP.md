@@ -25,7 +25,8 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 4. ~~Instalable en el celular y offline (manifest + service worker)~~ (hecho).
 5. ~~Vista matriz (datos × hipótesis) para carga rápida~~ (hecho).
 6. ~~Reordenar y filtrar datos (sin nota, no discrimina, dependientes)~~ (hecho).
-7. Fuentes por dato (referencias estructuradas; en disputationes, enlazadas a `fuentes/`).
+7. ~~Fuentes por dato (referencias estructuradas; en disputationes, enlazadas al catálogo `docs/obras.md`)~~ (hecho).
+   Los PDFs de `fuentes/` no se versionan ni se publican: no hay a qué enlazar desde la web.
 8. Recorrido de bienvenida; navegar las fichas de nivel con el teclado.
 
 ## Método (de disputationes/docs/metodo.md)

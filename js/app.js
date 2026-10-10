@@ -862,6 +862,7 @@
         '<button type="button" class="quitar" data-accion="quitarDato" title="Quitar dato" aria-label="Quitar dato">×</button>' +
       '</div>' +
       '<textarea data-lenis-prevent class="ev__nota" rows="2" data-ecampo="nota" placeholder="La razón de estos pesos: por qué cada hipótesis espera este dato tanto como dice. Ésta es la parte que importa." aria-label="Justificación">' + esc(e.nota) + '</textarea>' +
+      fuentesHtml(c, e) +
       '<div class="ev__filas">' + c.hipotesis.map(function (h) {
         return '<div class="ev__fila" style="--c:' + h.color + '"><span class="ev__h"><i></i>' + esc(h.nombre) + '</span>' +
           selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>';
@@ -869,6 +870,57 @@
       '<div class="ev__pie"><label class="ev__dep"><span>Independencia</span><select data-ecampo="dep">' + deps + '</select></label>' +
       '<span class="ev__fuerza" data-fuerza></span></div>' +
     '</article>';
+  }
+
+  /* Fuentes del dato: cita, lugar (páginas, capítulo) y enlace. En un caso de la
+     plantilla «tradiciones», el catálogo APA de disputationes (js/obras.js, se
+     carga al pedirlo) ofrece las obras de la cuestión del dato. */
+  function urlOk(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
+  function conCatalogo(c, e) { var p = plantillaDe(c); return !!p && p.id === 'tradiciones' && /^[ivx]+\d+$/.test(e.id); }
+  function fuentesHtml(c, e) {
+    var fs = e.fuentes || [];
+    return '<div class="fts">' +
+      (fs.length ? '<p class="fts__t">Fuentes <small>' + fs.length + '</small></p>' : '') +
+      fs.map(function (f, i) {
+        return '<div class="ft" data-f="' + i + '">' +
+          '<textarea class="ft__cita" rows="1" data-fcampo="cita" placeholder="Autor (año). Título. Editorial o revista." aria-label="Cita">' + esc(f.cita) + '</textarea>' +
+          '<input class="ft__lugar" data-fcampo="lugar" value="' + esc(f.lugar) + '" placeholder="pp. / cap." aria-label="Lugar: páginas, capítulo">' +
+          '<input class="ft__url" data-fcampo="url" inputmode="url" value="' + esc(f.url) + '" placeholder="https://doi.org/…" aria-label="Enlace">' +
+          '<a class="ft__ir" href="' + (urlOk(f.url) ? esc(f.url) : '#') + '"' + (urlOk(f.url) ? '' : ' hidden') + ' target="_blank" rel="noopener noreferrer" title="Abrir la fuente" aria-label="Abrir la fuente">↗</a>' +
+          '<button type="button" class="quitar" data-accion="quitarFuente" title="Quitar fuente" aria-label="Quitar fuente">×</button></div>';
+      }).join('') +
+      '<div class="fts__acc"><button type="button" class="btn btn--chico" data-accion="addFuente">+ Fuente</button>' +
+      (conCatalogo(c, e) ? '<button type="button" class="btn btn--chico" data-accion="catalogo" title="Del catálogo de disputationes">Del catálogo<span class="solo-ancho"> de disputationes</span></button>' : '') + '</div></div>';
+  }
+
+  function cargarObras(listo) {
+    if (window.OBRAS) return listo();
+    var sc = document.createElement('script'); // script clásico: anda también desde file://
+    sc.src = 'js/obras.js';
+    sc.onload = listo;
+    sc.onerror = function () { pedir({ titulo: 'No se pudo cargar el catálogo', texto: 'Hace falta conexión la primera vez.' }); };
+    document.head.appendChild(sc);
+  }
+
+  var TRAD = { cat: 'católica', ort: 'ortodoxa', pro: 'protestante' };
+  function dialogoCatalogo(c, e) {
+    cargarObras(function () {
+      var l = OBRAS[e.id] || [], ya = (e.fuentes || []).map(function (f) { return f.cita; });
+      pedir({
+        titulo: 'Obras de ' + e.id.replace(/^([ivx]+)(\d+)$/, function (_, r, n) { return r.toUpperCase() + '.' + n; }),
+        texto: l.length ? 'Del catálogo APA de disputationes (docs/obras.md). Elegí una para agregarla a este dato.' : 'El catálogo no tiene obras para esta cuestión.',
+        cuerpo: l.length ? '<ol class="vers obras">' + l.map(function (o, i) {
+          var esta = ya.indexOf(o.cita) >= 0;
+          return '<li><button type="submit" class="vers__b" value="' + i + '"' + (esta ? ' disabled' : '') + '><span class="obras__c">' + esc(o.cita) + '</span>' +
+            (o.t ? '<span class="obras__t">defiende la ' + TRAD[o.t] + '</span>' : '') + '<b>' + (esta ? 'Ya está' : 'Agregar') + '</b></button></li>';
+        }).join('') + '</ol>' : '',
+        cerrar: 'Cerrar'
+      }, function (v) {
+        var o = l[+v]; if (!o) return;
+        e.fuentes = (e.fuentes || []).concat([{ cita: o.cita, lugar: '', url: o.url || '' }]);
+        guardar(); pintar();
+      });
+    });
   }
 
   function fuerzaHtml(c, it, corta) {
@@ -1435,6 +1487,17 @@
           ui.sel = pf ? pf.id : null;
         }
         break;
+      case 'addFuente':
+        var ef = dato(c, cardE.dataset.e);
+        ef.fuentes = (ef.fuentes || []).concat([{ cita: '', lugar: '', url: '' }]);
+        guardar(); pintar();
+        var nf = $$('[data-e="' + ef.id + '"] .ft__cita').pop(); if (nf) nf.focus({ preventScroll: true });
+        return;
+      case 'quitarFuente':
+        var eq = dato(c, cardE.dataset.e), iq = +b.closest('[data-f]').dataset.f;
+        eq.fuentes.splice(iq, 1);
+        guardar(); pintar(); return;
+      case 'catalogo': dialogoCatalogo(c, dato(c, cardE.dataset.e)); return;
       case 'mover': moverDato(c, dato(c, cardE.dataset.e), +b.dataset.d); return;
       case 'vistaEv':
         ui.vistaEv = b.dataset.v; ui.pagina = null;
@@ -1511,6 +1574,15 @@
       dato(c, de)[t.dataset.ecampo] = t.value;
       var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
       if (lt) lt.textContent = t.value || 'Sin título';
+      guardar(t); return;
+    }
+    if (t.dataset.fcampo) {
+      var fe = dato(c, t.closest('[data-e]').dataset.e).fuentes[+t.closest('[data-f]').dataset.f];
+      fe[t.dataset.fcampo] = t.value;
+      if (t.dataset.fcampo === 'url') {
+        var ir = $('.ft__ir', t.closest('.ft')), ok = urlOk(t.value.trim());
+        ir.hidden = !ok; ir.href = ok ? t.value.trim() : '#';
+      }
       guardar(t); return;
     }
     if (t.hasAttribute('data-num')) {
@@ -1688,6 +1760,12 @@
     if (it.favorece < 0) return 'No discrimina: todas las hipótesis lo esperan igual.';
     return 'Favorece a ' + c.hipotesis[it.favorece].nombre + ' frente a ' + c.hipotesis[it.desfavorece].nombre + ' ' + factorTxt(it.factor) + ' (' + it.fuerza.nombre.toLowerCase() + ').';
   }
+  function fuentesTxt(e) {
+    return (e.fuentes || []).filter(function (f) { return (f.cita || '').trim() || urlOk(f.url); }).map(function (f) {
+      var t = (f.cita || '').trim().replace(/\.$/, '');
+      return (t ? t + '.' : '') + (f.lugar ? ' ' + f.lugar.trim() + '.' : '') + (urlOk(f.url) && t.indexOf(f.url) < 0 ? ' ' + f.url : '');
+    });
+  }
   function cabInforme(c) {
     return 'Statera · ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' +
       c.hipotesis.length + ' hipótesis, ' + c.evidencia.length + ' datos' + (oculto(c) ? ' · resultado sellado' : '');
@@ -1719,6 +1797,8 @@
       var meta = [depTxt(e), sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
       if (meta) L.push('*' + meta + '*', '');
       L.push((e.nota || '').trim() || '*Sin nota.*', '');
+      var fs = fuentesTxt(e);
+      if (fs.length) L.push('Fuentes:', '', fs.map(function (f) { return '- ' + f; }).join('\n'), '');
     });
     if (c.revelado && (c.bitacora || []).length) {
       L.push('## Bitácora', '', 'Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:', '');
@@ -1753,7 +1833,8 @@
         return '<section class="inf__ev"><h3><span>E' + (k + 1) + '</span> ' + esc(e.titulo || 'Sin título') + '</h3>' +
           '<p class="inf__pesos">' + H.map(function (h) { return '<span>' + punto(h) + esc(h.nombre) + ': <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b></span>'; }).join('') + '</p>' +
           (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
-          '<p class="inf__nota">' + (esc((e.nota || '').trim()) || '<em>Sin nota.</em>') + '</p></section>';
+          '<p class="inf__nota">' + (esc((e.nota || '').trim()) || '<em>Sin nota.</em>') + '</p>' +
+          (fuentesTxt(e).length ? '<ul class="inf__fuentes">' + fuentesTxt(e).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
       }).join('') +
       (c.revelado && (c.bitacora || []).length ? '<h2>Bitácora</h2><p>Revelado el ' + fecha(c.revelado.t) + '. Ajustes posteriores:</p><ul>' +
         c.bitacora.map(function (b) { return '<li>' + fecha(b.t) + ': ' + esc(b.texto) + '</li>'; }).join('') + '</ul>' : '');
@@ -1801,7 +1882,13 @@
       var lik = {};
       if (e && e.lik) Object.keys(e.lik).forEach(function (k) { if (mapa[k]) lik[mapa[k]] = ent(e.lik[k]); });
       var dep = ['ind', 'parc', 'red'].indexOf(e && e.dep) >= 0 ? e.dep : 'ind';
-      return { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+      var fs = (e && Array.isArray(e.fuentes) ? e.fuentes : []).slice(0, 40).filter(function (f) { return f && typeof f === 'object'; }).map(function (f) {
+        var u = s(f.url, 600).trim();
+        return { cita: s(f.cita, 600), lugar: s(f.lugar, 120), url: urlOk(u) ? u : '' };
+      });
+      var r = { id: idDe(e && e.id), titulo: s(e && e.titulo, 300), nota: s(e && e.nota, 6000), lik: lik, dep: dep };
+      if (fs.length) r.fuentes = fs;
+      return r;
     });
     var rv = x.revelado && fechaOk(x.revelado.t) ? { t: x.revelado.t, post: (Array.isArray(x.revelado.post) ? x.revelado.post : []).slice(0, 12).map(function (p) { return Math.min(1, Math.max(0, +p || 0)); }) } : null;
     var it = x.intuicion && x.intuicion.h != null && mapa[x.intuicion.h] ? { h: mapa[x.intuicion.h], n: s(x.intuicion.n, 8) } : null;
