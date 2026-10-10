@@ -745,19 +745,31 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 /* ── Revisión de la evidencia ──────────────────────────────────── */
 .rv__resumen { text-align: center; color: var(--tx-3); margin: -8px 0 20px; font-size: 0.98rem; }
 .rv__resumen b { font-family: var(--datos); font-weight: 500; color: var(--tx); }
-.rvs { display: grid; gap: 6px; }
-.rv { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 12px 14px; background: var(--card); border: 1px solid var(--linea-n); border-radius: 4px; }
-.rv__n { font-family: var(--display); color: var(--rubrica); padding-top: 2px; }
-.rv__t { margin: 0 0 6px; font-family: var(--display); font-size: 1.15rem; line-height: 1.25; }
-.rv__pesos { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.rv__p { --c: var(--tx-3); display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--tx-3); }
-.rv__p i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-.rv__p b { color: var(--tx); font-weight: 500; }
-.rv__marcas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rvs { display: grid; gap: 8px; }
+.rv { padding: 14px 18px 12px; background: var(--card); border: 1px solid var(--linea-n); border-radius: 4px; }
+.rv__cab { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.rv__n { font-family: var(--display); color: var(--rubrica); font-size: 1rem; }
+.rv__t { margin: 0; font-family: var(--display); font-size: 1.18rem; line-height: 1.25; }
+.rv__editar {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 11px; cursor: pointer;
+  background: rgba(180, 85, 62, .10); border: 1px solid var(--rubrica-3); border-radius: 999px;
+  font-family: var(--cuerpo); font-size: 0.86rem; letter-spacing: 0.04em; color: var(--rubrica-2);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.rv__editar .i { width: 14px; height: 14px; }
+.rv__editar:hover, .rv__editar:focus-visible { background: var(--rubrica); border-color: var(--rubrica); color: var(--tx); }
+.rv__pesos { list-style: none; margin: 10px 0 0 46px; padding: 0; display: grid; gap: 4px; max-width: 520px; }
+.rv__p { --c: var(--tx-3); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; font-size: 0.92rem; color: var(--tx-3); padding-bottom: 3px; border-bottom: 1px dotted var(--linea-n); }
+.rv__p:last-child { border-bottom: 0; }
+.rv__h { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.rv__p i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.rv__p b { color: var(--tx); font-weight: 500; text-align: right; }
+.rv__p b.rv__vacio { color: var(--tx-4); font-weight: 400; font-style: italic; }
+.rv__p small { grid-column: 1 / -1; padding-left: 15px; font-size: 0.8rem; color: var(--tx-3); }
+.rv__marcas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 46px; }
 .rv__marcas:empty { display: none; }
 .rv__m { font-size: 0.72rem; letter-spacing: 0.06em; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--linea-n); color: var(--tx-3); }
 .rv__m--aviso { border-color: oklch(0.55 0.13 38 / .5); color: var(--rubrica-2); }
-.rv .btn--chico { align-self: center; }
 
 /* ── Paleta de colores de hipótesis ────────────────────────────── */
 .paleta { position: relative; flex: none; }
@@ -811,8 +823,9 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
   .hip__sel .sel { width: 100%; }
   .seccion__barra { flex-direction: column; align-items: stretch; }
   .seccion__barra .btn--mas { align-self: flex-start; }
-  .rv { grid-template-columns: 30px minmax(0, 1fr); }
-  .rv .btn--chico { grid-column: 2; justify-self: start; }
+  .rv { padding: 12px 14px 10px; }
+  .rv__cab { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 8px; }
+  .rv__pesos, .rv__marcas { margin-left: 36px; }
   .mh__lista li { grid-template-columns: 30px minmax(0, 1fr) 54px; }
   .mh__lista .imp__pista { display: none; }
   .mh { padding: 22px 18px 18px; }

@@ -531,6 +531,7 @@
     reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
     imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/>',
     documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
   function icono(n) {
@@ -1579,7 +1580,10 @@
   function pasoRevision(c) {
     var n = c.evidencia.length;
     var sinNota = c.evidencia.filter(function (e) { return !(e.nota || '').trim(); }).length;
-    var planos = c.evidencia.filter(function (e) { return esPlano(c, e); }).length;
+    // dos cosas distintas: no haberlo pesado todavía, y haberlo pesado igual para todas
+    var sinPesar = function (e) { return c.hipotesis.every(function (h) { return !(e.lik && e.lik[h.id]); }); };
+    var nSinPesar = c.evidencia.filter(sinPesar).length;
+    var planos = c.evidencia.filter(function (e) { return esPlano(c, e) && !sinPesar(e); }).length;
     var paginas = Math.max(1, Math.ceil(n / POR_REV));
     ui.revPag = Math.min(Math.max(0, ui.revPag || 0), paginas - 1);
     var desde = ui.revPag * POR_REV;
@@ -1587,22 +1591,22 @@
     var filas = c.evidencia.slice(desde, desde + POR_REV).map(function (e, i) {
       var k = desde + i, dep = ESCALAS.nivel('dependencia', e.dep || 'ind');
       var ks = c.hipotesis.map(function (h) { return nivelTxt(e.lik && e.lik[h.id], 'expectativa'); });
-      var plano = esPlano(c, e);
+      var vacio = sinPesar(e), plano = esPlano(c, e) && !vacio;
       return '<div class="rv">' +
-        '<span class="rv__n">E' + (k + 1) + '</span>' +
-        '<div class="rv__c"><p class="rv__t">' + esc(e.titulo || 'Sin título') + '</p>' +
-          '<div class="rv__pesos">' + c.hipotesis.map(function (h, j) {
-            var xr = Bayes.auxDe(e, h);
-            return '<span class="rv__p" style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + esc(ks[j]) + '</b>' +
-              (xr ? ' <small>/ con «' + esc(xr.a.nombre || 'auxiliar') + '» ' + esc(nivelTxt(xr.lik, 'expectativa')) + '</small>' : '') + '</span>';
-          }).join('') + '</div>' +
+        '<div class="rv__cab"><span class="rv__n">E' + (k + 1) + '</span><p class="rv__t">' + esc(e.titulo || 'Sin título') + '</p>' +
+          '<button type="button" class="rv__editar" data-accion="editarDato" data-id="' + e.id + '" aria-label="Editar E' + (k + 1) + ' en el taller">' + icono('lapiz') + 'Editar</button></div>' +
+        '<ul class="rv__pesos">' + c.hipotesis.map(function (h, j) {
+          var xr = Bayes.auxDe(e, h);
+          return '<li class="rv__p" style="--c:' + h.color + '"><span class="rv__h"><i></i>' + esc(h.nombre) + '</span>' +
+            '<b' + (vacio ? ' class="rv__vacio"' : '') + '>' + (vacio ? 'sin pesar' : esc(ks[j])) + '</b>' +
+            (xr ? '<small>con «' + esc(xr.a.nombre || 'auxiliar') + '»: ' + esc(nivelTxt(xr.lik, 'expectativa')) + '</small>' : '') + '</li>';
+        }).join('') + '</ul>' +
           '<div class="rv__marcas">' +
             (raizDe(c, e) ? '<span class="rv__m">condicionado a ' + etiqueta(c, raizDe(c, e)) + '</span>' : dep.k !== 'ind' ? '<span class="rv__m">' + esc(dep.nombre) + '</span>' : '') +
             (e.cert && e.cert !== 'cierto' ? '<span class="rv__m">certeza: ' + esc(certTxt(e).toLowerCase()) + '</span>' : '') +
-            (plano ? '<span class="rv__m rv__m--aviso">todas igual: no pesa</span>' : '') +
+            (plano ? '<span class="rv__m" title="Lo pesaste igual para todas: su factor es 1 y no mueve el resultado">no discrimina</span>' : '') +
             (!(e.nota || '').trim() ? '<span class="rv__m rv__m--aviso">sin nota</span>' : '') +
-          '</div></div>' +
-        '<button type="button" class="btn btn--chico" data-accion="editarDato" data-id="' + e.id + '">Editar</button>' +
+          '</div>' +
       '</div>';
     }).join('');
 
@@ -1614,7 +1618,8 @@
     return '<h1 class="rev__h">Cómo pesaste la evidencia</h1>' +
       '<p class="rev__lead">Un repaso antes de revelar. Si algo no te convence, editalo en el taller: el resultado sigue sellado.</p>' +
       '<p class="rv__resumen"><b>' + n + '</b> datos' +
-        (planos ? ' · <b>' + planos + '</b> sin peso (todas las hipótesis igual)' : '') +
+        (nSinPesar ? ' · <b>' + nSinPesar + '</b> sin pesar todavía' : '') +
+        (planos ? ' · <b>' + planos + '</b> no ' + (planos > 1 ? 'discriminan' : 'discrimina') + ' (pesados igual para todas)' : '') +
         (sinNota ? ' · <b>' + sinNota + '</b> sin nota' : '') + '</p>' +
       pager + '<div class="rvs">' + filas + '</div>' +
       navRev(true, true, 'Declarar intuición →', 'Priors');
