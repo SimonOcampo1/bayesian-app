@@ -3,7 +3,7 @@
    cambian para una misma dirección, salen de la caché primero. Se cachea al
    instalar lo indispensable y el resto a medida que se pide. */
 
-var CACHE = 'statera-v7'; // v7: búsqueda visible en el celular
+var CACHE = 'statera-v8'; // v8: ejemplos para tocar en la enciclopedia
 var BASE = ['./', 'index.html', 'css/app.css', 'js/escalas.js', 'js/bayes.js', 'js/casos.js', 'js/enciclopedia.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icono-192.png',
   'https://cdn.jsdelivr.net/npm/lenis@1.3.21/dist/lenis.min.js'];

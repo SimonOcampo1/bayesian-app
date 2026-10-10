@@ -51,10 +51,14 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 17. ~~Entradas: actualización de Jeffrey, coherencia (Dutch book), medidas de
     confirmación, testimonio (Laplace, Condorcet), calibración, crítica de Sober~~ (hecho;
     enlazadas desde Influencia, Sensibilidad y la calibración).
-18. Ejemplos interactivos dentro de las entradas (urna, taxi).
-19. Volcar la bibliografía sugerida cuando esté en la biblioteca: Titelbaum,
-    Howson y Urbach, Blackwell Companion (McGrew; Collins), Climenhaga 2017 ×2,
-    Bovens y Hartmann, Draper 1989, Swinburne (ed.) 2002, Sober 2008.
+18. ~~Ejemplos interactivos dentro de las entradas (urna, taxi)~~ (hecho: «Probalo» en
+    «El teorema de Bayes», «La falacia de la tasa base» y, con las urnas de Laplace, «El testimonio»).
+19. Volcar la bibliografía sugerida cuando esté en la biblioteca. Hecho con lo que hay
+    (2026-10-10): Blackwell Companion (McGrew y McGrew 2009, pp. 593–662, factores W, D y P
+    cotejados; Collins 2009, pp. 202–281) y Sober, *The Design Argument* (2019), con el que se
+    rehízo la entrada sobre Sober. Falta, porque no está en la biblioteca: Titelbaum,
+    Howson y Urbach, Bovens y Hartmann, Climenhaga 2017 ×2, Draper 1989,
+    Swinburne (ed.) 2002, Sober 2008; y una fuente para las urnas de Laplace (Essai, 1814).
 
 ## Integración con disputationes
 

@@ -2077,6 +2077,7 @@
       '</div>';
 
     var esc_ = $('[data-escalas]', v); if (esc_) esc_.innerHTML = paginaEscalas();
+    $$('[data-ejemplo]', v).forEach(function (f) { f.classList.add('ej'); f.innerHTML = ejemplo(f.dataset.ejemplo); actualizarEjemplo(f); });
     var fu = $('[data-fuentes]', v); if (fu) fu.innerHTML = paginaFuentes();
   }
 
@@ -2109,6 +2110,79 @@
         '<button type="button" class="ico" data-accion="encSec" data-i="' + sig + '" aria-label="Sección siguiente: ' + esc(ENCICLOPEDIA[sig].titulo) + '" title="' + esc(ENCICLOPEDIA[sig].titulo) + '">›</button>' +
       '</div>' +
       '<ul class="enc__lista">' + ENCICLOPEDIA[k].entradas.map(item).join('') + '</ul>';
+  }
+
+  /* Ejemplos para tocar dentro de las entradas: deslizadores y el resultado en
+     vivo, sin guardar nada. La urna y el taxi usan los nombres y colores de sus
+     plantillas; las urnas de Laplace son de «El testimonio». */
+  function plantillaH(id) { return CASOS.plantillas.filter(function (x) { return x.id === id; })[0].hipotesis; }
+  function ejCtl(id, label, min, max, val) {
+    return '<label class="ej__ctl"><span>' + label + '</span><input type="range" data-ej="' + id + '" min="' + min + '" max="' + max + '" step="1" value="' + val + '"><output data-ejv="' + id + '"></output></label>';
+  }
+  function ejemplo(k) {
+    var cab = function (t, plantilla) {
+      return '<div class="ej__cab"><p class="ej__t">Probalo · ' + t + '</p>' + (plantilla ? '<a class="btn btn--chico" href="#taller?plantilla=' + plantilla + '">Abrir en el taller</a>' : '') + '</div>';
+    };
+    if (k === 'urna') return cab('la urna', 'urna') +
+      ejCtl('prior', 'Prior de U1', 1, 99, 50) + ejCtl('negras', 'Negras extraídas', 0, 6, 2) + ejCtl('blancas', 'Blancas extraídas', 0, 6, 0) +
+      '<div data-ejres></div>';
+    if (k === 'taxi') return cab('el taxi', 'taxi') +
+      ejCtl('azules', 'Taxis azules', 1, 50, 15) + ejCtl('acierto', 'Acierto del testigo', 50, 99, 80) +
+      '<div data-ejres></div>';
+    if (k === 'laplace') return cab('las urnas de Laplace') +
+      '<div class="chips ej__modos" role="radiogroup" aria-label="Qué dice el testigo"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="num">«Salió la 79» (1 de 1000)</button>' +
+        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="color">«Salió blanca» (1 entre 999 negras)</button></div>' +
+      ejCtl('acierto', 'Acierto del testigo', 50, 99, 90) +
+      '<div data-ejres></div>';
+    return '';
+  }
+  function ejLeyenda(H, post) {
+    return '<p class="ej__ley">' + H.map(function (h, i) { return '<span style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + pct(post[i]) + '</b></span>'; }).join('') + '</p>' +
+      barraApilada(post, H);
+  }
+  function actualizarEjemplo(fig) {
+    var v = function (id) { var i = $('[data-ej="' + id + '"]', fig); return i ? +i.value : null; };
+    // lo recorrido de cada pista, para pintarlo
+    $$('input[type=range]', fig).forEach(function (i) { i.style.setProperty('--p', ((i.value - i.min) / (i.max - i.min) * 100) + '%'); });
+    var out = function (id, t) { var o = $('[data-ejv="' + id + '"]', fig); if (o) o.textContent = t; };
+    var res = $('[data-ejres]', fig), k = fig.dataset.ejemplo, H, post, txt;
+    if (k === 'urna') {
+      var p = v('prior') / 100, n = v('negras'), m = v('blancas');
+      out('prior', v('prior') + ' %'); out('negras', n); out('blancas', m);
+      var a = p * Math.pow(1 / 3, n) * Math.pow(2 / 3, m), b = (1 - p) * Math.pow(2 / 3, n) * Math.pow(1 / 3, m);
+      H = plantillaH('urna'); post = [a / (a + b), b / (a + b)];
+      var d = n - m, quien = d > 0 ? H[1] : H[0];
+      txt = 'Cada negra es el doble de esperable con U2 que con U1; cada blanca, al revés. ' +
+        (d === 0 ? 'Con tantas negras como blancas, los datos se cancelan y queda el prior.' :
+          'Lo que cuenta es la diferencia: ' + Math.abs(d) + ' de más, factor de Bayes ' + Math.pow(2, Math.abs(d)) + ' a favor de «' + esc(quien.nombre) + '». ') +
+        (d === 0 ? '' : 'El orden de las extracciones no importa.');
+    } else if (k === 'taxi') {
+      var bz = v('azules') / 100, r = v('acierto') / 100;
+      out('azules', v('azules') + ' %'); out('acierto', v('acierto') + ' %');
+      H = plantillaH('taxi');
+      var pa = bz * r / (bz * r + (1 - bz) * (1 - r)); post = [pa, 1 - pa];
+      // cien taxis: los que el testigo llamaría «azul», llenos
+      var A = Math.round(bz * 100), A1 = Math.round(A * r), V = 100 - A, V1 = Math.round(V * (1 - r)), celdas = '';
+      for (var i = 0; i < 100; i++) {
+        var az = i < A, si = az ? i < A1 : i - A < V1;
+        celdas += '<i class="' + (si ? 'si' : '') + '" style="--c:' + (az ? H[0].color : H[1].color) + '"></i>';
+      }
+      txt = 'De 100 taxis, ' + A + ' son azules y el testigo llamaría «azul» a ' + A1 + '. De los ' + V + ' verdes, también le diría «azul» a ' + V1 + '. ' +
+        'Cuando dice «azul», acierta ' + A1 + ' de cada ' + (A1 + V1) + ' veces (la cuenta exacta da ' + pct(pa) + '): el testigo es bueno, pero hay muchos más verdes para confundir.';
+      res.innerHTML = ejLeyenda(H, post) + '<div class="ej__grid" aria-hidden="true">' + celdas + '</div>' +
+        '<p class="ej__ley ej__ley--grid"><span><i class="si"></i>el testigo diría «azul»</span><span><i></i>diría «verde»</span></p><p class="ej__txt">' + txt + '</p>';
+      return;
+    } else if (k === 'laplace') {
+      var rr = v('acierto') / 100, num = $('[data-accion=ejModo].on', fig).dataset.v === 'num';
+      out('acierto', v('acierto') + ' %');
+      // si se equivoca, el numerado reparte el error entre 999 bolas; el de color siempre dice «blanca»
+      var q = num ? 1 / 999 : 1, pe = rr * 0.001 / (rr * 0.001 + (1 - rr) * 0.999 * q);
+      H = [{ nombre: num ? 'Salió la 79' : 'Salió blanca', color: '#B4553E' }, { nombre: 'No salió', color: '#9AA3AD' }];
+      post = [pe, 1 - pe];
+      txt = num ? 'Si se equivoca, la 79 es una entre 999 que podría haber dicho: el error casi nunca cae ahí. Lo que dice vale lo que vale el testigo.' :
+        'Si se equivoca, siempre dice «blanca»: el error cae justo en lo que informa, y con una blanca entre mil, errores hay muchos más que blancas.';
+    }
+    res.innerHTML = ejLeyenda(H, post) + '<p class="ej__txt">' + txt + '</p>';
   }
 
   function paginaEscalas() {
@@ -2566,6 +2640,12 @@
         ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null; ui.irADato = true;
         location.hash = '#taller';
         return;
+      case 'ejModo': {
+        var fe = b.closest('[data-ejemplo]');
+        $$('[data-accion=ejModo]', fe).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        actualizarEjemplo(fe);
+        return;
+      }
       case 'rango': {
         var sr = b.closest('.sel'), en = JSON.parse(sr.dataset.en || 'null');
         if (rangoDe(en, sr.dataset.escala)) {
@@ -2644,6 +2724,7 @@
       guardar(t); refrescar();
       return;
     }
+    if (t.dataset.ej) { actualizarEjemplo(t.closest('[data-ejemplo]')); return; }
     if (t.dataset.accion === 'buscar') {
       ui.encQ = t.value;
       var ix = $('[data-indice]'), q = ui.encQ.trim();
