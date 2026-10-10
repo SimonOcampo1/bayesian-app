@@ -18,6 +18,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `movil.js` | celular: descripción, pestañas con flechas, lista paginada, paleta, detalle, revisión |
 | `dlg.js` | diálogos propios: cancelar, Escape, clic fuera, aceptar; quitar el sello |
 | `sincro.js` | copiar enlace del caso → otro navegador: notas y sello, reemplazo con versión, enlace inflado rechazado |
+| `lecturas.js` | evaluadores: cargar su lectura en ficha y matriz, banda, peso igual por escuela, pestaña Lecturas, enlace, quitar |
 | `auxiliar.js` | auxiliares: absorber un dato, cifra exacta, ad hoc, sensibilidad, matriz, informe, enlace, quitar y deshacer |
 | `red.js` | raíz y subordinados: ficha, sin ciclos, diagrama, ventana por nodo, arrastre/rueda/encuadre, Enter, sellado |
 | `presuncion.js` | presunciones: activar, fuerza, efecto, sensibilidad, aviso, informe, quitar y deshacer, sellado, revelación |

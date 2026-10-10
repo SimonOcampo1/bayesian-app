@@ -125,6 +125,10 @@ disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
 - Las auxiliares (VII.4) entran por probabilidad total: un dato que la auxiliar A
   de H absorbe se pesa con A y sin A, y P(E|H) = P(A|H)·P(E|H,A) + (1−P(A|H))·P(E|H,¬A).
   P(A|H) se fija por lo que la teoría decía antes del dato; marcada ad hoc, avisa.
+- Varios evaluadores (VII.6): cada lectura carga sus P(E|H). Por defecto la propia
+  queda al centro y el desacuerdo ensancha la banda (no lleva a 50 %); «peso igual»
+  (Matheson) toma la media geométrica de las voces, una por escuela (VII.3); «sólo
+  tu lectura» las ignora. Donde una lectura no cargó un peso, cuenta la propia.
 - La certeza del dato es Jeffrey en la forma de Field (1978), la «evidencia
   virtual» de Pearl: L′ = c·P(E|H) + (1−c)·(1−P(E|H)). Entra al producto como un
   factor más y por eso conmuta; la regla original (fijar P(E) a posteriori) no.

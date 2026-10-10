@@ -64,17 +64,56 @@ var Bayes = (function () {
     var a = x && (h.aux || []).filter(function (y) { return y.id === x.a; })[0];
     return a ? { a: a, lik: x.lik } : null;
   }
-  function verosimilitud(ev, h, opts) {
-    var L = valor(ev.lik && ev.lik[h.id], 'expectativa'), c = certeza(ev), x = auxDe(ev, h);
+  /* Varios evaluadores (VII.6). Cada lectura trae sus propios P(E | H). Modos:
+     «propia»: sólo la del dueño del caso; «banda» (por defecto): su lectura en
+     el centro y el desacuerdo ensancha la banda, en vez de llevar todo a 50 %;
+     «igual»: peso igual (Matheson), media geométrica en la que cada escuela es
+     una voz (diez de la misma escuela no son diez: VII.3). opts.lectura: el id
+     de una lectura sola, o '' para la propia sola. */
+  function lecturaDe(caso, id, ev, h) {
+    var l = (caso.lecturas || []).filter(function (x) { return x.id === id; })[0];
+    return l && l.lik && l.lik[ev.id] && l.lik[ev.id][h.id];
+  }
+  function baseLik(caso, ev, h, opts) {
+    var propio = valor(ev.lik && ev.lik[h.id], 'expectativa');
+    var ls = (caso && caso.lecturas) || [];
+    if (!ls.length || !opts) return propio;
+    if (opts.lectura != null) {
+      if (opts.lectura === '') return propio;
+      var en = lecturaDe(caso, opts.lectura, ev, h);
+      return en ? valor(en, 'expectativa') : propio;
+    }
+    var modo = caso.desacuerdo || 'banda';
+    if (modo === 'propia') return propio;
+    var vs = [{ v: propio, voz: '\u0000' }];
+    ls.forEach(function (l) {
+      var en = l.lik && l.lik[ev.id] && l.lik[ev.id][h.id];
+      if (en) vs.push({ v: valor(en, 'expectativa'), voz: (l.escuela || '').trim().toLowerCase() || l.id });
+    });
+    if (vs.length < 2) return propio;
+    var p = propio.p;
+    if (modo === 'igual') {
+      var voces = {};
+      vs.forEach(function (x) { (voces[x.voz] = voces[x.voz] || []).push(Math.log(x.v.p)); });
+      var ms = Object.keys(voces).map(function (k) { return voces[k].reduce(function (a, b) { return a + b; }, 0) / voces[k].length; });
+      p = Math.exp(ms.reduce(function (a, b) { return a + b; }, 0) / ms.length);
+    }
+    var lo = Math.min.apply(null, vs.map(function (x) { return x.v.lo; }).concat([p]));
+    var hi = Math.max.apply(null, vs.map(function (x) { return x.v.hi; }).concat([p]));
+    return { p: clamp(p), lo: clamp(lo), hi: clamp(hi), inescrutable: vs.some(function (x) { return x.v.inescrutable; }), desacuerdo: hi / lo > 1.0001 };
+  }
+
+  function verosimilitud(ev, h, opts, caso) {
+    var L = baseLik(caso, ev, h, opts || {}), c = certeza(ev), x = auxDe(ev, h);
     if (x) {
       var sin = opts && (opts.sinAux === true || opts.sinAux === x.a.id);
       var pa = sin ? 0 : valor(x.a.prior, 'credencia').p, LA = valor(x.lik, 'expectativa');
       var mezcla = function (a, b) { return clamp(pa * a + (1 - pa) * b); };
-      L = { p: mezcla(LA.p, L.p), lo: mezcla(LA.lo, L.lo), hi: mezcla(LA.hi, L.hi), inescrutable: L.inescrutable || LA.inescrutable };
+      L = { p: mezcla(LA.p, L.p), lo: mezcla(LA.lo, L.lo), hi: mezcla(LA.hi, L.hi), inescrutable: L.inescrutable || LA.inescrutable, desacuerdo: L.desacuerdo };
     }
     if (c >= 1) return L;
     var f = function (x) { return clamp(c * x + (1 - c) * (1 - x)); }; // creciente si c > ½: la banda se conserva
-    return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable };
+    return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable, desacuerdo: L.desacuerdo };
   }
 
   function tieneRaiz(ev, hay) { return !!ev.raiz && ev.raiz !== ev.id && !!hay[ev.raiz]; }
@@ -109,7 +148,7 @@ var Bayes = (function () {
 
     var tray = [normalizar(lp)];
     var contrib = [];               // contribución en log de cada dato a cada hipótesis
-    var inescrutables = 0;
+    var inescrutables = 0, desacuerdos = 0;
 
     // Un dato con raíz declarada se pesó «sabiendo ya la raíz»: P(E | H, raíz).
     // Es la regla de la cadena, exacta; el exponente de independencia ya no va.
@@ -118,8 +157,9 @@ var Bayes = (function () {
     E.forEach(function (ev) {
       var d = tieneRaiz(ev, hay) ? 1 : pesoDep(ev.dep);
       var c = H.map(function (h, i) {
-        var L = verosimilitud(ev, h, opts);
+        var L = verosimilitud(ev, h, opts, caso);
         if (L.inescrutable) inescrutables++;
+        if (L.desacuerdo) desacuerdos++;
         lp[i] += d * Math.log(L.p);
         llo[i] += d * Math.log(L.lo);
         lhi[i] += d * Math.log(L.hi);
@@ -170,7 +210,8 @@ var Bayes = (function () {
       tray: tray,
       logs: lp,
       items: items,
-      inescrutables: inescrutables
+      inescrutables: inescrutables,
+      desacuerdos: desacuerdos
     };
   }
 

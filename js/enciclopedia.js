@@ -329,7 +329,7 @@ var ENCICLOPEDIA = [
 <li><b>Independencia</b> (VII.3). Quien gana la regla de fe gana el canon, la infalibilidad y el desarrollo. Contar el eje I como cuatro datos es contar uno cuatro veces.</li>
 <li><b>Auxiliares elásticos</b> (VII.4). El desarrollo doctrinal, la Iglesia invisible, la continuidad de la Tradición: cada uno se cobra con el prior que su teología le daba <i>antes</i> del dato que absorbe. Y se cobra igual a los tres.</li>
 <li><b>Experiencia religiosa</b> (VII.5). Cuenta para lo común, no para lo que divide, salvo una asimetría mostrada.</li>
-<li><b>Desacuerdo entre expertos</b> (VII.6). Conciliacionismo moderado; diez especialistas de una escuela son una voz; el desacuerdo ensancha la incertidumbre en lugar de llevarla a 50 %.</li>
+<li><b>Desacuerdo entre expertos</b> (VII.6). Conciliacionismo moderado; diez especialistas de una escuela son una voz; el desacuerdo ensancha la incertidumbre en lugar de llevarla a 50 %. En la app, cada evaluador carga su propia lectura de la evidencia; por defecto la tuya queda al centro y el desacuerdo abre la banda; con «peso igual» (Matheson), el centro es la media geométrica de las voces, una por escuela.</li>
 <li><b>Conversiones</b> (VII.7). No son evidencia. Las razones del converso sí, en su cuestión.</li>
 </ol>
 <p><b>Lo abierto.</b> Si el conocimiento de Dios es ascético antes que discursivo (VIII.4, la objeción apofática), este método entero mide algo, pero no lo que dice medir.</p>`,

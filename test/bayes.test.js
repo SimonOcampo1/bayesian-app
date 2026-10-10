@@ -90,6 +90,25 @@ near(Bayes.calcular(ca).post[0].p, lh0 / (lh0 + 0.5));
 ca.evidencia[0].aux.h0.a = 'otra';
 near(Bayes.calcular(ca).post[0].p, 0.1 / 0.6);
 
+// Varios evaluadores: banda (centro propio), peso igual con escuelas, lectura sola
+var cv = caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 0.8 }, { v: 0.2 }] }]);
+cv.lecturas = [{ id: 'l1', nombre: 'A', escuela: 'x', lik: { e0: { h0: { v: 0.2 }, h1: { v: 0.8 } } } },
+               { id: 'l2', nombre: 'B', escuela: 'x', lik: { e0: { h0: { v: 0.2 }, h1: { v: 0.8 } } } }];
+r = Bayes.calcular(cv);
+near(r.post[0].p, 0.8);                    // banda: el centro es la lectura propia
+assert(r.post[0].lo < 0.25 && r.post[0].hi > 0.79, 'el desacuerdo ensancha la banda');
+assert.strictEqual(r.desacuerdos, 2);
+near(Bayes.calcular(cv, { lectura: 'l1' }).post[0].p, 0.2);
+near(Bayes.calcular(cv, { lectura: '' }).post[0].p, 0.8);
+cv.desacuerdo = 'igual';                   // dos de la misma escuela son una voz: 0,8 y 0,2 pesan igual
+near(Bayes.calcular(cv).post[0].p, 0.5);
+cv.lecturas[1].escuela = 'y';              // de escuelas distintas, son dos voces contra una
+var g0 = Math.exp((Math.log(0.8) + 2 * Math.log(0.2)) / 3), g1 = Math.exp((Math.log(0.2) + 2 * Math.log(0.8)) / 3);
+near(Bayes.calcular(cv).post[0].p, g0 / (g0 + g1));
+cv.desacuerdo = 'propia';
+near(Bayes.calcular(cv).post[0].p, 0.8);
+assert.strictEqual(Bayes.calcular(cv).post[0].hi - Bayes.calcular(cv).post[0].lo < 1e-9, true);
+
 // Cien datos fuertes no se van a NaN (logaritmos)
 var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));

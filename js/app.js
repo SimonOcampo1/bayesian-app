@@ -333,7 +333,7 @@
     if (!sell) {
       // sin este dato y lo que cuelga de él: los subordinados no se sostienen sin su raíz
       var fuera = [e].concat(descendientes(c, e));
-      var sin = Bayes.calcular({ hipotesis: H, evidencia: c.evidencia.filter(function (x) { return fuera.indexOf(x) < 0; }) });
+      var sin = Bayes.calcular({ hipotesis: H, lecturas: c.lecturas, desacuerdo: c.desacuerdo, evidencia: c.evidencia.filter(function (x) { return fuera.indexOf(x) < 0; }) });
       var L = r.lider;
       cambio = '<p class="mh__banda">Sin este dato' + (fuera.length > 1 ? ' y los ' + (fuera.length - 1) + ' que dependen de él' : '') + ', «' + esc(H[L].nombre) + '» pasaría de ' + pct(r.post[L].p) + ' a ' + pct(sin.post[L].p) + '.</p>';
     }
@@ -549,7 +549,8 @@
      proporcional al valor. `ref` identifica qué se está fijando. */
   function selector(escala, entrada, ref, color, grande) {
     var niveles = ESCALAS[escala];
-    var actual = entrada && entrada.v != null && entrada.v !== '' ? null : (entrada && entrada.n) || (escala === 'credencia' ? 'c5' : 'e4');
+    var sinCargar = !entrada && ref.indexOf('lec:') === 0; // lectura ajena sin este peso: cuenta la propia
+    var actual = sinCargar || (entrada && entrada.v != null && entrada.v !== '') ? null : (entrada && entrada.n) || (escala === 'credencia' ? 'c5' : 'e4');
     var tab = actual || (escala === 'credencia' ? 'c5' : 'e4'); // con número, se entra por el nivel neutral
     var fichas = niveles.map(function (n) {
       var on = n.k === actual;
@@ -565,7 +566,7 @@
       '<div class="sel__eje" aria-hidden="true"><span>' + (escala === 'credencia' ? 'improbable' : 'lo excluye') + '</span><span>' +
         (escala === 'credencia' ? 'cierta' : 'lo implica') + '</span>' + (escala === 'expectativa' ? '<span class="sel__eje-x">?</span>' : '') + '</div>' +
       '<label class="sel__num"><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label>' +
-      '<p class="sel__leyenda" data-leyenda>' + leyenda(escala, entrada, grande) + '</p>' +
+      '<p class="sel__leyenda" data-leyenda>' + (sinCargar ? '<b>Sin cargar</b>: para esta lectura cuenta la tuya.' : leyenda(escala, entrada, grande)) + '</p>' +
       '</div>';
   }
 
@@ -633,7 +634,7 @@
     '<span class="dist-g__guias" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></span></div>';
   }
 
-  var PESTANAS_RES = [['tray', 'Trayectoria'], ['sens', 'Sensibilidad'], ['imp', 'Influencia'], ['bit', 'Bitácora']];
+  var PESTANAS_RES = [['tray', 'Trayectoria'], ['sens', 'Sensibilidad'], ['imp', 'Influencia'], ['lec', 'Lecturas'], ['bit', 'Bitácora']];
 
   function resultados(c, r) {
     var H = c.hipotesis;
@@ -654,6 +655,7 @@
 
     var avisos = [];
     if (r.inescrutables) avisos.push(r.inescrutables + ' verosimilitud' + (r.inescrutables > 1 ? 'es inescrutables' : ' inescrutable') + ': la banda muestra lo que cuestan (Climenhaga 2025).');
+    if (r.desacuerdos) avisos.push(r.desacuerdos + (r.desacuerdos > 1 ? ' pesos' : ' peso') + ' con desacuerdo entre evaluadores: la banda lo muestra en vez de llevarlo a 50 % (VII.6). <button type="button" class="ev__enlace" data-accion="resTab" data-t="lec">Ver las lecturas</button>');
     var activas = H.filter(function (h) { return Bayes.presuncion(h) > 1; });
     if (activas.length) {
       var sp = Bayes.calcular(c, { presunciones: false }), dPres = Math.abs(r.post[a].p - sp.post[a].p);
@@ -666,7 +668,7 @@
     });
     if (dPrior > 0.15) avisos.push('Con priors iguales, «' + esc(H[a].nombre) + '» cambia ' + Math.round(dPrior * 100) + ' puntos: el prior está decidiendo buena parte del resultado.');
 
-    var tabs = PESTANAS_RES.filter(function (t) { return t[0] !== 'bit' || c.revelado; });
+    var tabs = PESTANAS_RES.filter(function (t) { return (t[0] !== 'bit' || c.revelado) && (t[0] !== 'lec' || (c.lecturas || []).length); });
     if (!tabs.some(function (t) { return t[0] === ui.resTab; })) ui.resTab = 'tray';
 
     var panel;
@@ -678,6 +680,7 @@
       '<p class="res__nota">Mismos datos, dos puntos de partida. Si las barras se parecen, decide la evidencia; si no, decide el prior' +
       (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>';
     else if (ui.resTab === 'imp') panel = influencia(c, r, a);
+    else if (ui.resTab === 'lec') panel = lecturasPanel(c, r);
     else panel = bitacora(c);
 
     return '' +
@@ -706,6 +709,31 @@
     var igualQueUni = sin.post.every(function (x, i) { return Math.abs(x.p - uni.post[i].p) < 0.0005; }); // ya está en «Priors iguales»
     return (decl.some(function (h) { return h.pres.on; }) && !igualQueUni ? fila('Sin presunciones', sin) : '') +
       decl.map(function (h) { return fila('Sólo la de ' + esc(h.nombre), Bayes.calcular(c, { presunciones: h.id })); }).join('');
+  }
+
+  /* Las lecturas lado a lado: el resultado de cada una sola, el combinado, y
+     dónde más discrepan (la razón entre el peso más alto y el más bajo). */
+  function lecturasPanel(c, r) {
+    var H = c.hipotesis, ls = c.lecturas || [];
+    var fila = function (et, post) { return '<div class="dist"><span class="dist__et">' + et + '</span>' + barraApilada(post.map(function (x) { return x.p; }), H) + '</div>'; };
+    var disc = c.evidencia.map(function (e, k) {
+      var peor = 1;
+      H.forEach(function (h) {
+        var ps = [Bayes.valor(likDe(c, e, h, null), 'expectativa').p].concat(ls.map(function (l) { var en = likDe(c, e, h, l); return en ? Bayes.valor(en, 'expectativa').p : null; }).filter(function (x) { return x != null; }));
+        peor = Math.max(peor, Math.max.apply(null, ps) / Math.min.apply(null, ps));
+      });
+      return { e: e, k: k, f: peor };
+    }).filter(function (o) { return o.f > 1.05; }).sort(function (a, b) { return b.f - a.f; }).slice(0, 6);
+    var modo = MODOS.filter(function (m) { return m[0] === (c.desacuerdo || 'banda'); })[0][1];
+    return fila('Tu lectura', Bayes.calcular(c, { lectura: '' }).post) +
+      ls.map(function (l) { return fila(esc(l.nombre || 'Sin nombre') + (l.escuela ? ' <small>' + esc(l.escuela) + '</small>' : ''), Bayes.calcular(c, { lectura: l.id }).post); }).join('') +
+      fila('Combinado', r.post) +
+      '<p class="res__nota">Combinado: ' + esc(modo.toLowerCase()) + '. Donde una lectura no cargó un peso, cuenta la tuya.</p>' +
+      (disc.length ? '<h3 class="res__t">Dónde más discrepan</h3><div class="imps">' + disc.map(function (o) {
+        return '<button type="button" class="imp" data-accion="selDato" data-id="' + o.e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(o.e.titulo || 'Sin título') + '</span>' +
+          '<span class="imp__v">×' + (o.f >= 10 ? Math.round(o.f) : o.f.toLocaleString('es', { maximumFractionDigits: 1 })) + '</span></button>';
+      }).join('') + '</div><p class="res__nota">Cuántas veces más espera el dato la lectura más alta que la más baja, en la hipótesis donde más difieren.</p>' :
+      '<p class="vacio">Todavía no hay pesos en desacuerdo.</p>');
   }
 
   /* Las auxiliares en uso, en la sensibilidad: el resultado sin cada una. */
@@ -838,15 +866,21 @@
         '<div class="seccion__barra"><p class="seccion__ayuda">Excluyentes entre sí. Su prior: qué tan probable es cada una antes de los datos. <a href="#enciclopedia/priors">¿De dónde sale un prior?</a></p>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addHip">' + icono('mas') + 'Hipótesis</button></div>' +
         '<div class="hips">' + c.hipotesis.map(function (h) { return tarjetaHip(c, h); }).join('') + '</div>' +
+        evaluadoresHtml(c) +
       '</section>'
     :
       '<section class="seccion">' +
         '<div class="seccion__barra"><p class="seccion__ayuda">Para cada dato y cada hipótesis: <i>si esta fuera verdadera, ¿cuánto esperaría encontrar esto?</i> <a href="#enciclopedia/escalas">Las escalas</a></p>' +
-        '<div class="seccion__acc"><div class="seg" role="group" aria-label="Vista de la evidencia">' +
+        '<div class="seccion__acc">' +
+          ((c.lecturas || []).length ? '<label class="pesa"><span>Pesa</span><select data-pesa aria-label="De quién son los pesos que se cargan"><option value="">Tu lectura</option>' +
+            c.lecturas.map(function (l) { return '<option value="' + l.id + '"' + (activa(c) === l ? ' selected' : '') + '>' + esc(l.nombre || 'Sin nombre') + '</option>'; }).join('') + '</select></label>' : '') +
+          '<div class="seg" role="group" aria-label="Vista de la evidencia">' +
           '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
           '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button>' +
           '<button type="button" data-accion="vistaEv" data-v="red" aria-pressed="' + (ui.vistaEv === 'red') + '">Diagrama</button></div>' +
         '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
+        (activa(c) && ui.vistaEv !== 'red' ? '<p class="lec-activa">Cargando la lectura de <b>' + esc(activa(c).nombre || 'sin nombre') + '</b>' + (activa(c).escuela ? ' (' + esc(activa(c).escuela) + ')' : '') +
+          '. Lo que se elija acá es suyo, no tuyo. <button type="button" class="ev__enlace" data-accion="pesarComo" data-id="">Volver a tu lectura</button></p>' : '') +
         (ui.vistaEv === 'red' ? red(c) :
         filtros(c) +
         (ui.vistaEv === 'matriz' ? matriz(c, lista) :
@@ -955,11 +989,11 @@
     return '<span class="mz__l">' + esc(n.nombre) + '</span><span class="mz__p">' + (n.inescrutable ? '?' : pct(n.p)) + '</span>';
   }
   function celda(e, h) {
-    var en = e.lik && e.lik[h.id], esNum = en && en.v != null && en.v !== '';
+    var c = caso(), en = likDe(c, e, h, activa(c)), esNum = en && en.v != null && en.v !== '';
     var actual = esNum ? '=' : (en && en.n) || 'e4';
     return '<span class="mz__c' + (actual === 'ex' ? ' x' : '') + '" role="cell" style="' + celdaEstilo(h, en) + '">' + celdaTexto(en) +
       (Bayes.auxDe(e, h) ? '<b class="mz__a" title="Lo absorbe «' + esc(Bayes.auxDe(e, h).a.nombre || 'una auxiliar') + '»: la celda es el peso sin ella">A</b>' : '') +
-      '<select data-celda="lik:' + e.id + ':' + h.id + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
+      '<select data-celda="' + refPeso(c, e, h) + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
       ESCALAS.expectativa.map(function (n) { return '<option value="' + n.k + '"' + (n.k === actual ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') +
       opcionNumero(en) + '</select></span>';
   }
@@ -975,10 +1009,10 @@
   /* Pone una celda al día con lo guardado, sin reemplazar el desplegable (así
      no se corta la búsqueda por inicial a medio escribir). Y su calor en la lista. */
   function repintarCelda(c, ref, foco) {
-    var pc = ref.split(':'), e = dato(c, pc[1]), h = hip(c, pc[2]);
+    var rr = deRef(c, ref), e = rr.e, h = rr.h;
     var sel = $('[data-celda="' + ref + '"]');
     if (!sel || !e || !h) return;
-    var cel = sel.parentNode, en = e.lik && e.lik[h.id], esNum = en && en.v != null && en.v !== '';
+    var cel = sel.parentNode, en = likDe(c, e, h, rr.l), esNum = en && en.v != null && en.v !== '';
     cel.style.cssText = celdaEstilo(h, en);
     cel.classList.toggle('x', !esNum && !!en && en.n === 'ex');
     $$('.mz__l, .mz__p', cel).forEach(function (x) { x.remove(); });
@@ -992,9 +1026,9 @@
 
   /* El número directo desde la matriz: 0–1, con coma o punto; «30 %» o «30» es 0,3. */
   function numeroCelda(ref, inicial) {
-    var c = caso(), pc = ref.split(':'), e = dato(c, pc[1]), h = hip(c, pc[2]);
+    var c = caso(), rr = deRef(c, ref), e = rr.e, h = rr.h;
     repintarCelda(c, ref); // la celda vuelve a mostrar lo guardado hasta que se acepte
-    var en = e.lik && e.lik[h.id];
+    var en = likDe(c, e, h, rr.l);
     var v = inicial != null ? inicial : en && en.v != null && en.v !== '' ? num(en.v) : '';
     pedir({
       titulo: 'Valor numérico',
@@ -1075,6 +1109,51 @@
     '</article>';
   }
 
+  /* Lecturas de otros evaluadores (VII.6). La activa es la que se está cargando
+     en la ficha y la matriz; sin activa, la propia. */
+  function lectura(c, id) { return (c.lecturas || []).filter(function (l) { return l.id === id; })[0] || null; }
+  function activa(c) { return (ui.lectura && lectura(c, ui.lectura)) || null; }
+  function likDe(c, e, h, l) { return l ? l.lik && l.lik[e.id] && l.lik[e.id][h.id] : e.lik && e.lik[h.id]; }
+  function cargados(c, l) { var n = 0; Object.keys(l.lik || {}).forEach(function (k) { if (dato(c, k)) n += Object.keys(l.lik[k]).length; }); return n; }
+  /* La ref de un peso, y de vuelta: 'lik:e:h' o 'lec:l:e:h'. */
+  function refPeso(c, e, h) { var l = activa(c); return l ? 'lec:' + l.id + ':' + e.id + ':' + h.id : 'lik:' + e.id + ':' + h.id; }
+  function deRef(c, ref) {
+    var p = ref.split(':'), o = p[0] === 'lec' ? 1 : 0;
+    return { l: o ? lectura(c, p[1]) : null, e: dato(c, p[1 + o]), h: hip(c, p[2 + o]) };
+  }
+  var MODOS = [['banda', 'Tu lectura al centro; el desacuerdo ensancha la banda'], ['igual', 'Peso igual (Matheson): cada escuela, una voz'], ['propia', 'Sólo tu lectura']];
+
+  function evaluadoresHtml(c) {
+    var ls = c.lecturas || [];
+    return '<section class="evals">' +
+      '<h3 class="res__t">Evaluadores <small>(VII.6)</small></h3>' +
+      '<p class="seccion__ayuda">Otras lecturas de la misma evidencia: un especialista, otra tradición, vos mismo en otro momento. Cada una carga sus propios pesos («Pesa:», en la evidencia). Los de una misma escuela cuentan como una sola voz.</p>' +
+      (ls.length ? '<label class="ev__dep evals__modo"><span>Cómo entra el desacuerdo</span><select data-desacuerdo>' + MODOS.map(function (m) {
+        return '<option value="' + m[0] + '"' + ((c.desacuerdo || 'banda') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
+      }).join('') + '</select></label>' : '') +
+      ls.map(function (l) {
+        return '<div class="eval" data-lec="' + l.id + '">' +
+          '<input class="aux__nombre" data-lcampo="nombre" value="' + esc(l.nombre) + '" placeholder="Nombre: «Shoemaker»" aria-label="Nombre del evaluador">' +
+          '<input class="eval__esc" data-lcampo="escuela" value="' + esc(l.escuela) + '" placeholder="Escuela o tradición" aria-label="Escuela">' +
+          '<span class="eval__n">' + cargados(c, l) + ' pesos</span>' +
+          '<button type="button" class="btn btn--chico" data-accion="pesarComo" data-id="' + l.id + '">Cargar sus pesos</button>' +
+          '<button type="button" class="quitar" data-accion="quitarLec" title="Quitar el evaluador" aria-label="Quitar el evaluador">×</button></div>';
+      }).join('') +
+      '<button type="button" class="btn btn--chico" data-accion="addLec">+ Evaluador</button></section>';
+  }
+
+  /* Junto a cada peso, cómo lo pesaron las demás lecturas. */
+  function otrasLecturas(c, e, h) {
+    var ls = c.lecturas || [], l0 = activa(c);
+    if (!ls.length) return '';
+    var items = (l0 ? [{ n: 'Tu lectura', en: likDe(c, e, h, null), siempre: true }] : []).concat(ls.filter(function (l) { return l !== l0; }).map(function (l) {
+      return { n: l.nombre || 'Sin nombre', en: likDe(c, e, h, l) };
+    }));
+    return '<p class="lecs">' + items.map(function (x) {
+      return '<span><i>' + esc(x.n) + '</i> ' + (x.en || x.siempre ? esc(nivelTxt(x.en, 'expectativa')) : '—') + '</span>';
+    }).join('') + '</p>';
+  }
+
   /* Auxiliares (VII.4): lo que la hipótesis necesita para absorber un dato
      adverso. Cada una con su P(A | H) fijado por lo que la teoría decía antes del
      dato, y la pregunta de Schindler: ¿la pedía la teoría antes? */
@@ -1134,15 +1213,15 @@
       fuentesHtml(c, e) +
       estructuraHtml(c, e) +
       '<div class="ev__filas">' + c.hipotesis.map(function (h) {
-        var x = Bayes.auxDe(e, h);
+        var x = activa(c) ? null : Bayes.auxDe(e, h); // las lecturas ajenas pesan sin auxiliares
         return '<div class="ev__fila" style="--c:' + h.color + '"><span class="ev__h"><i></i>' + esc(h.nombre) +
             (x ? '<small class="ev__sinaux">sin «' + esc(x.a.nombre || 'la auxiliar') + '»</small>' : '') + '</span>' +
-          selector('expectativa', e.lik && e.lik[h.id], 'lik:' + e.id + ':' + h.id, h.color) + '</div>' +
+          '<div class="ev__pesos">' + selector('expectativa', likDe(c, e, h, activa(c)), refPeso(c, e, h), h.color) + otrasLecturas(c, e, h) + '</div></div>' +
           (x ? '<div class="ev__fila ev__fila--aux" style="--c:' + h.color + '"><span class="ev__h"><small>con «' + esc(x.a.nombre || 'la auxiliar') + '» · ' +
               '<span class="ev__pa">P(A | H) ' + pct(Bayes.valor(x.a.prior, 'credencia').p) + '</span> · ' +
               '<button type="button" class="ev__enlace" data-accion="quitarAbs" data-h="' + h.id + '">no la usa</button></small></span>' +
             selector('expectativa', x.lik, 'aux:' + e.id + ':' + h.id, h.color) + '</div>' :
-           (h.aux || []).length ? '<div class="ev__absorbe"><select data-absorbe="' + h.id + '" aria-label="Auxiliar de ' + esc(h.nombre) + ' que absorbe este dato"><option value="">' + esc(h.nombre) + ': ¿lo absorbe una auxiliar?</option>' +
+           (h.aux || []).length && !activa(c) ? '<div class="ev__absorbe"><select data-absorbe="' + h.id + '" aria-label="Auxiliar de ' + esc(h.nombre) + ' que absorbe este dato"><option value="">' + esc(h.nombre) + ': ¿lo absorbe una auxiliar?</option>' +
               h.aux.map(function (a) { return '<option value="' + a.id + '">' + esc(a.nombre || 'Sin nombre') + '</option>'; }).join('') + '</select></div>' : '');
       }).join('') + '</div>' +
       '<div class="ev__pie">' +
@@ -1730,6 +1809,11 @@
       e.lik = e.lik || {};
       anotar(c, '«' + (e.titulo || 'dato') + '» bajo «' + hh.nombre + '»: ' + nivelTxt(e.lik[p[2]], 'expectativa') + ' → ' + nivelTxt(entrada, 'expectativa'));
       e.lik[p[2]] = entrada;
+    } else if (p[0] === 'lec') {
+      var l = lectura(c, p[1]), el = dato(c, p[2]), hl = hip(c, p[3]);
+      l.lik = l.lik || {}; l.lik[p[2]] = l.lik[p[2]] || {};
+      anotar(c, 'Lectura de «' + (l.nombre || 'evaluador') + '», «' + (el.titulo || 'dato') + '» bajo «' + hl.nombre + '»: ' + nivelTxt(l.lik[p[2]][p[3]], 'expectativa') + ' → ' + nivelTxt(entrada, 'expectativa'));
+      l.lik[p[2]][p[3]] = entrada;
     } else if (p[0] === 'aux') {
       var ea = dato(c, p[1]), ha = hip(c, p[2]), xa = ea.aux[p[2]];
       anotar(c, '«' + (ea.titulo || 'dato') + '» bajo «' + ha.nombre + '» con su auxiliar: ' + nivelTxt(xa.lik, 'expectativa') + ' → ' + nivelTxt(entrada, 'expectativa'));
@@ -1833,6 +1917,7 @@
         pedir({ titulo: '¿Quitar «' + h.nombre + '»?', texto: 'Se pierden su prior y lo que esperaba de cada dato.', aceptar: 'Quitar hipótesis', peligro: true }, function () {
           c.hipotesis = c.hipotesis.filter(function (x) { return x !== h; });
           c.evidencia.forEach(function (e) { if (e.lik) delete e.lik[h.id]; if (e.aux) delete e.aux[h.id]; });
+          (c.lecturas || []).forEach(function (l) { Object.keys(l.lik || {}).forEach(function (k) { delete l.lik[k][h.id]; }); });
           anotar(c, 'Hipótesis quitada: «' + h.nombre + '»');
           guardar(); pintar();
         });
@@ -1850,6 +1935,7 @@
           var ki = c.evidencia.indexOf(e);
           c.evidencia = c.evidencia.filter(function (x) { return x !== e; });
           c.evidencia.forEach(function (x) { if (x.raiz === e.id) delete x.raiz; }); // sus subordinados quedan sueltos
+          (c.lecturas || []).forEach(function (l) { if (l.lik) delete l.lik[e.id]; });
           var vecino = c.evidencia[Math.min(ki, c.evidencia.length - 1)];
           ui.sel = vecino ? vecino.id : null;
           anotar(c, 'Dato quitado: «' + (e.titulo || 'sin título') + '»');
@@ -1887,6 +1973,25 @@
         var abierta = b.closest('dialog'); if (abierta) abierta.close();
         modalDato(c, b.dataset.id, ev); return;
       case 'redZoom': var sv = $('[data-red] svg'); if (sv && sv._zoom) sv._zoom(+b.dataset.z); return;
+      case 'addLec':
+        c.lecturas = (c.lecturas || []).concat([{ id: uid(), nombre: '', escuela: '', lik: {} }]);
+        guardar(); pintar();
+        var nl = $$('.eval .aux__nombre').pop(); if (nl) nl.focus({ preventScroll: true });
+        return;
+      case 'quitarLec':
+        var lq = lectura(c, b.closest('[data-lec]').dataset.lec);
+        var sacar = function () {
+          c.lecturas = c.lecturas.filter(function (x) { return x !== lq; });
+          if (ui.lectura === lq.id) ui.lectura = null;
+          anotar(c, 'Evaluador quitado: «' + (lq.nombre || 'sin nombre') + '»');
+          guardar(); pintar();
+        };
+        if (cargados(c, lq)) pedir({ titulo: '¿Quitar a «' + (lq.nombre || 'este evaluador') + '»?', texto: 'Se pierden sus ' + cargados(c, lq) + ' pesos. Se puede deshacer mientras la pestaña siga abierta.', aceptar: 'Quitar', peligro: true }, sacar);
+        else sacar();
+        return;
+      case 'pesarComo':
+        ui.lectura = b.dataset.id || null; ui.tab = 'ev';
+        pintar(); return;
       case 'addAux':
         var hx = hip(c, card.dataset.h);
         hx.aux = (hx.aux || []).concat([{ id: uid(), nombre: '', prior: { n: 'c5' }, antes: '', nota: '' }]);
@@ -1992,6 +2097,12 @@
       var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
       if (lt) lt.textContent = t.value || 'Sin título';
       guardar(t); return;
+    }
+    if (t.dataset.lcampo) {
+      lectura(c, t.closest('[data-lec]').dataset.lec)[t.dataset.lcampo] = t.value;
+      guardar(t);
+      if (t.dataset.lcampo === 'escuela') refrescar(); // la escuela decide cuántas voces son
+      return;
     }
     if (t.dataset.acampo === 'nombre' || t.dataset.acampo === 'nota') {
       var hv = hip(c, t.closest('[data-h]').dataset.h);
@@ -2106,6 +2217,11 @@
         return;
       }
       aplicar(); return;
+    }
+    if (t.hasAttribute('data-pesa')) { ui.lectura = t.value || null; pintar(); return; }
+    if (t.hasAttribute('data-desacuerdo')) {
+      anotar(c, 'Desacuerdo entre evaluadores: ' + (c.desacuerdo || 'banda') + ' → ' + t.value);
+      c.desacuerdo = t.value; guardar(); refrescar(); return;
     }
     if (t.dataset.absorbe) {
       if (!t.value) return;
@@ -2238,6 +2354,11 @@
     return 'Razón ' + $('.razon__v', d).textContent + '. ' + $('.razon__d', d).textContent;
   }
   function depTxt(e) { return (e.dep || 'ind') === 'ind' ? '' : ESCALAS.nivel('dependencia', e.dep).nombre; }
+  function lecturasTxt(c, e) {
+    return (c.lecturas || []).filter(function (l) { return l.lik && l.lik[e.id] && Object.keys(l.lik[e.id]).length; }).map(function (l) {
+      return 'Lectura de ' + (l.nombre || 'sin nombre') + ': ' + c.hipotesis.map(function (h) { var en = likDe(c, e, h, l); return h.nombre + ' ' + (en ? nivelTxt(en, 'expectativa').toLowerCase() : '—'); }).join(', ') + '.';
+    });
+  }
   function auxTxt(h) {
     return (h.aux || []).map(function (a) {
       return ' Auxiliar «' + (a.nombre || 'sin nombre') + '»: P(A | H) ' + nivelTxt(a.prior, 'credencia').toLowerCase() +
@@ -2290,6 +2411,7 @@
         var xi = Bayes.auxDe(e, h);
         L.push('| ' + celda(h.nombre) + ' | ' + nivelTxt(e.lik && e.lik[h.id], 'expectativa') + (xi ? '; con «' + celda(xi.a.nombre) + '»: ' + nivelTxt(xi.lik, 'expectativa') : '') + ' |');
       });
+      lecturasTxt(c, e).forEach(function (t) { L.push('*' + t + '*'); });
       L.push('');
       var meta = [raizDe(c, e) ? 'Condicionado a ' + etiqueta(c, raizDe(c, e)) : depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
       if (meta) L.push('*' + meta + '*', '');
@@ -2332,6 +2454,7 @@
             var xi = Bayes.auxDe(e, h);
             return '<span>' + punto(h) + esc(h.nombre) + ': <b>' + esc(nivelTxt(e.lik && e.lik[h.id], 'expectativa')) + '</b>' + (xi ? '; con «' + esc(xi.a.nombre) + '»: <b>' + esc(nivelTxt(xi.lik, 'expectativa')) + '</b>' : '') + '</span>';
           }).join('') + '</p>' +
+          lecturasTxt(c, e).map(function (t) { return '<p class="inf__meta">' + esc(t) + '</p>'; }).join('') +
           (meta ? '<p class="inf__meta">' + esc(meta) + '</p>' : '') +
           '<p class="inf__nota">' + (esc((e.nota || '').trim()) || '<em>Sin nota.</em>') + '</p>' +
           (fuentesTxt(e).length ? '<ul class="inf__fuentes">' + fuentesTxt(e).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
@@ -2414,13 +2537,24 @@
         p = evs.filter(function (y) { return y.id === p.raiz; })[0];
       }
     });
+    var hid = {};
+    x.hipotesis.slice(0, 12).forEach(function (h, i) { if (h && h.id != null) hid[h.id] = hips[i].id; });
+    var lecs = (Array.isArray(x.lecturas) ? x.lecturas : []).slice(0, 20).filter(function (l) { return l && typeof l === 'object'; }).map(function (l) {
+      var lik = {};
+      if (l.lik && typeof l.lik === 'object') Object.keys(l.lik).forEach(function (k) {
+        if (!eid[k] || !l.lik[k] || typeof l.lik[k] !== 'object') return;
+        Object.keys(l.lik[k]).forEach(function (hk) { var en = hid[hk] && ent(l.lik[k][hk]); if (en) { lik[eid[k]] = lik[eid[k]] || {}; lik[eid[k]][hid[hk]] = en; } });
+      });
+      return { id: idDe(l.id), nombre: s(l.nombre, 120), escuela: s(l.escuela, 120), lik: lik };
+    });
     var rv = x.revelado && fechaOk(x.revelado.t) ? { t: x.revelado.t, post: (Array.isArray(x.revelado.post) ? x.revelado.post : []).slice(0, 12).map(function (p) { return Math.min(1, Math.max(0, +p || 0)); }) } : null;
     var it = x.intuicion && x.intuicion.h != null && mapa[x.intuicion.h] ? { h: mapa[x.intuicion.h], n: s(x.intuicion.n, 8) } : null;
     var bit = (Array.isArray(x.bitacora) ? x.bitacora : []).slice(0, 200)
       .filter(function (b) { return b && fechaOk(b.t); }).map(function (b) { return { t: b.t, texto: s(b.texto, 400) }; });
     var pl = CASOS.plantillas.some(function (p) { return p.id === x.plantilla; }) ? x.plantilla : undefined;
     return { id: idCaso, plantilla: pl, titulo: s(x.titulo, 200) || 'Caso importado', desc: s(x.desc, 3000), hipotesis: hips, evidencia: evs,
-      sellado: !!x.sellado, revelado: rv, intuicion: it, bitacora: bit };
+      sellado: !!x.sellado, revelado: rv, intuicion: it, bitacora: bit,
+      lecturas: lecs.length ? lecs : undefined, desacuerdo: ['igual', 'propia'].indexOf(x.desacuerdo) >= 0 ? x.desacuerdo : undefined };
   }
 
   $('#importar').addEventListener('change', function () {
