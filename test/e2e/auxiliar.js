@@ -26,11 +26,11 @@ const path = require('path'), fs = require('fs');
       // la hipótesis: efecto, marcarla ad hoc, aviso
       await p.click('[data-accion=tab][data-t=hip]'); await p.waitForTimeout(300);
       console.log(n, 'uso      ', await p.evaluate(() => document.querySelector('[data-h=cat] .aux__uso').textContent));
-      await p.selectOption('[data-h=cat] [data-acampo=antes]', 'no'); await p.waitForTimeout(250);
+      await p.click('[data-h=cat] [data-accion=auxAntes][data-v=no]'); await p.waitForTimeout(250);
       console.log(n, 'aviso    ', await p.evaluate(() => [...document.querySelectorAll('.avisos p')].map(x => x.textContent).find(t => /ad hoc/.test(t))?.slice(0, 120)));
       await p.selectOption('[data-h=cat] [data-acampo=prior]', 'c2'); await p.waitForTimeout(250);
       console.log(n, 'prior bajo', await p.evaluate(() => [document.querySelector('.dist-g__t b')?.textContent, document.querySelector('[data-h=cat] [data-auxefecto]').textContent]));
-      await p.evaluate(() => window.lenis ? lenis.scrollTo('[data-h=cat] .auxs', { immediate: true, offset: -300 }) : 0); await p.waitForTimeout(300);
+      await p.evaluate(() => window.lenis ? lenis.scrollTo('[data-h=cat] .ajustes', { immediate: true, offset: -200 }) : 0); await p.waitForTimeout(300);
       await p.screenshot({ path: path.join(__dirname, 'capturas', 'auxiliar-hip.png') });
       // sensibilidad
       await p.evaluate(() => document.querySelector('[data-accion=resTab][data-t=sens]').click()); await p.waitForTimeout(250);

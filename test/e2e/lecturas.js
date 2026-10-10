@@ -15,7 +15,7 @@ const path = require('path');
     // declarar un evaluador
     await p.click('[data-accion=tab][data-t=hip]'); await p.waitForTimeout(250);
     await p.click('[data-accion=addLec]'); await p.waitForTimeout(250);
-    await p.keyboard.type('Pérez'); await p.fill('.eval__esc', 'Escuela A');
+    await p.keyboard.type('Pérez'); await p.fill('.eval__esc', 'Escuela A'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
     await p.click('[data-accion=pesarComo]'); await p.waitForTimeout(400);
     console.log(n, 'activa    ', await p.evaluate(() => [document.querySelector('.lec-activa')?.textContent.slice(0, 40), document.querySelector('[data-pesa]').value !== '', document.querySelector('.ev .sel').dataset.ref.slice(0, 4)]));
     // Pérez espera la primera extracción mucho más bajo U1
@@ -39,18 +39,18 @@ const path = require('path');
       // un segundo evaluador de la misma escuela con lo mismo; peso igual: una voz
       await p.click('[data-accion=tab][data-t=hip]'); await p.waitForTimeout(250);
       await p.click('[data-accion=addLec]'); await p.waitForTimeout(250);
-      await p.keyboard.type('Gómez'); await p.fill('.eval >> nth=1 >> .eval__esc', 'Escuela A');
+      await p.keyboard.type('Gómez'); await p.waitForTimeout(100); await p.fill('.eval >> nth=1 >> .eval__esc', 'Escuela A'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
       await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('statera.v1')); }); 
       await p.click('.eval >> nth=1 >> [data-accion=pesarComo]'); await p.waitForTimeout(300);
       await (await p.$$('.ev .ev__fila'))[0].$('.ficha[data-nivel=e8]').then(f => f.click()); await p.waitForTimeout(150);
       await (await p.$$('.ev .ev__fila'))[1].$('.ficha[data-nivel=e2]').then(f => f.click()); await p.waitForTimeout(150);
       await p.click('[data-accion=tab][data-t=hip]'); await p.waitForTimeout(250);
-      await p.selectOption('[data-desacuerdo]', 'igual'); await p.waitForTimeout(250);
+      await p.click('[data-accion=modoDes][data-v=igual]'); await p.waitForTimeout(250);
       const misma = (await res()).u1;
-      await p.fill('.eval >> nth=1 >> .eval__esc', 'Escuela B'); await p.waitForTimeout(250);
+      await p.fill('.eval >> nth=1 >> .eval__esc', 'Escuela B'); await p.keyboard.press('Tab'); await p.waitForTimeout(400);
       const distinta = (await res()).u1;
       console.log(n, 'peso igual', 'misma escuela', misma, '· distintas', distinta);
-      await p.selectOption('[data-desacuerdo]', 'propia'); await p.waitForTimeout(250);
+      await p.click('[data-accion=modoDes][data-v=propia]'); await p.waitForTimeout(250);
       console.log(n, 'sólo propia', JSON.stringify(await res()));
       // viaja por enlace
       const cs = await p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'urna'));

@@ -12,11 +12,11 @@ const path = require('path'), fs = require('fs');
     const est = () => p.evaluate(() => ({
       cat: document.querySelector('.dist-g__t b')?.textContent, efecto: document.querySelector('[data-h=cat] [data-presefecto]')?.textContent,
       aviso: [...document.querySelectorAll('.avisos p')].map(x => x.textContent).find(t => t.startsWith('Presunción')) || null, sw: document.documentElement.scrollWidth }));
-    console.log(n, 'declaradas:', await p.evaluate(() => [...document.querySelectorAll('.pres__nota')].map(x => x.value.slice(0, 28)).join(' | ')));
+    console.log(n, 'declaradas:', await p.evaluate(() => [...document.querySelectorAll('.ajuste__nota')].map(x => x.value.slice(0, 28)).join(' | ')));
     console.log(n, 'apagadas  ', JSON.stringify(await est()));
     await p.click('[data-h=cat] .interruptor--pres'); await p.waitForTimeout(250);
     console.log(n, 'católica  ', JSON.stringify(await est()));
-    await p.selectOption('[data-h=cat] [data-pcampo=n]', 'p10'); await p.waitForTimeout(250);
+    await p.click('[data-h=cat] [data-accion=presN][data-n=p10]'); await p.waitForTimeout(250);
     console.log(n, 'fuerte    ', JSON.stringify(await est()));
     await p.evaluate(() => window.lenis ? lenis.scrollTo('.hips', { immediate: true, offset: -120 }) : 0); await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(__dirname, 'capturas', 'presuncion-' + n + '.png') });

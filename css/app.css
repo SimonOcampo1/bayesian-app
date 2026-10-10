@@ -1017,21 +1017,6 @@ button.mz__t:hover { color: var(--tx); }
   .guia__d { font-size: 0.92rem; }
 }
 
-/* ── Presunción declarada (VII.2) ──────────────────────────────── */
-.pres { margin: 10px 0 0 34px; padding-top: 8px; border-top: 1px solid var(--linea-n); }
-.pres--vacia { border-top: 0; padding-top: 0; }
-.pres__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.pres__cab select { background-color: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.88rem; color: var(--tx-2); }
-.pres__efecto { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--tx-3); font-family: var(--cuerpo); }
-.pres--on .pres__efecto { color: var(--tx-2); }
-.pres .quitar { margin-left: auto; font-size: 1.1rem; }
-.pres__nota { display: block; width: 100%; margin-top: 4px; background: none; border: 0; border-bottom: 1px solid transparent; resize: none; field-sizing: content; overflow: hidden; padding: 4px 0; color: var(--tx-3); font-family: var(--cuerpo); font-size: 0.94rem; font-style: italic; line-height: 1.45; }
-.pres--on .pres__nota { color: var(--tx-2); }
-.pres__nota:focus { outline: none; border-bottom-color: var(--linea-2); }
-.interruptor--pres { font-size: 0.72rem; }
-.rev__pres { margin: 6px 0 0; font-size: 0.86rem; color: var(--rubrica-2); }
-@media (max-width: 640px) { .pres { margin-left: 0; } .pres__efecto { flex-basis: 100%; order: 3; } }
-
 /* ── Estructura de la evidencia: raíz y subordinados ───────────── */
 .ev__cond { margin: 0 0 12px; padding: 8px 12px; background: var(--bg-hondo); border-radius: var(--r); font-size: 0.92rem; color: var(--tx-2); line-height: 1.5; }
 .ev__cond p { margin: 0; }
@@ -1078,17 +1063,7 @@ button.mz__t:hover { color: var(--tx); }
 .mh__acc { display: flex; justify-content: flex-end; margin-top: 16px; }
 .res__t small { font-size: 0.78em; letter-spacing: 0; text-transform: none; color: var(--tx-3); }
 
-/* ── Auxiliares (VII.4) ────────────────────────────────────────── */
-.auxs { margin: 10px 0 0 34px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.aux { align-self: stretch; padding: 8px 0 4px; border-top: 1px solid var(--linea-n); }
-.aux__cab { display: flex; align-items: center; gap: 10px; }
-.aux__eti { flex: none; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tx-3); }
-.aux--adhoc .aux__eti { color: var(--rubrica-2); }
-.aux__nombre { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 3px 0; font-family: var(--display); font-size: 1.1rem; color: var(--tx); }
-.aux__nombre:focus { outline: none; border-bottom-color: var(--linea-2); }
-.aux__fila { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 2px; }
-.aux__fila select { max-width: min(300px, 70vw); }
-.aux__uso { margin: 2px 0 0; font-size: 0.84rem; color: var(--tx-3); }
+/* ── Auxiliares en la ficha del dato (VII.4) ────────────────────────────────────────── */
 .ev__h { flex-wrap: wrap; }
 .ev__h small { display: block; flex-basis: 100%; padding-left: 16px; font-size: 0.72rem; color: var(--tx-3); letter-spacing: .02em; }
 .ev__fila--aux .ev__enlace { font-size: inherit !important; margin: 0 !important; padding: 0; }
@@ -1099,18 +1074,8 @@ button.mz__t:hover { color: var(--tx); }
 .ev__absorbe { margin: -6px 0 8px; }
 .ev__absorbe select { background-color: var(--bg-hondo); border: 1px dashed var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.82rem; color: var(--tx-3); max-width: 100%; }
 .mz__a { position: absolute; top: 2px; right: 4px; font-family: var(--datos); font-weight: 400; font-size: 0.6rem; color: var(--tx-2); pointer-events: none; }
-@media (max-width: 640px) { .auxs { margin-left: 0; } }
 
 /* ── Evaluadores y lecturas (VII.6) ────────────────────────────── */
-.evals { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--linea); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.evals .res__t { margin: 0; }
-.evals .seccion__ayuda { margin: 0; max-width: 72ch; }
-.evals__modo select { max-width: min(420px, 80vw); }
-.eval { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 0; border-bottom: 1px solid var(--linea-n); }
-.eval .aux__nombre { flex: 1 1 200px; }
-.eval__esc { flex: 1 1 160px; min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 3px 0; color: var(--tx-2); font-family: var(--cuerpo); font-size: 0.95rem; font-style: italic; }
-.eval__esc:focus { outline: none; border-bottom-color: var(--linea-2); }
-.eval__n { font-family: var(--datos); font-weight: 300; font-size: 0.8rem; color: var(--tx-3); }
 .pesa { display: inline-flex; align-items: center; gap: 8px; font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--tx-3); }
 .pesa select { background-color: var(--bg-hondo); border: 1px solid var(--linea-2); border-radius: 2px; padding: 5px 8px; font-size: 0.9rem; letter-spacing: 0; text-transform: none; color: var(--tx); max-width: 180px; }
 .lec-activa { margin: -4px 0 12px; padding: 8px 12px; border: 1px solid var(--rubrica-3); border-radius: var(--r); background: rgba(180, 85, 62, .08); font-size: 0.95rem; color: var(--tx-2); }
@@ -1126,5 +1091,97 @@ button.mz__t:hover { color: var(--tx); }
 .quees:hover { color: var(--tx); }
 .pres--vacia { display: flex; align-items: center; gap: 12px; }
 .auxs__pie { display: flex; align-items: center; gap: 12px; }
-.aux__eti .quees, .ev__dep .quees, .pesa .quees, .pres__cab > .quees { margin-left: 2px; font-size: 0.78rem; }
-.pres__cab > .quees { margin-left: -8px; }
+.ajuste__eti .quees, .ev__dep .quees, .pesa .quees, .ajuste__cab > .quees { margin-left: 2px; font-size: 0.78rem; }
+
+/* ── Ajustes declarados de una hipótesis: presunción y auxiliares ─
+   Cada ajuste es una pieza con cabecera, razón escrita y su efecto
+   dibujado. Sin tarjetas anidadas: una línea los separa. */
+.ajustes { margin: 14px 0 0 34px; border-top: 1px solid var(--linea-n); }
+.ajuste { padding: 12px 0; border-bottom: 1px solid var(--linea-n); }
+.ajuste:last-child { border-bottom: 0; }
+.ajuste--vacio { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 10px 0; }
+.ajuste--vacio p { margin: 0; flex: 1 1 260px; font-size: 0.9rem; line-height: 1.45; color: var(--tx-3); }
+.ajuste--vacio b { font-weight: 500; color: var(--tx-2); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; margin-right: 6px; }
+.ajuste__cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.ajuste__cab > .quitar { margin-left: auto; font-size: 1.1rem; }
+.ajuste__cab > .quees { margin-left: -8px; }
+.ajuste__eti { flex: none; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tx-2); }
+.aux--adhoc .ajuste__eti { color: var(--rubrica-2); }
+.ajuste__nota {
+  display: block; width: 100%; margin: 8px 0 0; padding: 2px 0 2px 14px; border: 0; resize: none; field-sizing: content; overflow: hidden;
+  color: var(--tx-3); font-family: var(--cuerpo); font-size: 0.95rem; font-style: italic; line-height: 1.5;
+  background: linear-gradient(var(--linea-2), var(--linea-2)) 0 0 / 1px 100% no-repeat;
+}
+.ajuste__nota:focus { outline: none; color: var(--tx); background-image: linear-gradient(var(--rubrica-2), var(--rubrica-2)); }
+.pres--on .ajuste__nota { color: var(--tx-2); }
+.ajuste__mas { padding: 10px 0 2px; }
+.interruptor--pres { font-size: 0.72rem; }
+.pres:not(.pres--on) .chips, .pres:not(.pres--on) .efecto { opacity: .55; transition: opacity .2s; }
+
+/* fichas de opción: tres o cuatro elecciones cortas, sin desplegable */
+.chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  background: none; border: 1px solid var(--linea-n); border-radius: 999px; padding: 3px 11px; cursor: pointer;
+  font-family: var(--cuerpo); font-size: 0.86rem; color: var(--tx-3); transition: color .2s, border-color .2s, background .2s;
+}
+.chip b { font-family: var(--datos); font-weight: 400; font-size: 0.8rem; color: inherit; }
+.chip:hover { color: var(--tx); border-color: var(--linea-2); background: rgba(246, 246, 242, .03); }
+.chip.on { color: var(--tx); border-color: var(--rubrica-2); background: rgba(180, 85, 62, .16); }
+.chip--adhoc.on { border-color: var(--rubrica); background: rgba(180, 85, 62, .26); }
+.chip--dato { padding: 1px 9px; margin-left: 4px; font-family: var(--display); color: var(--rubrica-2); }
+
+/* el efecto: pista con «sin» (hueco) y «con» (lleno) */
+.efecto { display: grid; grid-template-columns: auto minmax(80px, 1fr) auto; align-items: center; gap: 12px; margin-top: 10px; }
+.efecto:empty { display: none; }
+.efecto__et { font-size: 0.78rem; font-style: italic; color: var(--tx-3); white-space: nowrap; }
+.efecto__pista { position: relative; height: 4px; border-radius: 2px; background: var(--bg-hondo); }
+.efecto__seg { position: absolute; top: 0; bottom: 0; background: color-mix(in oklab, var(--c) 55%, transparent); border-radius: 2px; }
+.efecto__sin, .efecto__con { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; }
+.efecto__sin { border: 1.5px solid var(--c); background: var(--card); }
+.efecto__con { background: var(--c); box-shadow: 0 0 0 2px var(--card); }
+.efecto__v { font-family: var(--datos); font-weight: 300; font-size: 0.86rem; color: var(--tx-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.efecto__v b { font-weight: 400; color: var(--tx); }
+
+/* auxiliar: el par pregunta / respuesta, y el costo dibujado */
+.aux__nombre { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 3px 0; font-family: var(--display); font-size: 1.15rem; color: var(--tx); }
+.aux__nombre:focus { outline: none; border-bottom-color: var(--linea-2); }
+.aux__par { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; margin-top: 10px; }
+.aux__k { font-size: 0.9rem; color: var(--tx-3); line-height: 1.4; }
+.aux__v { display: inline-flex; align-items: center; gap: 10px; }
+.aux__v select { background-color: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.88rem; color: var(--tx); }
+.costo { display: inline-block; width: 72px; height: 4px; border-radius: 2px; background: var(--bg-hondo); overflow: hidden; vertical-align: middle; }
+.costo i { display: block; height: 100%; background: var(--rubrica-2); border-radius: 2px; }
+.costo__n { font-family: var(--datos); font-weight: 300; font-size: 0.82rem; color: var(--tx-2); min-width: 3.4em; font-variant-numeric: tabular-nums; }
+.aux__uso { margin: 10px 0 0; font-size: 0.86rem; color: var(--tx-3); }
+
+/* ── Evaluadores ───────────────────────────────────────────────── */
+.evals { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--linea); }
+.evals__cab { display: flex; align-items: baseline; gap: 12px; }
+.evals__cab .res__t { margin: 0; }
+.evals__ayuda { margin: 6px 0 12px; max-width: 72ch; color: var(--tx-3); font-size: 0.95rem; line-height: 1.5; }
+.evals__modo { margin: 0 0 14px; }
+.evals__desc { margin: 8px 0 0; max-width: 72ch; font-size: 0.9rem; color: var(--tx-2); line-height: 1.5; }
+.escuela { margin-top: 10px; }
+.escuela__t { margin: 0 0 2px; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tx-3); }
+.escuela__t small { margin-left: 8px; letter-spacing: 0; text-transform: none; font-style: italic; font-size: 0.82rem; color: var(--rubrica-2); }
+.eval { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 30px; align-items: center; gap: 6px 14px; padding: 8px 0; border-bottom: 1px solid var(--linea-n); }
+.eval--activo .eval__nombre { color: var(--rubrica-2); }
+.eval__ini { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--linea-2); font-family: var(--display); font-size: 1.05rem; color: var(--tx); }
+.eval--activo .eval__ini { border-color: var(--rubrica-2); color: var(--rubrica-2); background: rgba(180, 85, 62, .14); }
+.eval__quien { display: flex; flex-direction: column; min-width: 0; }
+.eval__nombre, .eval__esc { min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 1px 0; }
+.eval__nombre { font-family: var(--display); font-size: 1.1rem; color: var(--tx); }
+.eval__esc { font-family: var(--cuerpo); font-size: 0.86rem; font-style: italic; color: var(--tx-3); }
+.eval__nombre:focus, .eval__esc:focus { outline: none; border-bottom-color: var(--linea-2); }
+.eval__carga { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .ajustes { margin-left: 0; }
+  .aux__par { grid-template-columns: minmax(0, 1fr); }
+  .efecto { grid-template-columns: minmax(0, 1fr) auto; }
+  .efecto__et { grid-column: 1 / -1; }
+  .eval { grid-template-columns: 34px minmax(0, 1fr) auto 30px; }
+  .eval__quien { grid-column: 2 / 4; }
+  .eval > .quitar { grid-row: 1; grid-column: 4; }
+  .eval__carga { grid-row: 2; grid-column: 2; }
+  .eval > .btn { grid-row: 2; grid-column: 3 / 5; justify-self: end; }
+}
