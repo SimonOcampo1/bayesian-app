@@ -909,7 +909,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .seg button[aria-pressed=true] { color: var(--tx); background: rgba(180, 85, 62, .16); }
 
 .mz { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
-.mz__f { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(var(--n), minmax(0, 1fr)) 34px 64px; gap: 4px; align-items: center; }
+.mz__f { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(var(--n), minmax(0, 1fr)) 74px 64px; gap: 6px; align-items: center; }
 .mz__cab { position: sticky; top: var(--alto-top, 64px); z-index: 4; background: var(--bg); padding: 6px 0; border-bottom: 1px solid var(--linea); }
 html.con-mini .mz__cab { top: calc(var(--alto-top, 64px) + 51px); }
 .mz__cab > span { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1293,22 +1293,16 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
   .mz__leyenda b { font-family: var(--datos); font-weight: 300; font-size: 0.72rem; color: var(--tx-3); }
   .mz__leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .mz__f { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) !important; }
-  .mz__f > .mz__t { grid-column: 1 / -1; grid-row: 1; white-space: normal; overflow: visible; padding-right: 96px; }
-  .mz__f > .mz__no { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; margin-right: 54px; padding-top: 2px; }
+  .mz__f > .mz__t { grid-column: 1 / -1; grid-row: 1; white-space: normal; overflow: visible; padding-right: 132px; }
+  .mz__f > .mz__no { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; margin-right: 66px; padding-top: 4px; }
   .mz__f > .mz__t { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
   .mz__raiz { white-space: nowrap; }
-  .mz__f > .mz__fz { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; padding-top: 6px; width: 48px; text-align: right; }
+  .mz__f > .mz__fz { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; padding-top: 4px; width: 60px; }
 }
 
 /* Notas de un dato en la matriz: siempre en la misma columna */
 .mz__no { display: grid; place-items: center; }
 .mz__cab .mz__no .i { width: 15px; height: 15px; color: var(--tx-3); }
-.notas-b { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; cursor: pointer; background: none; border: 1px solid var(--linea-n); border-radius: 50%; color: var(--tx-4); transition: color .2s, border-color .2s, background .2s; }
-.notas-b .i { width: 15px; height: 15px; }
-.notas-b small { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--rubrica); color: var(--tx); font-family: var(--datos); font-size: 0.62rem; line-height: 15px; text-align: center; }
-.notas-b--con { color: var(--rubrica-2); border-color: var(--rubrica-3); }
-.notas-b:hover, .notas-b:focus-visible { color: var(--tx); border-color: var(--rubrica-2); background: rgba(180, 85, 62, .15); }
-.notas-b::after { content: ''; position: absolute; inset: -6px; }
 /* Diagrama: el porcentaje de cada hipótesis, segundo renglón de su pastilla */
 .red__hp { fill: var(--tx-2); font-family: var(--datos); font-weight: 300; font-size: 12px; }
 
@@ -1331,3 +1325,43 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
 }
 .ajuste__nota::placeholder { font-style: italic; color: var(--tx-4); }
 .ajuste__nota:focus { border-color: var(--rubrica-2); color: var(--tx); }
+
+/* ── Simetría en el celular: todo a lo ancho, mismos márgenes a los dos lados ── */
+.ajuste__cab > .quees { margin-left: auto !important; } /* el «?» de cada ajuste, en la misma columna: junto a la × */
+.ajuste__cab > .quitar { margin-left: 4px !important; } /* el margen libre lo toma el «?», no la × */
+@media (max-width: 640px) {
+  .subtabs--main { display: grid; grid-template-columns: 1fr 1fr; }
+  .subtabs--main button { margin-right: 0 !important; padding: 8px 4px 10px; text-align: center; font-size: 1.08rem !important; }
+  .seccion__barra { flex-direction: column; align-items: stretch; }
+  .seccion__acc { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+  .seccion__acc .seg { flex: 1 1 0; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .seccion__acc .btn--mas { flex: none; }
+  .seccion__acc .seg button { padding: 8px 2px; text-align: center; font-size: 0.66rem; letter-spacing: 0.06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seccion__acc .pesa { flex: 1 1 100%; order: -1; }
+  .seccion__acc .pesa select { flex: 1; max-width: none; }
+  .seccion__barra > .btn--mas { width: 100%; justify-content: center; }
+  .filtros { display: flex; width: 100%; }
+  .filtros select { flex: 1; min-width: 0; }
+}
+
+/* En la matriz, notas y fuerza son dos rectángulos iguales, uno junto al otro */
+.notas-b, .mz__fz .fz {
+  display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 28px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 3px; font-family: var(--datos); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap;
+}
+.notas-b { cursor: pointer; background: none; border: 1px dashed var(--linea-2); color: var(--tx-3); transition: color .2s, border-color .2s, background .2s; }
+.notas-b--con { border-style: solid; border-color: var(--rubrica-3); color: var(--rubrica-2); background: rgba(180, 85, 62, .08); }
+.notas-b:hover, .notas-b:focus-visible { color: var(--tx); border-color: var(--rubrica-2); border-style: solid; background: rgba(180, 85, 62, .16); }
+.mz__fz { display: flex; justify-content: flex-end; }
+.mz__fz:empty { display: block; }
+@media (max-width: 380px) {
+  .seccion__acc .seg button { font-size: 0.62rem; letter-spacing: 0.02em; }
+  .seccion__acc .btn--mas { padding: 8px 10px 8px 8px; letter-spacing: 0.04em; gap: 4px; }
+}
+
+/* Notas y fuerza nunca pegadas a las celdas: aire a la izquierda (escritorio) y debajo (celular) */
+.mz__no { justify-items: end; }
+@media (max-width: 640px) {
+  .mz__f { row-gap: 12px !important; }
+  .mz__f > .mz__t { min-height: 36px; }
+}

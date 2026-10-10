@@ -946,7 +946,7 @@
           '<button type="button" data-accion="vistaEv" data-v="ficha" aria-pressed="' + (ui.vistaEv === 'ficha') + '">Ficha</button>' +
           '<button type="button" data-accion="vistaEv" data-v="matriz" aria-pressed="' + (ui.vistaEv === 'matriz') + '">Matriz</button>' +
           '<button type="button" data-accion="vistaEv" data-v="red" aria-pressed="' + (ui.vistaEv === 'red') + '">Diagrama</button></div>' +
-        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato">' + icono('mas') + 'Dato</button></div></div>' +
+        '<button type="button" class="btn btn--rubrica btn--mas" data-accion="addDato" title="Agregar un dato de evidencia">' + icono('mas') + 'Evidencia</button></div></div>' +
         (activa(c) && ui.vistaEv !== 'red' ? '<p class="lec-activa">Cargando la lectura de <b>' + esc(activa(c).nombre || 'sin nombre') + '</b>' + (activa(c).escuela ? ' (' + esc(activa(c).escuela) + ')' : '') +
           '. Lo que se elija acá es suyo, no tuyo. <button type="button" class="ev__enlace" data-accion="pesarComo" data-id="">Volver a tu lectura</button>' + queEs('desacuerdo') + '</p>' : '') +
         (ui.vistaEv === 'red' ? red(c) :
@@ -1130,8 +1130,8 @@
      la más reciente; sin notas, atenuado, y abre una nueva. */
   function botonNotas(e) {
     var n = (e.notas || []).length;
-    return '<button type="button" class="notas-b' + (n ? ' notas-b--con' : '') + '" data-accion="notasDato" data-id="' + e.id + '" title="' + (n ? 'Ver la nota más reciente (' + n + ')' : 'Sin nota: escribir una') + '" aria-label="' + (n ? n + (n > 1 ? ' notas' : ' nota') + ': ver' : 'Sin nota: escribir una') + '">' +
-      icono('nota') + (n ? '<small>' + n + '</small>' : '') + '</button>';
+    return '<button type="button" class="notas-b' + (n ? ' notas-b--con' : '') + '" data-accion="notasDato" data-id="' + e.id + '" title="' + (n ? 'Ver la nota más reciente' : 'Escribir una nota') + '">' +
+      (n ? n + (n > 1 ? ' notas' : ' nota') : '+ Nota') + '</button>';
   }
 
   function matriz(c, lista) {
@@ -1281,7 +1281,7 @@
       var usos = c.evidencia.filter(function (e) { return e.aux && e.aux[h.id] && e.aux[h.id].a === a.id; });
       var pa = Bayes.valor(a.prior, 'credencia').p;
       return '<div class="ajuste aux' + (a.antes === 'no' ? ' aux--adhoc' : '') + '" data-aux="' + a.id + '">' +
-        '<div class="ajuste__cab"><span class="ajuste__eti">Auxiliar ' + queEs('auxiliares') + '</span>' +
+        '<div class="ajuste__cab"><span class="ajuste__eti">Auxiliar</span>' + queEs('auxiliares') +
           '<button type="button" class="quitar" data-accion="quitarAux" title="Quitar la auxiliar" aria-label="Quitar la auxiliar">×</button></div>' +
         '<input class="aux__nombre" data-acampo="nombre" value="' + esc(a.nombre) + '" placeholder="Nombre: «el desarrollo doctrinal»" aria-label="Nombre de la auxiliar">' +
         '<div class="aux__par">' +
