@@ -666,7 +666,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .esc__item h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 500; font-size: 1.2rem; }
 .esc__item h3 small { font-family: var(--cuerpo); font-weight: 400; font-size: 0.8rem; color: var(--rubrica-2); margin-left: 8px; font-variant-numeric: lining-nums; }
 .enc__cuerpo .esc__item p, .esc__item p { margin: 0; font-size: 0.95rem; line-height: 1.5; color: var(--tx-2); text-align: left; hyphens: manual; } /* en tarjetas angostas, justificado abre huecos */
-.esc__item > .fz { justify-self: center; text-align: center; margin-top: 4px; }
+.esc__item > .fz { justify-self: stretch; text-align: center; margin-top: 4px; padding-left: 0; padding-right: 0; } /* todas del ancho de la columna: parejas */
 .esc__barra { display: flex; align-items: flex-end; height: 44px; width: 26px; background: var(--bg-hondo); border-radius: 2px; overflow: hidden; justify-self: center; margin-top: 4px; }
 .esc__barra span { display: block; width: 100%; background: var(--rubrica); }
 .esc__item--x .esc__barra span { background: repeating-linear-gradient(135deg, var(--rubrica-3) 0 3px, transparent 3px 6px); }
@@ -708,7 +708,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
   .caso-cab__titulo { font-size: 1.6rem; }
   .barra__acc { margin-left: 0; }
   .subtabs--main button { font-size: 1.2rem; margin-right: 8px; }
-  .esc__item { grid-template-columns: 64px minmax(0, 1fr); padding: 10px; gap: 10px; }
+  .esc__item { grid-template-columns: 92px minmax(0, 1fr); padding: 10px; gap: 10px; }
   .dist { grid-template-columns: 1fr; gap: 4px; }
   .top__in { height: auto; padding-top: 10px; padding-bottom: 6px; flex-direction: column; gap: 4px; }
   .nav a { padding: 6px 10px; letter-spacing: 0.15em; }

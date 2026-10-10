@@ -33,6 +33,15 @@ const W = +(process.argv[2] || 1440);
         if (vecino) continue;
         res.push(nombre(el).slice(0, 70) + ' ← ' + nombre(pa).slice(0, 40) + ' · ancho ' + Math.round(r.width) + ' de ' + Math.round(der - izq) + ' (sobra izq ' + Math.round(huecoIzq) + ', der ' + Math.round(hueco) + ')');
       }
+      // y nada se sale de su tarjeta (pastillas, cifras, botones)
+      for (const card of raiz.querySelectorAll('.esc__item, .hip, .rv, .cmp, .ev, .mh, .imp, .ajuste, .eval')) {
+        const c = card.getBoundingClientRect(); if (!c.width) continue;
+        for (const d of card.querySelectorAll('*')) {
+          const q = d.getBoundingClientRect(), cs = getComputedStyle(d);
+          if (!q.width || cs.position === 'fixed' || d.closest('dialog') !== card.closest('dialog')) continue;
+          if (q.left < c.left - 1 || q.right > c.right + 1) { res.push('se sale de ' + nombre(card).slice(0, 30) + ': ' + nombre(d).slice(0, 40) + ' «' + (d.textContent || '').trim().slice(0, 20) + '»'); break; }
+        }
+      }
       return res;
     });
     const f = nombre.replace(/\W+/g, '-');
