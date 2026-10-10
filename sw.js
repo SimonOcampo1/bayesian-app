@@ -3,7 +3,7 @@
    cambian para una misma dirección, salen de la caché primero. Se cachea al
    instalar lo indispensable y el resto a medida que se pide. */
 
-var CACHE = 'statera-v2'; // v2: sin el catálogo de obras
+var CACHE = 'statera-v3'; // v3: rangos propios y calibración
 var BASE = ['./', 'index.html', 'css/app.css', 'js/escalas.js', 'js/bayes.js', 'js/casos.js', 'js/enciclopedia.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icono-192.png',
   'https://cdn.jsdelivr.net/npm/lenis@1.3.21/dist/lenis.min.js'];

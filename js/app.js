@@ -88,6 +88,26 @@
   try { vers = JSON.parse(localStorage.getItem(VERS)) || {}; } catch (e) {}
   Object.keys(vers).forEach(function (id) { if (!estado.casos.some(function (x) { return x.id === id; })) delete vers[id]; });
 
+  /* Calibración personal: la intuición declarada contra el resultado, caso por
+     caso. Aparte de los casos (`statera.calibracion`), para que sobreviva a
+     resellar o borrar el caso. Cuenta sólo la primera revelación de cada uno:
+     las siguientes ya se hicieron sabiendo el resultado. */
+  var CALIB = 'statera.calibracion', calib = null;
+  try { calib = JSON.parse(localStorage.getItem(CALIB)); } catch (e) {}
+  function registroCalib(c) {
+    var it = c.intuicion, rv = c.revelado, ih = it && rv && rv.post ? c.hipotesis.findIndex(function (h) { return h.id === it.h; }) : -1;
+    if (ih < 0 || rv.post[ih] == null) return null;
+    return { caso: c.id, titulo: c.titulo, t: rv.t, hip: c.hipotesis[ih].nombre, color: c.hipotesis[ih].color,
+      esp: ESCALAS.nivel('credencia', it.n || 'c5').p, real: rv.post[ih], acerto: rv.post[ih] === Math.max.apply(null, rv.post) };
+  }
+  function guardarCalib() { try { localStorage.setItem(CALIB, JSON.stringify(calib)); } catch (e) {} }
+  function anotarCalib(c) {
+    if (calib.some(function (x) { return x.caso === c.id; })) return;
+    var x = registroCalib(c);
+    if (x) { calib.push(x); guardarCalib(); }
+  }
+  if (!Array.isArray(calib)) { calib = []; estado.casos.forEach(anotarCalib); guardarCalib(); } // lo ya revelado antes de que existiera
+
   function persistir() {
     try { localStorage.setItem(CLAVE, '{"casos":' + previo + ',"actual":' + JSON.stringify(estado.actual) + '}'); } catch (e) { /* sin persistencia */ }
   }
@@ -563,8 +583,15 @@
   function fecha(iso) {
     return new Date(iso).toLocaleString('es', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
+  /* Un rango propio, {n, hasta}: sus dos extremos, de menor a mayor; si no lo es, null. */
+  function rangoDe(entrada, escala) {
+    var a = entrada && ESCALAS.nivel(escala, entrada.n), b = entrada && entrada.hasta && ESCALAS.nivel(escala, entrada.hasta);
+    return a && b && a.k !== b.k && !a.inescrutable && !b.inescrutable ? (a.p < b.p ? [a, b] : [b, a]) : null;
+  }
   function nivelTxt(entrada, escala) {
     if (entrada && entrada.v != null && entrada.v !== '') return num(entrada.v);
+    var rg = rangoDe(entrada, escala);
+    if (rg) return rg[0].nombre + ' a ' + rg[1].nombre.toLowerCase();
     var n = ESCALAS.nivel(escala, entrada && entrada.n);
     return n ? n.nombre : (escala === 'credencia' ? 'Equilibrio' : 'Indiferente');
   }
@@ -621,26 +648,36 @@
     var sinCargar = !entrada && ref.indexOf('lec:') === 0; // lectura ajena sin este peso: cuenta la propia
     var actual = sinCargar || (entrada && entrada.v != null && entrada.v !== '') ? null : (entrada && entrada.n) || (escala === 'credencia' ? 'c5' : 'e4');
     var tab = actual || (escala === 'credencia' ? 'c5' : 'e4'); // con número, se entra por el nivel neutral
+    var rg = rangoDe(entrada, escala);
     var fichas = niveles.map(function (n) {
-      var on = n.k === actual;
+      var on = n.k === actual, ext = rg && n.k === entrada.hasta, en = rg && !n.inescrutable && n.p > rg[0].p && n.p < rg[1].p;
       var alto = n.inescrutable ? 100 : Math.max(6, Math.round(Math.sqrt(n.p) * 100));
-      return '<button type="button" class="ficha' + (on ? ' on' : '') + (n.inescrutable ? ' ficha--x' : '') +
+      return '<button type="button" class="ficha' + (on || ext ? ' on' : '') + (en ? ' en-rango' : '') + (n.inescrutable ? ' ficha--x' : '') +
         '" data-nivel="' + n.k + '" role="radio" aria-checked="' + on + '" tabindex="' + (n.k === tab ? 0 : -1) + '" title="' + esc(n.nombre + ': ' + n.sentido) + '">' +
         '<span class="ficha__barra" style="height:' + alto + '%"></span>' +
         '<span class="ficha__nombre">' + esc(n.nombre) + '</span></button>';
     }).join('');
     var v = entrada && entrada.v != null && entrada.v !== '' ? entrada.v : '';
-    return '<div class="sel' + (grande ? ' sel--grande' : '') + (v !== '' ? ' sel--num' : '') + '" data-ref="' + ref + '" data-escala="' + escala + '" style="--c:' + color + '">' +
+    var modo = ui.rango === ref;
+    return '<div class="sel' + (grande ? ' sel--grande' : '') + (v !== '' ? ' sel--num' : '') + (modo ? ' sel--rango' : '') + '" data-ref="' + ref + '" data-escala="' + escala + '" data-en="' + esc(JSON.stringify(entrada || null)) + '" style="--c:' + color + '">' +
       '<div class="sel__fichas" role="radiogroup" aria-label="' + (escala === 'credencia' ? 'Probabilidad' : 'Expectativa') + ' (flechas para cambiar)">' + fichas + '</div>' +
       '<div class="sel__eje" aria-hidden="true"><span>' + (escala === 'credencia' ? 'improbable' : 'lo excluye') + '</span><span>' +
         (escala === 'credencia' ? 'cierta' : 'lo implica') + '</span>' + (escala === 'expectativa' ? '<span class="sel__eje-x">?</span>' : '') + '</div>' +
-      '<label class="sel__num"><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label>' +
-      '<p class="sel__leyenda" data-leyenda>' + (sinCargar ? '<b>Sin cargar</b>: para esta lectura cuenta la tuya.' : leyenda(escala, entrada, grande)) + '</p>' +
+      '<div class="sel__num">' + (ref === 'intu' ? '' : '<button type="button" class="sel__rango" data-accion="rango" aria-pressed="' + (modo || !!rg) + '" title="Un rango propio: entre un nivel y otro">' + botonRango(rg, modo) + '</button>') +
+        '<label><span>o número</span><input type="number" min="0" max="1" step="0.001" inputmode="decimal" placeholder="0–1" value="' + esc(v) + '" data-num></label></div>' +
+      '<p class="sel__leyenda" data-leyenda>' + (sinCargar ? '<b>Sin cargar</b>: para esta lectura cuenta la tuya.' : leyenda(escala, entrada, grande, modo)) + '</p>' +
       '</div>';
   }
 
-  function leyenda(escala, entrada, completa) {
-    if (entrada && entrada.v != null && entrada.v !== '') return '<b>' + num(entrada.v) + '</b>: valor numérico directo.';
+  function botonRango(rg, modo) { return modo ? 'Cancelar' : rg ? 'Quitar rango' : 'Rango'; }
+
+  function leyenda(escala, entrada, completa, modo) {
+    var esNum = entrada && entrada.v != null && entrada.v !== '';
+    if (modo) return '<b>Rango propio.</b> ' + (esNum || !entrada || !entrada.n ? 'Tocá un extremo y después el otro.' : 'Tocá el otro extremo: el cálculo usa el centro y la banda del resultado va de punta a punta.');
+    if (esNum) return '<b>' + num(entrada.v) + '</b>: valor numérico directo.';
+    var rg = rangoDe(entrada, escala);
+    if (rg) return '<b>Entre ' + esc(rg[0].nombre.toLowerCase()) + ' y ' + esc(rg[1].nombre.toLowerCase()) + '</b> <span class="sel__franja">' + pct(rg[0].p) + ' – ' + pct(rg[1].p) + ', cálculo ' + pct((rg[0].p + rg[1].p) / 2) + '</span>. ' +
+      'Rango propio: no lo podés precisar más, y la banda del resultado muestra lo que eso cuesta.';
     var n = ESCALAS.nivel(escala, entrada && entrada.n) || ESCALAS.nivel(escala, escala === 'credencia' ? 'c5' : 'e4');
     var franja = n.inescrutable ? 'entre ' + pct(n.lo) + ' y ' + pct(n.hi) : '≈ ' + pct(n.p);
     return '<b>' + esc(n.nombre) + '</b> <span class="sel__franja">' + franja + '</span>. ' + esc(n.sentido) +
@@ -723,6 +760,7 @@
     }).join('');
 
     var avisos = [];
+    if (r.rangos) avisos.push(r.rangos + ' verosimilitud' + (r.rangos > 1 ? 'es con rango propio' : ' con rango propio') + ': ' + (r.rangos > 1 ? 'entran' : 'entra') + ' por su centro; la banda muestra el resto. ' + queEs('imprecision'));
     if (r.inescrutables) avisos.push(r.inescrutables + ' verosimilitud' + (r.inescrutables > 1 ? 'es inescrutables' : ' inescrutable') + ': la banda muestra lo que cuestan (Climenhaga 2025).');
     if (r.desacuerdos) avisos.push(r.desacuerdos + (r.desacuerdos > 1 ? ' pesos' : ' peso') + ' con desacuerdo entre evaluadores: la banda lo muestra en vez de llevarlo a 50 % (VII.6). <button type="button" class="ev__enlace" data-accion="resTab" data-t="lec">Ver las lecturas</button>' + queEs('desacuerdo'));
     var activas = H.filter(function (h) { return Bayes.presuncion(h) > 1; });
@@ -782,7 +820,10 @@
       if (k < 0) return null;
     }
     var j = k + dir;
-    return j >= 0 && j < niv.length ? { n: niv[j].k } : null;
+    if (j < 0 || j >= niv.length) return null;
+    if (!rangoDe(entrada, 'expectativa')) return { n: niv[j].k };
+    var m = niv.findIndex(function (n) { return n.k === entrada.hasta; }) + dir; // un rango se corre entero
+    return m >= 0 && m < niv.length ? { n: niv[j].k, hasta: niv[m].k } : null;
   }
 
   /* Sensibilidad por dato: cada peso, movido un escalón arriba y abajo; de cada
@@ -1128,12 +1169,14 @@
      valor de cálculo, que siempre entra. El desplegable va encima, invisible. */
   function celdaTexto(en) {
     if (en && en.v != null && en.v !== '') return '<span class="mz__l">= ' + num(en.v) + '</span><span class="mz__p">' + pct(+en.v) + '</span>';
+    var rg = rangoDe(en, 'expectativa');
+    if (rg) return '<span class="mz__l">' + esc(nivelTxt(en, 'expectativa')) + '</span><span class="mz__p">' + Math.round(rg[0].p * 100) + '–' + pct(rg[1].p) + '</span>';
     var n = ESCALAS.nivel('expectativa', en && en.n) || ESCALAS.nivel('expectativa', 'e4');
     return '<span class="mz__l">' + esc(n.nombre) + '</span><span class="mz__p">' + (n.inescrutable ? '?' : pct(n.p)) + '</span>';
   }
   function celda(e, h) {
     var c = caso(), en = likDe(c, e, h, activa(c)), esNum = en && en.v != null && en.v !== '';
-    var actual = esNum ? '=' : (en && en.n) || 'e4';
+    var actual = esNum || rangoDe(en, 'expectativa') ? '=' : (en && en.n) || 'e4';
     return '<span class="mz__c' + (actual === 'ex' ? ' x' : '') + '" role="cell" style="' + celdaEstilo(h, en) + '">' + celdaTexto(en) +
       (Bayes.auxDe(e, h) ? '<b class="mz__a" title="Lo absorbe «' + esc(Bayes.auxDe(e, h).a.nombre || 'una auxiliar') + '»: la celda es el peso sin ella">A</b>' : '') +
       '<select data-celda="' + refPeso(c, e, h) + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
@@ -1145,8 +1188,9 @@
      elegido es una opción oculta: así elegir «editar» siempre dispara el cambio. */
   function opcionNumero(en) {
     var esNum = en && en.v != null && en.v !== '';
+    var rg = rangoDe(en, 'expectativa');
     return '<option value="num">' + (esNum ? 'Número: ' + num(en.v) + ' · editar' : 'Número…') + '</option>' +
-      (esNum ? '<option value="=" hidden disabled selected></option>' : '');
+      (esNum || rg ? '<option value="=" hidden disabled selected>' + (rg ? esc(nivelTxt(en, 'expectativa')) : '') + '</option>' : '');
   }
 
   /* Pone una celda al día con lo guardado, sin reemplazar el desplegable (así
@@ -1949,7 +1993,37 @@
       '<section class="hero hero--rev">' + resultados(c, r) + '</section>' +
       '<div class="revelado__grid">' + cmp +
       '<div class="cmp"><h3 class="res__t">Ahora</h3><p>Volvé al <a href="#taller">taller</a> para revisar. Cualquier ajuste queda en la bitácora del caso, con fecha.</p>' +
-      '<button type="button" class="btn" data-accion="resellar">Sellar de nuevo y repetir</button></div></div></div>';
+      '<button type="button" class="btn" data-accion="resellar">Sellar de nuevo y repetir</button></div>' + calibracion(c) + '</div></div>';
+  }
+
+  /* Intuición (x) contra cálculo (y), una marca por caso revelado. Sobre la
+     diagonal, coinciden; debajo, la intuición iba más segura que los pesos. */
+  function calibracion(c) {
+    if (!calib.length) return '';
+    var n = calib.length, W = 200, P = 22, X = function (p) { return P + p * (W - 2 * P); }, Y = function (p) { return W - P - p * (W - 2 * P); };
+    var sesgo = calib.reduce(function (a, x) { return a + x.esp - x.real; }, 0) / n;
+    var desvio = calib.reduce(function (a, x) { return a + Math.abs(x.esp - x.real); }, 0) / n;
+    var aciertos = calib.filter(function (x) { return x.acerto; }).length;
+    var pp = function (d) { return Math.round(Math.abs(d) * 100) + ' pp'; };
+    var puntos = calib.map(function (x) {
+      var mio = x.caso === c.id;
+      return '<circle cx="' + X(x.esp).toFixed(1) + '" cy="' + Y(x.real).toFixed(1) + '" r="' + (mio ? 6 : 4.5) + '" fill="' + x.color + '"' + (mio ? ' class="cal__mio"' : '') + '><title>' + esc(x.titulo + ' · ' + x.hip + ': esperabas ' + pct(x.esp) + ', resultó ' + pct(x.real)) + '</title></circle>';
+    }).join('');
+    var svg = '<svg class="cal__svg" viewBox="0 0 ' + W + ' ' + W + '" role="img" aria-label="Intuición contra cálculo en ' + n + (n > 1 ? ' casos' : ' caso') + '">' +
+      '<rect x="' + P + '" y="' + P + '" width="' + (W - 2 * P) + '" height="' + (W - 2 * P) + '" class="cal__marco"/>' +
+      '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1) + '" y2="' + Y(1) + '" class="cal__diag"/>' +
+      '<text x="' + (W / 2) + '" y="' + (W - 5) + '" class="cal__eje">tu intuición →</text>' +
+      '<text x="' + 9 + '" y="' + (W / 2) + '" class="cal__eje" transform="rotate(-90 9 ' + (W / 2) + ')">el cálculo →</text>' +
+      puntos + '</svg>';
+    var dice = Math.abs(sesgo) < 0.05 ? 'En promedio, tu intuición y tus pesos dicen lo mismo.' :
+      sesgo > 0 ? 'Tu intuición va, en promedio, ' + pp(sesgo) + ' más segura que lo que tus pesos sostienen: los puntos quedan bajo la diagonal.' :
+        'Tu intuición va, en promedio, ' + pp(sesgo) + ' más cauta que tus pesos: los puntos quedan sobre la diagonal.';
+    return '<div class="cmp cal"><h3 class="res__t">Tu calibración ' + queEs('sesgos') + '</h3>' +
+      '<div class="cal__cuerpo">' + svg + '<div>' +
+        '<p><b>' + n + '</b> ' + (n > 1 ? 'casos revelados' : 'caso revelado') + '. La que esperabas resultó la más probable en <b>' + aciertos + ' de ' + n + '</b>; la distancia media entre lo que esperabas y lo que dio es de <b>' + pp(desvio) + '</b>.</p>' +
+        '<p>' + dice + '</p>' +
+        '<p class="res__nota">' + (n < 5 ? 'Con tan pocos casos dice poco: es una tendencia a mirar, no un veredicto. ' : '') + 'Cuenta la primera revelación de cada caso; resellar no la reemplaza.</p>' +
+      '</div></div></div>';
   }
 
   function animarRevelacion() {
@@ -2208,15 +2282,21 @@
     var escala = sel.dataset.escala;
     var grande = sel.classList.contains('sel--grande');
     var esNum = entrada && entrada.v != null && entrada.v !== '';
+    var rg = rangoDe(entrada, escala), modo = ui.rango === sel.dataset.ref;
     $$('.ficha', sel).forEach(function (f) {
-      var on = !esNum && f.dataset.nivel === entrada.n;
-      f.classList.toggle('on', on);
+      var on = !esNum && f.dataset.nivel === entrada.n, n = ESCALAS.nivel(escala, f.dataset.nivel);
+      f.classList.toggle('on', on || !!(rg && f.dataset.nivel === entrada.hasta));
+      f.classList.toggle('en-rango', !!(rg && !n.inescrutable && n.p > rg[0].p && n.p < rg[1].p));
       f.setAttribute('aria-checked', on);
       if (!esNum) f.tabIndex = on ? 0 : -1;
     });
+    sel.dataset.en = JSON.stringify(entrada || null);
     sel.classList.toggle('sel--num', !!esNum);
+    sel.classList.toggle('sel--rango', modo);
+    var br = $('.sel__rango', sel);
+    if (br) { br.textContent = botonRango(rg, modo); br.setAttribute('aria-pressed', modo || !!rg); }
     if (!esNum) $('[data-num]', sel).value = '';
-    $('[data-leyenda]', sel).innerHTML = leyenda(escala, entrada, grande);
+    $('[data-leyenda]', sel).innerHTML = leyenda(escala, entrada, grande, modo);
   }
 
   document.addEventListener('click', function (ev) {
@@ -2225,6 +2305,13 @@
     var ficha = ev.target.closest('.ficha');
     if (ficha) {
       var sel = ficha.closest('.sel'), entrada = { n: ficha.dataset.nivel };
+      if (ui.rango === sel.dataset.ref) {
+        // en modo rango: el primer toque fija un extremo (si no lo había), el segundo, el otro
+        var prev = JSON.parse(sel.dataset.en || 'null'), esc_ = sel.dataset.escala;
+        var cand = prev && prev.n && { n: prev.n, hasta: ficha.dataset.nivel };
+        if (cand && rangoDe(cand, esc_)) { entrada = cand; ui.rango = null; }
+        else if (ESCALAS.nivel(esc_, ficha.dataset.nivel).inescrutable || (prev && prev.n === ficha.dataset.nivel)) ui.rango = null;
+      }
       fijarEntrada(c, sel.dataset.ref, entrada);
       repintarSelector(sel, entrada);
       guardar(); refrescar();
@@ -2477,6 +2564,15 @@
         ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null; ui.irADato = true;
         location.hash = '#taller';
         return;
+      case 'rango': {
+        var sr = b.closest('.sel'), en = JSON.parse(sr.dataset.en || 'null');
+        if (rangoDe(en, sr.dataset.escala)) {
+          en = { n: en.n }; ui.rango = null;
+          fijarEntrada(c, sr.dataset.ref, en); guardar(); refrescar();
+        } else ui.rango = ui.rango === sr.dataset.ref ? null : sr.dataset.ref;
+        repintarSelector(sr, en || { n: sr.dataset.escala === 'credencia' ? 'c5' : 'e4' });
+        return;
+      }
       case 'intuH':
         c.intuicion = c.intuicion || {};
         c.intuicion.h = b.dataset.id;
@@ -2485,6 +2581,7 @@
       case 'revelar':
         c.sellado = true;
         c.revelado = { t: new Date().toISOString(), post: Bayes.calcular(c).post.map(function (x) { return x.p; }) };
+        anotarCalib(c);
         c.bitacora = [];
         ui.paso = pasosDe(c) - 1; ui.recienRevelado = true; break;
       case 'resellar':
@@ -2902,7 +2999,7 @@
     var ent = function (v) {
       if (!v || typeof v !== 'object') return null;
       if (v.v != null && isFinite(+v.v)) return { v: Math.min(1, Math.max(0, +v.v)) };
-      if (typeof v.n === 'string') return { n: s(v.n, 8) };
+      if (typeof v.n === 'string') return typeof v.hasta === 'string' ? { n: s(v.n, 8), hasta: s(v.hasta, 8) } : { n: s(v.n, 8) };
       return null;
     };
     var color = function (v, i) { return /^#[0-9a-f]{6}$/i.test(v) ? v : CASOS.COLORES[i % CASOS.COLORES.length]; };

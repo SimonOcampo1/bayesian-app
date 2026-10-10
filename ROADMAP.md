@@ -43,8 +43,8 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 13. ~~Varios evaluadores (VII.6): pesos de cada uno lado a lado, dispersión~~ (hecho).
 14. ~~Sensibilidad por dato (qué dato, un escalón arriba o abajo, mueve más) y
     punto de quiebre («qué prior haría ganar a la segunda»)~~ (hecho, en la pestaña Sensibilidad).
-15. Calibración personal: intuición declarada contra resultado, a lo largo de los casos.
-16. Rangos propios por dato, no sólo «Inescrutable».
+15. ~~Calibración personal: intuición declarada contra resultado, a lo largo de los casos~~ (hecho: en la Revelación, un punto por caso).
+16. ~~Rangos propios por dato, no sólo «Inescrutable»~~ (hecho: botón «Rango» en cada selector).
 
 ## Enciclopedia
 

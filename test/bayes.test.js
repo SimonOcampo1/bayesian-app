@@ -139,4 +139,14 @@ r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 1 / 3 }, { v: 2 
 near(Bayes.impactoEn(r, 0, 1), 2 / 3 - 1 / 2);
 near(Bayes.impactoEn(r, 0, 0), 1 / 3 - 1 / 2);
 
+// Rango propio: de «Algo inesperado» (0,25) a «Esperable» (0,85) → centro 0,55, banda de extremo a extremo
+var ESC = require('../js/escalas.js');
+var v = Bayes.valor({ n: 'e6', hasta: 'e3' }, 'expectativa');
+near(v.p, 0.55); near(v.lo, 0.25); near(v.hi, 0.85); assert(v.rango);
+assert(!Bayes.valor({ n: 'e6', hasta: 'e6' }, 'expectativa').rango); // el mismo nivel: no es rango
+assert(!Bayes.valor({ n: 'e6', hasta: 'ex' }, 'expectativa').rango); // con inescrutable, tampoco
+r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ n: 'e3', hasta: 'e6' }, { v: 0.55 }] }]));
+near(r.post[0].p, 0.5); assert.strictEqual(r.rangos, 1);
+assert(r.post[0].lo < 0.33 && r.post[0].hi > 0.6);
+
 console.log('bayes: ok');

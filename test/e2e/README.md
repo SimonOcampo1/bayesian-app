@@ -27,6 +27,8 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `presuncion.js` | presunciones: activar, fuerza, efecto, sensibilidad, aviso, informe, quitar y deshacer, sellado, revelación |
 | `incierta.js` | certeza del dato: efecto en resultado y fuerza, revisión, informe, enciclopedia, saneado |
 | `guia.js` | recorrido: primera vez, seis pasos sin tapar lo señalado, Escape, no por enlace; fichas de nivel con el teclado |
+| `rango.js` | rango propio: «Rango» y dos fichas, centro y banda, aviso, matriz, quitar y deshacer; a 1440 y 390 |
+| `calib.js` | calibración: cada primera revelación deja un punto; resellar no lo duplica; a 1440 y 390 |
 | `sens.js` | sensibilidad por dato (un escalón ±) y punto de quiebre; no toca el caso ni el historial; con el prior del quiebre, empate |
 | `simetria.js` | pauta de diseño: a 340/390/430/1440, lo ancho llega a los dos bordes, botón en la misma fila, nada cortado, «?» en columna, «+ Nota» y fuerza iguales y con aire |
 | `teclado.js` | ventanas con el teclado del celular (visualViewport simulado): siempre dentro del área visible, se abran donde se abran |

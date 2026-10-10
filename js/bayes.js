@@ -15,7 +15,9 @@ var Bayes = (function () {
 
   function clamp(p) { return Math.min(1, Math.max(MIN, +p || 0)); }
 
-  /* Una entrada es {n: clave de nivel} o {v: número}. Devuelve {p, lo, hi}. */
+  /* Una entrada es {n: clave de nivel} o {v: número}. Devuelve {p, lo, hi}.
+     Con {n, hasta: otra clave}, un rango propio: «entre tal nivel y tal otro».
+     El cálculo usa el punto medio y la banda va de un extremo al otro. */
   function valor(entrada, escala) {
     if (entrada && entrada.v != null && entrada.v !== '') {
       var p = clamp(entrada.v);
@@ -26,6 +28,11 @@ var Bayes = (function () {
     // Sólo lo inescrutable abre banda. La franja de un nivel común es redondeo
     // de la escala, no incertidumbre declarada: compuesta en el peor caso sobre
     // decenas de datos, cubriría siempre de 0 a 1 y no diría nada.
+    var nh = entrada && entrada.hasta && ESC.nivel(escala, entrada.hasta);
+    if (nh && nh.k !== nv.k && !nh.inescrutable && !nv.inescrutable) {
+      var lo = Math.min(nv.p, nh.p), hi = Math.max(nv.p, nh.p);
+      return { p: clamp((lo + hi) / 2), lo: clamp(lo), hi: clamp(hi), rango: true };
+    }
     if (!nv.inescrutable) return { p: clamp(nv.p), lo: clamp(nv.p), hi: clamp(nv.p) };
     return { p: clamp(nv.p), lo: clamp(nv.lo), hi: clamp(nv.hi), inescrutable: true };
   }
@@ -100,7 +107,7 @@ var Bayes = (function () {
     }
     var lo = Math.min.apply(null, vs.map(function (x) { return x.v.lo; }).concat([p]));
     var hi = Math.max.apply(null, vs.map(function (x) { return x.v.hi; }).concat([p]));
-    return { p: clamp(p), lo: clamp(lo), hi: clamp(hi), inescrutable: vs.some(function (x) { return x.v.inescrutable; }), desacuerdo: hi / lo > 1.0001 };
+    return { p: clamp(p), lo: clamp(lo), hi: clamp(hi), inescrutable: vs.some(function (x) { return x.v.inescrutable; }), rango: vs.some(function (x) { return x.v.rango; }), desacuerdo: hi / lo > 1.0001 };
   }
 
   function verosimilitud(ev, h, opts, caso) {
@@ -109,11 +116,11 @@ var Bayes = (function () {
       var sin = opts && (opts.sinAux === true || opts.sinAux === x.a.id);
       var pa = sin ? 0 : valor(x.a.prior, 'credencia').p, LA = valor(x.lik, 'expectativa');
       var mezcla = function (a, b) { return clamp(pa * a + (1 - pa) * b); };
-      L = { p: mezcla(LA.p, L.p), lo: mezcla(LA.lo, L.lo), hi: mezcla(LA.hi, L.hi), inescrutable: L.inescrutable || LA.inescrutable, desacuerdo: L.desacuerdo };
+      L = { p: mezcla(LA.p, L.p), lo: mezcla(LA.lo, L.lo), hi: mezcla(LA.hi, L.hi), inescrutable: L.inescrutable || LA.inescrutable, rango: L.rango || LA.rango, desacuerdo: L.desacuerdo };
     }
     if (c >= 1) return L;
     var f = function (x) { return clamp(c * x + (1 - c) * (1 - x)); }; // creciente si c > ½: la banda se conserva
-    return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable, desacuerdo: L.desacuerdo };
+    return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable, rango: L.rango, desacuerdo: L.desacuerdo };
   }
 
   function tieneRaiz(ev, hay) { return !!ev.raiz && ev.raiz !== ev.id && !!hay[ev.raiz]; }
@@ -148,7 +155,7 @@ var Bayes = (function () {
 
     var tray = [normalizar(lp)];
     var contrib = [];               // contribución en log de cada dato a cada hipótesis
-    var inescrutables = 0, desacuerdos = 0;
+    var inescrutables = 0, rangos = 0, desacuerdos = 0;
 
     // Un dato con raíz declarada se pesó «sabiendo ya la raíz»: P(E | H, raíz).
     // Es la regla de la cadena, exacta; el exponente de independencia ya no va.
@@ -159,6 +166,7 @@ var Bayes = (function () {
       var c = H.map(function (h, i) {
         var L = verosimilitud(ev, h, opts, caso);
         if (L.inescrutable) inescrutables++;
+        if (L.rango) rangos++;
         if (L.desacuerdo) desacuerdos++;
         lp[i] += d * Math.log(L.p);
         llo[i] += d * Math.log(L.lo);
@@ -211,6 +219,7 @@ var Bayes = (function () {
       logs: lp,
       items: items,
       inescrutables: inescrutables,
+      rangos: rangos,
       desacuerdos: desacuerdos
     };
   }

@@ -20,7 +20,8 @@ o servir la carpeta: `python3 -m http.server -d .`
   incertidumbre, trayectoria dato a dato, sensibilidad (priors iguales, punto de quiebre, qué peso movido un escalón cambia más), datos más
   influyentes.
 - **Revelación** — un dato por vez, resultado sellado; intuición declarada antes de
-  revelar; bitácora de lo que se cambia después.
+  revelar; bitácora de lo que se cambia después; calibración personal (intuición
+  contra cálculo, un punto por caso revelado).
 - **Enciclopedia** — fundamentos, contextos (cotidiano, ciencia, historia,
   metafísica, religión, tradiciones cristianas), escalas, fuentes.
 
@@ -136,5 +137,7 @@ disputationes la usa así desde el capítulo *Ad pondus* de cada cuestión
   virtual» de Pearl: L′ = c·P(E|H) + (1−c)·(1−P(E|H)). Entra al producto como un
   factor más y por eso conmuta; la regla original (fijar P(E) a posteriori) no.
   Nunca c < ½: tener razones contra el hecho es otro dato.
-- Sólo «Inescrutable» abre banda: la franja de un nivel común es redondeo, y
-  compuesta sobre decenas de datos cubriría siempre 0–100 %.
+- Sólo «Inescrutable» y los rangos propios abren banda: la franja de un nivel
+  común es redondeo, y compuesta sobre decenas de datos cubriría siempre 0–100 %.
+  Un rango propio (`{n, hasta}`) entra por su punto medio; la banda va de un
+  extremo al otro.
