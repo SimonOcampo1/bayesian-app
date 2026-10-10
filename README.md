@@ -61,10 +61,14 @@ mano al publicar. Desde `file://` no se registra y todo sigue igual.
 ## Notas por dato
 
 Cada dato tiene «qué es» (su descripción; en las plantillas, el texto que traen)
-y las notas de quien pesa: «+ Nota» agrega un pensamiento fechado, con una
-referencia opcional (cita y enlace, sólo http/https). Se editan en el lugar
-(Ctrl+Enter guarda, Esc cancela), se quitan y se deshacen; van en el informe, la
-ventana del diagrama y el enlace del caso. Los casos guardados con el formato
+y las notas de quien pesa. En la ficha se ven compactas (fecha y dos renglones);
+tocarlas abre la ventana con la nota entera y scroll interno. «+ Nota» y
+«Editar» abren la misma ventana con un editor: negrita, cursiva, subrayado,
+viñetas y lista numerada (edición nativa del navegador), referencia opcional
+(cita y enlace, sólo http/https), Ctrl+Enter guarda; cerrar sin guardar deja el
+borrador («Seguir la nota»). El HTML se sanea al guardar, al mostrar y al
+importar: sólo b, i, u, listas y párrafos, sin un atributo. Se guarda además en
+texto plano para el informe. Se quitan y se deshacen. Los casos guardados con el formato
 anterior (una «nota» única y «fuentes») se migran solos al cargar: el texto de la
 plantilla pasa a la descripción; lo propio y cada fuente, a notas.
 

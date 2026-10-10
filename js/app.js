@@ -346,6 +346,9 @@
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('.mh__cerrar')) cerrar(); });
     d.addEventListener('cancel', function (e) { e.preventDefault(); cerrar(); });
     d.addEventListener('close', function () { if (lenis) lenis.start(); d.remove(); });
+    d.setAttribute('data-lenis-prevent', '');
+    d.cerrar = cerrar;
+    return d;
   }
 
   /* Ventana de un dato (desde el diagrama): qué es, cómo se pesó, su lugar en
@@ -381,7 +384,7 @@
         (raiz ? '<p class="mh__estr">Depende de ' + enlace(raiz) + '</p>' : '') +
         (hs.length ? '<p class="mh__estr">Dependen de él: ' + hs.map(enlace).join(', ') + '</p>' : '') : '') +
       '<h3 class="res__t">Notas' + (ns.length ? ' <small>' + ns.length + '</small>' : '') + '</h3>' +
-      (ns.length ? '<div class="mh__notas">' + ns.slice(0, 3).map(function (n) { return '<div class="mh__n"><time>' + fechaNota(n.t) + '</time>' + (n.texto ? '<p>' + esc(n.texto) + '</p>' : '') + refHtml(n.ref) + '</div>'; }).join('') +
+      (ns.length ? '<div class="mh__notas">' + ns.slice(0, 3).map(function (n) { return '<div class="mh__n"><time>' + fechaNota(n.t) + '</time><div class="nota__cuerpo">' + cuerpoNota(n) + '</div>' + refHtml(n.ref) + '</div>'; }).join('') +
         (ns.length > 3 ? '<p class="res__nota">y ' + (ns.length - 3) + ' más, en la ficha.</p>' : '') + '</div>' : '<p class="mh__desc"><i>Todavía sin notas.</i></p>') +
       '<div class="mh__acc"><button type="button" class="btn" data-accion="selFicha" data-id="' + e.id + '">Editar en la ficha</button></div>');
   }
@@ -560,6 +563,7 @@
     reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
     imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/>',
     documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    abrir: '<path d="M14 4h6v6"/><path d="M20 4l-7.5 7.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
     lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
@@ -1344,62 +1348,157 @@
   /* Notas del dato: las de quien pesa, fechadas, la más reciente primero; cada
      una con referencia opcional (cita y enlace). Se escriben en un editor en el
      lugar; el borrador sobrevive a los repintados. */
+  /* Texto enriquecido de las notas. Entrada no confiable (también llega por
+     enlace o archivo): sólo quedan estas etiquetas, sin un solo atributo; de lo
+     demás queda el texto, salvo script y compañía, que se van enteros. */
+  var PERMITIDAS = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, UL: 1, OL: 1, LI: 1, P: 1, BR: 1, DIV: 1 };
+  function limpiarHtml(html) {
+    var t = document.createElement('template');
+    t.innerHTML = String(html || '').slice(0, 40000);
+    (function limpiar(nodo) {
+      Array.prototype.slice.call(nodo.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) return;
+        if (n.nodeType !== 1 || !PERMITIDAS[n.tagName]) {
+          if (n.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|SVG|MATH|NOSCRIPT)$/i.test(n.tagName)) {
+            limpiar(n);
+            while (n.firstChild) nodo.insertBefore(n.firstChild, n);
+          }
+          nodo.removeChild(n); return;
+        }
+        while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+        limpiar(n);
+      });
+    })(t.content);
+    var d = document.createElement('div'); d.appendChild(t.content);
+    return d.innerHTML;
+  }
+  /* Y en texto plano (para el informe, las vistas previas, la búsqueda). */
+  function htmlATexto(html) {
+    var d = document.createElement('div'); d.innerHTML = limpiarHtml(html);
+    var out = '';
+    (function andar(nodo, lista) {
+      Array.prototype.slice.call(nodo.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) { out += n.nodeValue; return; }
+        var tg = n.tagName;
+        if (tg === 'BR') { out += '\n'; return; }
+        if (tg === 'LI') { out += (out && !/\n$/.test(out) ? '\n' : '') + (lista && lista.tag === 'OL' ? (++lista.n) + '. ' : '- '); andar(n, null); out += '\n'; return; }
+        if (tg === 'UL' || tg === 'OL') { andar(n, { tag: tg, n: 0 }); return; }
+        if (tg === 'P' || tg === 'DIV') { if (out && !/\n$/.test(out)) out += '\n'; andar(n, lista); out += '\n'; return; }
+        andar(n, lista);
+      });
+    })(d, null);
+    return out.replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function cuerpoNota(n) { return n.html ? limpiarHtml(n.html) : esc(n.texto || '').replace(/\n/g, '<br>'); }
+
   function fechaNota(iso) { return new Date(iso).toLocaleString('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function notasHtml(c, e) {
     var ns = (e.notas || []).slice().sort(function (a, b) { return a.t < b.t ? 1 : -1; });
-    var ed = ui.notaEdit && ui.notaEdit.e === e.id ? ui.notaEdit : null, todas = ui.notasAbiertas === e.id;
-    var vis = todas ? ns : ns.slice(0, 2);
+    var todas = ui.notasAbiertas === e.id, vis = todas ? ns : ns.slice(0, 3);
+    var borrador = ui.notaEdit && ui.notaEdit.e === e.id && ui.notaEdit.id === 'nueva' && htmlATexto(ui.notaEdit.borrador.html);
     return '<section class="notas" aria-label="Notas">' +
       '<div class="notas__cab"><span class="notas__t">Notas' + (ns.length ? ' <small>' + ns.length + '</small>' : '') + '</span>' +
-        (ed && ed.id === 'nueva' ? '' : '<button type="button" class="notas__mas" data-accion="notaNueva">' + icono('mas') + 'Nota</button>') + '</div>' +
-      (ed && ed.id === 'nueva' ? editorNota(ed) : '') +
-      (!ns.length && !ed ? '<p class="notas__vacio">Por qué pesaste así: tus razones, tus dudas, lo que leíste. Cada nota queda con su fecha, y puede llevar una referencia.</p>' : '') +
-      vis.map(function (n) { return ed && ed.id === n.id ? editorNota(ed) : notaHtml(n); }).join('') +
-      (ns.length > 2 ? '<button type="button" class="notas__todas" data-accion="notasTodas">' + (todas ? 'Ver menos' : 'Ver las ' + ns.length + ' notas') + '</button>' : '') +
+        '<button type="button" class="notas__mas" data-accion="notaNueva">' + icono('mas') + (borrador ? 'Seguir la nota' : 'Nota') + '</button></div>' +
+      (!ns.length ? '<p class="notas__vacio">Por qué pesaste así: tus razones, tus dudas, lo que leíste. Cada nota queda con su fecha, y puede llevar una referencia.</p>' : '') +
+      vis.map(function (n) {
+        var txt = (n.texto || '').trim() || (n.ref && n.ref.cita) || 'Nota sin texto';
+        return '<button type="button" class="nota-p" data-accion="verNota" data-nota="' + n.id + '" aria-label="Abrir la nota del ' + fechaNota(n.t) + '">' +
+          '<span class="nota-p__c"><span class="nota-p__f">' + fechaNota(n.t) + (n.ref ? ' <i title="Con referencia">· ref.</i>' : '') + '</span>' +
+          '<span class="nota-p__t">' + esc(txt) + '</span></span>' +
+          '<span class="nota-p__abrir" aria-hidden="true">' + icono('abrir') + '</span></button>';
+      }).join('') +
+      (ns.length > 3 ? '<button type="button" class="notas__todas" data-accion="notasTodas">' + (todas ? 'Ver menos' : 'Ver las ' + ns.length + ' notas') + '</button>' : '') +
       '</section>';
   }
   function refHtml(r) {
     if (!r || !((r.cita || '').trim() || urlOk(r.url))) return '';
     return '<p class="nota__ref">' + esc(r.cita || '') + (urlOk(r.url) ? (r.cita ? ' ' : '') + '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + (r.cita ? 'abrir ↗' : esc(r.url)) + '</a>' : '') + '</p>';
   }
-  function notaHtml(n) {
-    return '<article class="nota" data-nota="' + n.id + '">' +
-      '<div class="nota__cab"><time datetime="' + esc(n.t) + '">' + fechaNota(n.t) + (n.ed ? ' <small>· editada</small>' : '') + '</time>' +
-        '<button type="button" class="nota__btn" data-accion="notaEditar" title="Editar la nota" aria-label="Editar la nota">' + icono('lapiz') + '</button>' +
-        '<button type="button" class="nota__btn nota__btn--quitar" data-accion="notaQuitar" title="Quitar la nota" aria-label="Quitar la nota">' + icono('cruz') + '</button></div>' +
-      (n.texto ? '<p class="nota__texto">' + esc(n.texto) + '</p>' : '') + refHtml(n.ref) + '</article>';
+  function guardarNota(c) {
+    var ed = ui.notaEdit; if (!ed) return;
+    var e = dato(c, ed.e), b = ed.borrador;
+    if (!e) { ui.notaEdit = null; return; }
+    var html = limpiarHtml(b.html), texto = htmlATexto(html);
+    var ref = (b.cita || '').trim() || urlOk((b.url || '').trim()) ? { cita: (b.cita || '').trim(), url: urlOk((b.url || '').trim()) ? b.url.trim() : '' } : null;
+    var vacia = !texto && !ref;
+    e.notas = e.notas || [];
+    if (ed.id === 'nueva') { if (!vacia) e.notas.push({ id: uid(), t: new Date().toISOString(), html: html, texto: texto, ref: ref || undefined }); }
+    else {
+      var n = e.notas.filter(function (x) { return x.id === ed.id; })[0];
+      if (n && vacia) e.notas = e.notas.filter(function (x) { return x !== n; });
+      else if (n) { n.html = html; n.texto = texto; if (ref) n.ref = ref; else delete n.ref; n.ed = new Date().toISOString(); }
+    }
+    ui.notaEdit = null;
+    var d = $('dialog.mh[open]'); if (d) d.cerrar();
+    guardar(); pintar();
   }
-  function editorNota(ed) {
-    var b = ed.borrador;
-    return '<div class="nota nota--editor">' +
-      '<textarea class="nota__campo" data-borrador="texto" rows="3" placeholder="Por qué este peso, qué te hace dudar, qué leíste…" aria-label="Texto de la nota">' + esc(b.texto) + '</textarea>' +
+  /* La nota se escribe en la ventana: barra de formato fija arriba, el texto
+     desplaza adentro. Lo escrito se guarda como borrador a cada tecla: cerrar
+     sin guardar no lo pierde. */
+  var FORMATOS = [['bold', 'B', 'Negrita (Ctrl+B)'], ['italic', 'I', 'Cursiva (Ctrl+I)'], ['underline', 'U', 'Subrayado (Ctrl+U)'],
+    ['insertUnorderedList', '•', 'Viñetas'], ['insertOrderedList', '1.', 'Lista numerada']];
+  function abrirEditor(c, eid, id, borrador, ev) {
+    var e = dato(c, eid); if (!e) return;
+    ui.notaEdit = { e: eid, id: id, borrador: borrador };
+    var b = borrador;
+    var d = ventana('#B4553E', ev,
+      '<p class="mh__eti"><i></i>' + (id === 'nueva' ? 'Nueva nota' : 'Editar la nota') + ' · ' + etiqueta(c, e) + '</p>' +
+      '<h2 class="mh__t mh__t--chico" id="mh-t">' + esc(e.titulo || 'Sin título') + '</h2>' +
+      '<div class="rt">' +
+        '<div class="rt__barra" role="toolbar" aria-label="Formato">' + FORMATOS.map(function (f) {
+          return '<button type="button" class="rt__btn rt__btn--' + f[0] + '" data-accion="fmt" data-cmd="' + f[0] + '" title="' + f[2] + '" aria-label="' + f[2] + '">' + f[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="rt__campo desplaza" contenteditable="true" data-rt role="textbox" aria-multiline="true" aria-label="Texto de la nota" data-vacio="Por qué este peso, qué te hace dudar, qué leíste…">' + limpiarHtml(b.html) + '</div>' +
+      '</div>' +
       (b.conRef ? '<div class="nota__refcampos">' +
           '<input data-borrador="cita" value="' + esc(b.cita) + '" placeholder="Referencia: autor (año), obra, página" aria-label="Referencia">' +
           '<input data-borrador="url" inputmode="url" value="' + esc(b.url) + '" placeholder="Enlace (opcional): https://…" aria-label="Enlace"></div>' :
         '<button type="button" class="nota__conref" data-accion="notaConRef">+ Referencia</button>') +
-      '<div class="nota__acc"><span class="nota__atajo">Ctrl+Enter guarda · Esc cancela</span>' +
+      '<div class="nota__acc"><span class="nota__atajo">Ctrl+Enter guarda</span>' +
         '<button type="button" class="btn btn--chico" data-accion="notaCancelar">Cancelar</button>' +
-        '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaGuardar">Guardar</button></div></div>';
+        '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaGuardar">Guardar</button></div>');
+    d.classList.add('mh--nota');
+    d.addEventListener('close', function () { if (ui.vista === 'taller') pintar(); }); // la ficha se entera del borrador («Seguir la nota»)
+    // los botones de formato no se llevan el foco (ni la selección) del texto
+    $$('.rt__btn', d).forEach(function (x) { x.addEventListener('mousedown', function (m) { m.preventDefault(); }); });
+    var campo = $('.rt__campo', d);
+    var vacio = function () { campo.classList.toggle('rt__campo--vacio', !campo.textContent.trim() && !campo.querySelector('li')); };
+    campo.addEventListener('input', function () { ui.notaEdit.borrador.html = campo.innerHTML; vacio(); marcarFormatos(d); });
+    document.addEventListener('selectionchange', function sel() { if (!d.isConnected) return document.removeEventListener('selectionchange', sel); marcarFormatos(d); });
+    vacio();
+    vigilarDesborde(campo);
+    campo.focus();
+    var r = document.createRange(); r.selectNodeContents(campo); r.collapse(false);
+    var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
   }
-  function guardarNota(c) {
-    var ed = ui.notaEdit; if (!ed) return;
-    var e = dato(c, ed.e), b = ed.borrador; ui.notaEdit = null;
-    if (!e) return pintar();
-    var ref = (b.cita || '').trim() || urlOk((b.url || '').trim()) ? { cita: (b.cita || '').trim(), url: urlOk((b.url || '').trim()) ? b.url.trim() : '' } : null;
-    var vacia = !(b.texto || '').trim() && !ref;
-    e.notas = e.notas || [];
-    if (ed.id === 'nueva') { if (!vacia) e.notas.push({ id: uid(), t: new Date().toISOString(), texto: b.texto.trim(), ref: ref || undefined }); }
-    else {
-      var n = e.notas.filter(function (x) { return x.id === ed.id; })[0];
-      if (n && vacia) e.notas = e.notas.filter(function (x) { return x !== n; });
-      else if (n) { n.texto = b.texto.trim(); if (ref) n.ref = ref; else delete n.ref; n.ed = new Date().toISOString(); }
-    }
-    guardar(); pintar();
+  function marcarFormatos(d) {
+    $$('.rt__btn', d).forEach(function (x) {
+      var on = false; try { on = document.queryCommandState(x.dataset.cmd); } catch (er) {}
+      x.classList.toggle('on', on); x.setAttribute('aria-pressed', on);
+    });
   }
-  function abrirEditor(eid, id, borrador) {
-    ui.notaEdit = { e: eid, id: id, borrador: borrador };
-    pintar();
-    var t = $('.nota--editor .nota__campo'); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }
+  /* Leer una nota entera: en la ventana, con su referencia y sus acciones. */
+  function verNota(c, eid, id, ev) {
+    var e = dato(c, eid), n = e && (e.notas || []).filter(function (x) { return x.id === id; })[0];
+    if (!n) return;
+    var d = ventana('#B4553E', ev,
+      '<p class="mh__eti"><i></i>Nota · ' + etiqueta(c, e) + '</p>' +
+      '<h2 class="mh__t mh__t--chico" id="mh-t">' + esc(e.titulo || 'Sin título') + '</h2>' +
+      '<p class="nota__fecha"><time datetime="' + esc(n.t) + '">' + fechaNota(n.t) + '</time>' + (n.ed ? ' · editada el ' + fechaNota(n.ed) : '') + '</p>' +
+      '<div class="nota__cuerpo desplaza">' + cuerpoNota(n) + '</div>' + refHtml(n.ref) +
+      '<div class="nota__acc" data-e="' + e.id + '" data-nota="' + n.id + '">' +
+        '<button type="button" class="btn btn--chico btn--peligro" data-accion="notaQuitar">Quitar</button>' +
+        '<button type="button" class="btn btn--chico btn--rubrica" data-accion="notaEditar">' + icono('lapiz') + 'Editar</button></div>');
+    d.classList.add('mh--leer');
+    vigilarDesborde($('.nota__cuerpo', d));
+  }
+
+  /* Un área que desplaza avisa que hay más abajo: se desvanece hasta llegar al final. */
+  function vigilarDesborde(el) {
+    if (!el) return;
+    var f = function () { el.classList.toggle('mas-abajo', el.scrollTop + el.clientHeight < el.scrollHeight - 2); };
+    el.addEventListener('scroll', f); el.addEventListener('input', f);
+    requestAnimationFrame(f);
   }
 
   function fuerzaHtml(c, it, corta) {
@@ -2087,21 +2186,35 @@
         }
         break;
       case 'notaNueva':
-        abrirEditor(cardE.dataset.e, 'nueva', { texto: '', cita: '', url: '', conRef: false }); return;
+        var eN = cardE ? cardE.dataset.e : ui.sel;
+        var previo = ui.notaEdit && ui.notaEdit.e === eN && ui.notaEdit.id === 'nueva' ? ui.notaEdit.borrador : null; // el borrador vuelve
+        abrirEditor(c, eN, 'nueva', previo || { html: '', cita: '', url: '', conRef: false }, ev); return;
+      case 'verNota': verNota(c, cardE.dataset.e, b.dataset.nota, ev); return;
       case 'notaEditar':
-        var en = dato(c, cardE.dataset.e).notas.filter(function (x) { return x.id === b.closest('[data-nota]').dataset.nota; })[0];
-        abrirEditor(cardE.dataset.e, en.id, { texto: en.texto || '', cita: (en.ref && en.ref.cita) || '', url: (en.ref && en.ref.url) || '', conRef: !!en.ref });
+        var cajaE = b.closest('[data-nota]'), eE = dato(c, cajaE.dataset.e), nE = eE.notas.filter(function (x) { return x.id === cajaE.dataset.nota; })[0];
+        b.closest('dialog').cerrar();
+        abrirEditor(c, eE.id, nE.id, { html: nE.html || esc(nE.texto || '').replace(/\n/g, '<br>'), cita: (nE.ref && nE.ref.cita) || '', url: (nE.ref && nE.ref.url) || '', conRef: !!nE.ref });
         return;
       case 'notaQuitar':
-        var eq = dato(c, cardE.dataset.e), iq = b.closest('[data-nota]').dataset.nota;
-        eq.notas = eq.notas.filter(function (x) { return x.id !== iq; });
+        var cajaQ = b.closest('[data-nota]'), eQ = dato(c, cajaQ.dataset.e);
+        eQ.notas = eQ.notas.filter(function (x) { return x.id !== cajaQ.dataset.nota; });
+        b.closest('dialog').cerrar();
         guardar(); pintar(); return;
       case 'notaConRef':
-        ui.notaEdit.borrador.conRef = true; pintar();
-        var ci = $('.nota--editor [data-borrador=cita]'); if (ci) ci.focus({ preventScroll: true });
+        ui.notaEdit.borrador.conRef = true;
+        b.outerHTML = '<div class="nota__refcampos"><input data-borrador="cita" placeholder="Referencia: autor (año), obra, página" aria-label="Referencia">' +
+          '<input data-borrador="url" inputmode="url" placeholder="Enlace (opcional): https://…" aria-label="Enlace"></div>';
+        var ci = $('dialog.mh [data-borrador=cita]'); if (ci) ci.focus();
         return;
-      case 'notaCancelar': ui.notaEdit = null; pintar(); return;
+      case 'notaCancelar':
+        if (ui.notaEdit && ui.notaEdit.id !== 'nueva') ui.notaEdit = null; // una edición cancelada se descarta; una nota nueva queda como borrador
+        b.closest('dialog').cerrar(); pintar(); return;
       case 'notaGuardar': guardarNota(c); return;
+      case 'fmt':
+        var cmp = $('dialog.mh .rt__campo'); if (cmp) cmp.focus();
+        document.execCommand(b.dataset.cmd, false, null);
+        if (cmp) { ui.notaEdit.borrador.html = cmp.innerHTML; marcarFormatos(b.closest('dialog')); }
+        return;
       case 'notasTodas': ui.notasAbiertas = ui.notasAbiertas === cardE.dataset.e ? null : cardE.dataset.e; pintar(); return;
       case 'verDato':
         var abierta = b.closest('dialog'); if (abierta) abierta.close();
@@ -2287,10 +2400,7 @@
   document.addEventListener('keydown', function (ev) {
     var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
     if (guia != null && ev.key === 'Escape' && !$('dialog[open]')) { cerrarGuia(); return; }
-    if (ev.target.dataset && ev.target.dataset.borrador) {
-      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); guardarNota(caso()); return; }
-      if (ev.key === 'Escape') { ev.preventDefault(); ui.notaEdit = null; pintar(); return; }
-    }
+    if (ev.target.closest && ev.target.closest('.mh--nota') && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); guardarNota(caso()); return; }
     // en una fila de fichas, las flechas eligen el nivel (como un grupo de radios)
     var fi = ev.target.classList && ev.target.classList.contains('ficha') && !ev.altKey && !ev.ctrlKey && !ev.metaKey;
     var paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -99, End: 99 }[ev.key];
@@ -2534,7 +2644,7 @@
   function notasTxt(e) {
     return (e.notas || []).slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; }).map(function (n) {
       var r = n.ref && ((n.ref.cita || '').trim() || urlOk(n.ref.url)) ? ' [' + [(n.ref.cita || '').trim(), urlOk(n.ref.url) ? n.ref.url : ''].filter(Boolean).join(', ') + ']' : '';
-      return fechaNota(n.t) + ': ' + (n.texto || '').trim() + r;
+      return fechaNota(n.t) + ': ' + (n.texto || '').trim().replace(/\n/g, '\n  ') + r; // lo de adentro de la nota, sangrado bajo ella
     });
   }
   function cabInforme(c) {
@@ -2675,6 +2785,7 @@
       var ns = (e && Array.isArray(e.notas) ? e.notas : []).slice(0, 200).filter(function (n) { return n && typeof n === 'object' && fechaOk(n.t); }).map(function (n) {
         var r0 = n.ref && typeof n.ref === 'object' ? { cita: s(n.ref.cita, 600), url: urlOk(s(n.ref.url, 600).trim()) ? s(n.ref.url, 600).trim() : '' } : null;
         var o = { id: idDe(n.id), t: n.t, texto: s(n.texto, 6000) };
+        if (typeof n.html === 'string' && n.html) { o.html = limpiarHtml(n.html); o.texto = htmlATexto(o.html).slice(0, 6000); }
         if (r0 && (r0.cita || r0.url)) o.ref = r0;
         if (fechaOk(n.ed)) o.ed = n.ed;
         return o;
