@@ -909,7 +909,7 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .seg button[aria-pressed=true] { color: var(--tx); background: rgba(180, 85, 62, .16); }
 
 .mz { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
-.mz__f { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(var(--n), minmax(0, 1fr)) 64px; gap: 4px; align-items: center; }
+.mz__f { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(var(--n), minmax(0, 1fr)) 34px 64px; gap: 4px; align-items: center; }
 .mz__cab { position: sticky; top: var(--alto-top, 64px); z-index: 4; background: var(--bg); padding: 6px 0; border-bottom: 1px solid var(--linea); }
 html.con-mini .mz__cab { top: calc(var(--alto-top, 64px) + 51px); }
 .mz__cab > span { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -921,10 +921,12 @@ html.con-mini .mz__cab { top: calc(var(--alto-top, 64px) + 51px); }
 }
 button.mz__t:hover { color: var(--tx); }
 .mz__t b { font-weight: 400; color: var(--rubrica); margin-right: 8px; font-size: 0.9rem; letter-spacing: 0.06em; }
-.mz__sn { margin-left: 8px; font-family: var(--cuerpo); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rubrica-2); opacity: .7; }
 .mz__c {
   position: relative; min-width: 0; display: block; border: 1px solid transparent; border-radius: var(--r); padding: 7px 8px;
-  background: color-mix(in oklab, var(--c) calc(var(--a) * 100%), var(--bg-hondo));
+  /* relleno proporcional a la probabilidad, sobre una pista tenue del mismo color */
+  background: linear-gradient(to right, color-mix(in oklab, var(--c) 58%, var(--bg-hondo)) var(--p), color-mix(in oklab, var(--c) 12%, var(--bg-hondo)) var(--p));
+  text-shadow: 0 1px 2px var(--tinta-b);
+  background-origin: border-box; /* el degradé no se repite bajo el borde (si no, una línea a la derecha) */
   color: var(--tx); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: border-color .2s, background .2s;
 }
@@ -1291,8 +1293,21 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
   .mz__leyenda b { font-family: var(--datos); font-weight: 300; font-size: 0.72rem; color: var(--tx-3); }
   .mz__leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .mz__f { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) !important; }
-  .mz__f > .mz__t { grid-column: 1 / -1; grid-row: 1; white-space: normal; overflow: visible; padding-right: 56px; }
+  .mz__f > .mz__t { grid-column: 1 / -1; grid-row: 1; white-space: normal; overflow: visible; padding-right: 96px; }
+  .mz__f > .mz__no { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; margin-right: 54px; padding-top: 2px; }
   .mz__f > .mz__t { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
-  .mz__raiz, .mz__sn { white-space: nowrap; }
-  .mz__f > .mz__fz { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; padding-top: 6px; }
+  .mz__raiz { white-space: nowrap; }
+  .mz__f > .mz__fz { grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: start; padding-top: 6px; width: 48px; text-align: right; }
 }
+
+/* Notas de un dato en la matriz: siempre en la misma columna */
+.mz__no { display: grid; place-items: center; }
+.mz__cab .mz__no .i { width: 15px; height: 15px; color: var(--tx-3); }
+.notas-b { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; cursor: pointer; background: none; border: 1px solid var(--linea-n); border-radius: 50%; color: var(--tx-4); transition: color .2s, border-color .2s, background .2s; }
+.notas-b .i { width: 15px; height: 15px; }
+.notas-b small { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--rubrica); color: var(--tx); font-family: var(--datos); font-size: 0.62rem; line-height: 15px; text-align: center; }
+.notas-b--con { color: var(--rubrica-2); border-color: var(--rubrica-3); }
+.notas-b:hover, .notas-b:focus-visible { color: var(--tx); border-color: var(--rubrica-2); background: rgba(180, 85, 62, .15); }
+.notas-b::after { content: ''; position: absolute; inset: -6px; }
+/* Diagrama: el porcentaje de cada hipótesis, segundo renglón de su pastilla */
+.red__hp { fill: var(--tx-2); font-family: var(--datos); font-weight: 300; font-size: 12px; }

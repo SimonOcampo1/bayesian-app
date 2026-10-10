@@ -430,14 +430,20 @@
     var ancho = Math.max(2 * NW + GX, Math.min(1500, document.documentElement.clientWidth - 40));
     var pos = {}, y = 0, svg = '';
     // hipótesis
-    var hw = Math.min(220, (ancho - GX * (H.length - 1)) / H.length), hx = (ancho - (hw * H.length + GX * (H.length - 1))) / 2;
+    // nombre y porcentaje en dos renglones, siempre dentro; si no entran en una fila, en varias
+    var HA = sell ? 40 : 50, cols = Math.max(1, Math.min(H.length, Math.floor((ancho + GX) / (160 + GX))));
+    var hw = Math.min(240, (ancho - GX * (cols - 1)) / cols), filasH = Math.ceil(H.length / cols);
     H.forEach(function (h, i) {
-      svg += '<g class="red__h" transform="translate(' + (hx + i * (hw + GX)) + ' 0)" data-accion="' + (sell ? '' : 'verHip') + '" data-i="' + i + '" role="button" tabindex="0">' +
-        '<rect width="' + hw + '" height="40" rx="20" style="--c:' + h.color + '"/>' +
-        '<circle cx="20" cy="20" r="6" fill="' + h.color + '"/>' +
-        '<text x="34" y="25">' + esc(recorte(h.nombre, Math.floor((hw - 44) / 7.5))) + (sell ? '' : ' · ' + pct(r.post[i].p)) + '</text><title>' + esc(h.nombre) + '</title></g>';
+      var enFila = Math.min(cols, H.length - Math.floor(i / cols) * cols), col = i % cols;
+      var hx = (ancho - (hw * enFila + GX * (enFila - 1))) / 2 + col * (hw + GX), hy = Math.floor(i / cols) * (HA + 10);
+      svg += '<g class="red__h" transform="translate(' + hx + ' ' + hy + ')" data-accion="' + (sell ? '' : 'verHip') + '" data-i="' + i + '" role="button" tabindex="0">' +
+        '<rect width="' + hw + '" height="' + HA + '" rx="' + (HA / 2) + '" style="--c:' + h.color + '"/>' +
+        '<circle cx="22" cy="' + HA / 2 + '" r="6" fill="' + h.color + '"/>' +
+        '<text x="38" y="' + (sell ? 25 : 22) + '">' + esc(recorte(h.nombre, Math.floor((hw - 52) / 7.6))) + '</text>' +
+        (sell ? '' : '<text class="red__hp" x="38" y="39">' + pct(r.post[i].p) + '</text>') +
+        '<title>' + esc(h.nombre) + (sell ? '' : ': ' + pct(r.post[i].p)) + '</title></g>';
     });
-    y = 40 + 18;
+    y = filasH * (HA + 10) + 8;
     svg += '<text class="red__sub" x="' + ancho / 2 + '" y="' + (y + 12) + '" text-anchor="middle">cada dato se pesa bajo cada hipótesis: H → E</text>';
     y += 40;
     // árboles
@@ -584,6 +590,7 @@
     imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/>',
     documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     abrir: '<path d="M14 4h6v6"/><path d="M20 4l-7.5 7.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+    nota: '<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M14.5 3.5V7H18M9 11h6M9 14.5h6M9 18h3.5"/>',
     lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
@@ -1049,7 +1056,8 @@
      (el mismo calor de la lista). Son insumos: se ven aun sellado; la fuerza no. */
   function celdaEstilo(h, entrada) {
     var L = Bayes.valor(entrada, 'expectativa');
-    return '--c:' + h.color + ';--a:' + (L.inescrutable ? 0.12 : (0.06 + 0.5 * Math.sqrt(L.p)).toFixed(2));
+    // la celda se llena en proporción a su probabilidad: 50 % es media celda
+    return '--c:' + h.color + ';--p:' + (L.inescrutable ? 0 : Math.max(1.5, L.p * 100)).toFixed(1) + '%';
   }
   /* Lo que se lee en la celda: el nombre del nivel; en pantalla chica, su
      valor de cálculo, que siempre entra. El desplegable va encima, invisible. */
@@ -1118,6 +1126,14 @@
     var campo = $('.dlg__num'); // el cursor después de lo ya escrito (el dígito que abrió el diálogo)
     if (campo) campo.setSelectionRange(campo.value.length, campo.value.length);
   }
+  /* Las notas de un dato, siempre en el mismo lugar: con notas, su cantidad y abre
+     la más reciente; sin notas, atenuado, y abre una nueva. */
+  function botonNotas(e) {
+    var n = (e.notas || []).length;
+    return '<button type="button" class="notas-b' + (n ? ' notas-b--con' : '') + '" data-accion="notasDato" data-id="' + e.id + '" title="' + (n ? 'Ver la nota más reciente (' + n + ')' : 'Sin nota: escribir una') + '" aria-label="' + (n ? n + (n > 1 ? ' notas' : ' nota') + ': ver' : 'Sin nota: escribir una') + '">' +
+      icono('nota') + (n ? '<small>' + n + '</small>' : '') + '</button>';
+  }
+
   function matriz(c, lista) {
     var por = CHICA.matches ? 10 : 20, pager = paginador(lista, por), desde = ui.pagina * por, H = c.hipotesis;
     if (!c.evidencia.length) return '<div class="vacio md__vacio">Todavía no hay datos. Agregá el primero: un hecho que alguna hipótesis espere más que otra.</div>';
@@ -1128,17 +1144,18 @@
       '<div class="mz" style="--n:' + H.length + '" role="table" aria-label="Datos por hipótesis">' +
       '<div class="mz__f mz__cab" role="row"><span class="mz__t" role="columnheader">Dato</span>' + H.map(function (h) {
         return '<span class="mz__h" role="columnheader" style="--c:' + h.color + '" title="' + esc(h.nombre) + '"><i></i>' + esc(h.nombre) + '</span>';
-      }).join('') + '<span class="mz__fz" role="columnheader">Fuerza</span></div>' +
+      }).join('') + '<span class="mz__no" role="columnheader" title="Notas">' + icono('nota') + '</span><span class="mz__fz" role="columnheader">Fuerza</span></div>' +
       lista.slice(desde, desde + por).map(function (o) {
         var e = o.e;
         return '<div class="mz__f" role="row" data-mz="' + e.id + '">' +
           '<button type="button" class="mz__t" role="rowheader" data-accion="selFicha" data-id="' + e.id + '" title="Abrir en la ficha"><b>E' + (o.k + 1) + '</b><span class="mz__tt">' + esc(e.titulo || 'Sin título') +
             (raizDe(c, e) ? '<small class="mz__raiz">↳ ' + etiqueta(c, raizDe(c, e)) + '</small>' : '') +
-            (!conNotas(e) ? '<small class="mz__sn">sin nota</small>' : '') + '</span></button>' +
+            '</span></button>' +
           H.map(function (h) { return celda(e, h); }).join('') +
+          '<span class="mz__no" role="cell">' + botonNotas(e) + '</span>' +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
       }).join('') + '</div>' +
-      '<p class="res__nota"><span class="mz__ayuda-d">En una celda enfocada, la inicial elige el nivel, un dígito abre el número directo y Tab pasa a la siguiente.</span><span class="mz__ayuda-m">Tocá una celda para elegir el nivel o «Número…».</span> La nota se carga en la ficha.</p>';
+      '<p class="res__nota"><span class="mz__ayuda-d">En una celda enfocada, la inicial elige el nivel, un dígito abre el número directo y Tab pasa a la siguiente.</span><span class="mz__ayuda-m">Tocá una celda para elegir el nivel o «Número…».</span> Cada celda se llena en proporción a su probabilidad; el ícono de cada fila abre sus notas.</p>';
   }
 
   function vecino(c, k, lado) {
@@ -2240,6 +2257,11 @@
         var previo = ui.notaEdit && ui.notaEdit.e === eN && ui.notaEdit.id === 'nueva' ? ui.notaEdit.borrador : null; // el borrador vuelve
         abrirEditor(c, eN, 'nueva', previo || { html: '', cita: '', url: '', conRef: false }, ev); return;
       case 'verNota': verNota(c, cardE.dataset.e, b.dataset.nota, ev); return;
+      case 'notasDato':
+        var eD = dato(c, b.dataset.id), ult = (eD.notas || []).slice().sort(function (x, y) { return x.t < y.t ? 1 : -1; })[0];
+        if (ult) verNota(c, eD.id, ult.id, ev);
+        else abrirEditor(c, eD.id, 'nueva', ui.notaEdit && ui.notaEdit.e === eD.id && ui.notaEdit.id === 'nueva' ? ui.notaEdit.borrador : { html: '', cita: '', url: '', conRef: false }, ev);
+        return;
       case 'notaEditar':
         var cajaE = b.closest('[data-nota]'), eE = dato(c, cajaE.dataset.e), nE = eE.notas.filter(function (x) { return x.id === cajaE.dataset.nota; })[0];
         b.closest('dialog').cerrar();
