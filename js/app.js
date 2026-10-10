@@ -199,6 +199,7 @@
     c.hipotesis.forEach(function (h) {
       var ph = p && p.hipotesis.filter(function (x) { return x.id === h.id; })[0];
       h.prior = ph && ph.prior ? clonar(ph.prior) : { n: 'c5' };
+      if (h.pres) { h.pres.on = !!(ph && ph.pres && ph.pres.on); if (ph && ph.pres) h.pres.n = ph.pres.n; }
     });
     c.evidencia.forEach(function (e) {
       var pe = p && p.evidencia.filter(function (x) { return x.id === e.id; })[0];
@@ -475,6 +476,12 @@
 
     var avisos = [];
     if (r.inescrutables) avisos.push(r.inescrutables + ' verosimilitud' + (r.inescrutables > 1 ? 'es inescrutables' : ' inescrutable') + ': la banda muestra lo que cuestan (Climenhaga 2025).');
+    var activas = H.filter(function (h) { return Bayes.presuncion(h) > 1; });
+    if (activas.length) {
+      var sp = Bayes.calcular(c, { presunciones: false }), dPres = Math.abs(r.post[a].p - sp.post[a].p);
+      avisos.push('Presunción activa: ' + activas.map(function (h) { return '«' + esc(h.nombre) + '» ×' + Bayes.presuncion(h); }).join(', ') + '. ' +
+        (dPres > 0.005 ? 'Sin presunciones, «' + esc(H[a].nombre) + '» quedaría en ' + pct(sp.post[a].p) + '.' : 'No cambia el resultado.'));
+    }
     if (dPrior > 0.15) avisos.push('Con priors iguales, «' + esc(H[a].nombre) + '» cambia ' + Math.round(dPrior * 100) + ' puntos: el prior está decidiendo buena parte del resultado.');
 
     var tabs = PESTANAS_RES.filter(function (t) { return t[0] !== 'bit' || c.revelado; });
@@ -485,6 +492,7 @@
     else if (ui.resTab === 'sens') panel =
       '<div class="dist"><span class="dist__et">Tus priors</span>' + barraApilada(r.post.map(function (x) { return x.p; }), H) + '</div>' +
       '<div class="dist"><span class="dist__et">Priors iguales</span>' + barraApilada(uni.post.map(function (x) { return x.p; }), H) + '</div>' +
+      presSens(c, H) +
       '<p class="res__nota">Mismos datos, dos puntos de partida. Si las barras se parecen, decide la evidencia; si no, decide el prior' +
       (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>';
     else if (ui.resTab === 'imp') panel = influencia(c, r, a);
@@ -505,6 +513,17 @@
       }).join('') + '</div>' +
       tabPag(tabs) +
       '<div class="hero__panel">' + panel + '</div>';
+  }
+
+  /* Las presunciones declaradas, en la sensibilidad: sin ninguna, y cada una sola. */
+  function presSens(c, H) {
+    var decl = H.filter(function (h) { return h.pres && ESCALAS.nivel('presuncion', h.pres.n); });
+    if (!decl.length) return '';
+    var fila = function (et, r) { return '<div class="dist"><span class="dist__et">' + et + '</span>' + barraApilada(r.post.map(function (x) { return x.p; }), H) + '</div>'; };
+    var sin = Bayes.calcular(c, { presunciones: false }), uni = Bayes.calcular(c, { uniforme: true });
+    var igualQueUni = sin.post.every(function (x, i) { return Math.abs(x.p - uni.post[i].p) < 0.0005; }); // ya está en «Priors iguales»
+    return (decl.some(function (h) { return h.pres.on; }) && !igualQueUni ? fila('Sin presunciones', sin) : '') +
+      decl.map(function (h) { return fila('Sólo la de ' + esc(h.nombre), Bayes.calcular(c, { presunciones: h.id })); }).join('');
   }
 
   /* La razón entre las dos más probables: el dato que más impacta, en grande y
@@ -849,7 +868,25 @@
       '</div>' +
       '<textarea class="hip__desc" rows="1" data-hcampo="desc" placeholder="Qué afirma, en una línea." aria-label="Descripción">' + esc(h.desc) + '</textarea>' +
       '<div class="hip__sel"><span class="et">Prior</span>' + selector('credencia', h.prior, 'prior:' + h.id, h.color) + '</div>' +
+      presuncionHtml(h) +
     '</article>';
+  }
+
+  /* La presunción que reclama la hipótesis (VII.2): declarada, con su razón, y
+     aplicada sólo si se activa. Su efecto se lee al lado y en «Sensibilidad». */
+  function presuncionHtml(h) {
+    var p = h.pres;
+    if (!p) return '<div class="pres pres--vacia"><button type="button" class="btn btn--chico" data-accion="addPres" title="La carga de la prueba que reclama esta hipótesis (VII.2)">+ Presunción declarada</button></div>';
+    return '<div class="pres' + (p.on ? ' pres--on' : '') + '">' +
+      '<div class="pres__cab">' +
+        '<label class="interruptor interruptor--pres" title="Aplicarla al prior"><input type="checkbox" data-pcampo="on"' + (p.on ? ' checked' : '') + '><span class="interruptor__pista"></span><span class="interruptor__t">Presunción</span></label>' +
+        '<select data-pcampo="n" aria-label="Fuerza de la presunción">' + ESCALAS.presuncion.map(function (x) {
+          return '<option value="' + x.k + '"' + (p.n === x.k ? ' selected' : '') + '>' + x.nombre + ' (×' + x.f + ')</option>';
+        }).join('') + '</select>' +
+        '<span class="pres__efecto" data-presefecto></span>' +
+        '<button type="button" class="quitar" data-accion="quitarPres" title="Quitar la presunción" aria-label="Quitar la presunción">×</button>' +
+      '</div>' +
+      '<textarea class="pres__nota" rows="1" data-pcampo="nota" placeholder="Qué carga de la prueba reclama, y por qué." aria-label="Razón de la presunción">' + esc(p.nota) + '</textarea></div>';
   }
 
   function tarjetaDato(c, e, k) {
@@ -945,10 +982,18 @@
   function refrescar() {
     var c = caso(), r = Bayes.calcular(c), sell = oculto(c);
 
+    var sinPres = null;
     $$('[data-h]').forEach(function (el) {
       var i = c.hipotesis.findIndex(function (h) { return h.id === el.dataset.h; });
       var p = $('[data-priornorm]', el);
       if (p && i >= 0) p.textContent = 'prior ' + pct(r.priors[i]);
+      var fx = $('[data-presefecto]', el);
+      if (fx && i >= 0) {
+        if (sell) { fx.textContent = ''; return; }
+        sinPres = sinPres || Bayes.calcular(c, { presunciones: false });
+        var con = Bayes.calcular(c, { presunciones: c.hipotesis[i].id });
+        fx.textContent = 'sin presunciones ' + pct(sinPres.post[i].p) + ' · con ésta ' + pct(con.post[i].p);
+      }
     });
 
     c.evidencia.forEach(function (e, k) {
@@ -1109,7 +1154,8 @@
       '<p class="rev__guia">Los priors: dado sólo el conocimiento de fondo, ¿qué tan probable es cada hipótesis? No importa que sumen 100 %: cuenta la proporción.</p>' +
       '<div class="rev__hips">' + c.hipotesis.map(function (h) {
         return '<div class="rev__hip" data-h="' + h.id + '" style="--c:' + h.color + '"><h3><i></i>' + esc(h.nombre) + '</h3>' +
-          (h.desc ? '<p>' + esc(h.desc) + '</p>' : '') + selector('credencia', h.prior, 'prior:' + h.id, h.color, true) + '</div>';
+          (h.desc ? '<p>' + esc(h.desc) + '</p>' : '') + selector('credencia', h.prior, 'prior:' + h.id, h.color, true) +
+          (Bayes.presuncion(h) > 1 ? '<p class="rev__pres">Con su presunción activa: ×' + Bayes.presuncion(h) + ' sobre este prior.</p>' : '') + '</div>';
       }).join('') + '</div>' +
       (c.evidencia.length ? navRev(false, true, 'Revisar la evidencia →') :
         '<p class="vacio">Este caso no tiene datos todavía. Agregalos en el <a href="#taller">taller</a>.</p>');
@@ -1571,6 +1617,15 @@
         eq.fuentes.splice(iq, 1);
         guardar(); pintar(); return;
       case 'catalogo': dialogoCatalogo(c, dato(c, cardE.dataset.e)); return;
+      case 'addPres':
+        hip(c, card.dataset.h).pres = { n: 'p4', on: false, nota: '' };
+        guardar(); pintar();
+        var pn = $('[data-h="' + card.dataset.h + '"] .pres__nota'); if (pn) pn.focus({ preventScroll: true });
+        return;
+      case 'quitarPres':
+        var hq = hip(c, card.dataset.h);
+        if (hq.pres.on) anotar(c, 'Presunción de «' + hq.nombre + '» quitada');
+        delete hq.pres; guardar(); pintar(); return;
       case 'mover': moverDato(c, dato(c, cardE.dataset.e), +b.dataset.d); return;
       case 'vistaEv':
         ui.vistaEv = b.dataset.v; ui.pagina = null;
@@ -1647,6 +1702,10 @@
       dato(c, de)[t.dataset.ecampo] = t.value;
       var lt = t.dataset.ecampo === 'titulo' && $('.li[data-id="' + de + '"] .li__t');
       if (lt) lt.textContent = t.value || 'Sin título';
+      guardar(t); return;
+    }
+    if (t.dataset.pcampo === 'nota') {
+      hip(c, t.closest('[data-h]').dataset.h).pres.nota = t.value;
       guardar(t); return;
     }
     if (t.dataset.fcampo) {
@@ -1752,6 +1811,13 @@
       }
       aplicar(); return;
     }
+    if (t.dataset.pcampo === 'on' || t.dataset.pcampo === 'n') {
+      var hp = hip(c, t.closest('[data-h]').dataset.h), antes = hp.pres.on ? 'activa, ' + ESCALAS.nivel('presuncion', hp.pres.n).nombre.toLowerCase() : 'sin aplicar';
+      if (t.dataset.pcampo === 'on') hp.pres.on = t.checked; else hp.pres.n = t.value;
+      anotar(c, 'Presunción de «' + hp.nombre + '»: ' + antes + ' → ' + (hp.pres.on ? 'activa, ' + ESCALAS.nivel('presuncion', hp.pres.n).nombre.toLowerCase() : 'sin aplicar'));
+      t.closest('.pres').classList.toggle('pres--on', hp.pres.on);
+      guardar(); refrescar(); return;
+    }
     if (t.dataset.ecampo === 'cert') {
       var ec = dato(c, t.closest('[data-e]').dataset.e);
       anotar(c, 'Certeza de «' + (ec.titulo || 'dato') + '»: ' + ESCALAS.nivel('certeza', ec.cert || 'cierto').nombre + ' → ' + ESCALAS.nivel('certeza', t.value).nombre);
@@ -1852,6 +1918,11 @@
     return 'Razón ' + $('.razon__v', d).textContent + '. ' + $('.razon__d', d).textContent;
   }
   function depTxt(e) { return (e.dep || 'ind') === 'ind' ? '' : ESCALAS.nivel('dependencia', e.dep).nombre; }
+  function presTxt(h) {
+    var n = h.pres && ESCALAS.nivel('presuncion', h.pres.n);
+    if (!n) return '';
+    return ' Presunción ' + (h.pres.on ? 'activa' : 'declarada, sin aplicar') + ': ' + n.nombre.toLowerCase() + ' (×' + n.f + ')' + ((h.pres.nota || '').trim() ? ', «' + h.pres.nota.trim() + '»' : '') + '.';
+  }
   function certTxt(e) { var n = ESCALAS.nivel('certeza', e.cert); return n && n.c < 1 ? n.nombre : ''; }
   function fuerzaTxt(c, it) {
     if (it.favorece < 0) return 'No discrimina: todas las hipótesis lo esperan igual.';
@@ -1885,7 +1956,7 @@
       L.push('');
     }
     L.push('## Hipótesis', '');
-    H.forEach(function (h) { L.push('- **' + h.nombre + '**' + (h.desc ? ': ' + h.desc : '') + ' Prior: ' + nivelTxt(h.prior, 'credencia') + '.'); });
+    H.forEach(function (h) { L.push('- **' + h.nombre + '**' + (h.desc ? ': ' + h.desc : '') + ' Prior: ' + nivelTxt(h.prior, 'credencia') + '.' + presTxt(h)); });
     L.push('', '## Evidencia', '');
     c.evidencia.forEach(function (e, k) {
       L.push('### E' + (k + 1) + '. ' + (e.titulo || 'Sin título'), '', '| Hipótesis | Expectativa |', '|---|---|');
@@ -1923,7 +1994,7 @@
     return '<header><p class="inf__cab">' + esc(cabInforme(c)) + '</p><h1>' + esc(c.titulo || 'Sin título') + '</h1>' +
       (c.desc ? '<p class="inf__desc">' + esc(c.desc) + '</p>' : '') + '</header>' + res +
       '<h2>Hipótesis</h2><ul class="inf__hips">' + H.map(function (h) {
-        return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '</small></li>';
+        return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '.' + esc(presTxt(h)) + '</small></li>';
       }).join('') + '</ul>' +
       '<h2>Evidencia</h2>' + c.evidencia.map(function (e, k) {
         var meta = [depTxt(e), certTxt(e) ? 'Certeza del dato: ' + certTxt(e).toLowerCase() : '', sell ? '' : fuerzaTxt(c, r.items[k])].filter(Boolean).join(' · ');
@@ -1973,7 +2044,9 @@
     var idCaso = idDe(x.id), mapa = {};
     var hips = x.hipotesis.slice(0, 12).map(function (h, i) {
       var id = idDe(h && h.id); if (h && h.id != null) mapa[h.id] = id;
-      return { id: id, nombre: s(h && h.nombre, 120), desc: s(h && h.desc, 600), prior: ent(h && h.prior), color: color(h && h.color, i) };
+      var r = { id: id, nombre: s(h && h.nombre, 120), desc: s(h && h.desc, 600), prior: ent(h && h.prior), color: color(h && h.color, i) };
+      if (h && h.pres && ESCALAS.nivel('presuncion', h.pres.n)) r.pres = { n: h.pres.n, on: h.pres.on === true, nota: s(h.pres.nota, 600) };
+      return r;
     });
     var evs = x.evidencia.slice(0, 500).map(function (e) {
       var lik = {};

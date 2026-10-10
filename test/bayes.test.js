@@ -49,6 +49,18 @@ near(Bayes.calcular(cu).post[0].p, p1);
 cu.evidencia.forEach(function (e) { e.cert = 'xx'; });
 near(Bayes.calcular(cu).post[0].p, Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], [{ lik: [{ v: 0.9 }, { v: 0.2 }] }, { lik: [{ v: 1 / 3 }, { v: 2 / 3 }] }])).post[0].p);
 
+// Presunción: ×4 sobre el prior de h0, sólo activa
+var cp = caso([{ v: 0.5 }, { v: 0.5 }], []);
+cp.hipotesis[0].pres = { n: 'p4', on: false };
+near(Bayes.calcular(cp).post[0].p, 0.5);
+cp.hipotesis[0].pres.on = true;
+near(Bayes.calcular(cp).post[0].p, 0.8);
+near(Bayes.calcular(cp, { presunciones: false }).post[0].p, 0.5);
+// «sólo esa»: se aplica aunque esté apagada, para mostrar su efecto
+cp.hipotesis[0].pres.on = false;
+near(Bayes.calcular(cp, { presunciones: 'h0' }).post[0].p, 0.8);
+near(Bayes.calcular(cp, { uniforme: true }).post[0].p, 0.5);
+
 // Cien datos fuertes no se van a NaN (logaritmos)
 var cien = []; for (var i = 0; i < 100; i++) cien.push({ lik: [{ v: 0.9 }, { v: 0.1 }] });
 r = Bayes.calcular(caso([{ v: 0.5 }, { v: 0.5 }], cien));

@@ -1016,3 +1016,18 @@ button.mz__t:hover { color: var(--tx); }
   .guia__t { font-size: 1.2rem; }
   .guia__d { font-size: 0.92rem; }
 }
+
+/* ── Presunción declarada (VII.2) ──────────────────────────────── */
+.pres { margin: 10px 0 0 34px; padding-top: 8px; border-top: 1px solid var(--linea-n); }
+.pres--vacia { border-top: 0; padding-top: 0; }
+.pres__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pres__cab select { background-color: var(--bg-hondo); border: 1px solid var(--linea-n); border-radius: 2px; padding: 3px 8px; font-size: 0.88rem; color: var(--tx-2); }
+.pres__efecto { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--tx-3); font-family: var(--cuerpo); }
+.pres--on .pres__efecto { color: var(--tx-2); }
+.pres .quitar { margin-left: auto; font-size: 1.1rem; }
+.pres__nota { display: block; width: 100%; margin-top: 4px; background: none; border: 0; border-bottom: 1px solid transparent; resize: none; field-sizing: content; overflow: hidden; padding: 4px 0; color: var(--tx-3); font-family: var(--cuerpo); font-size: 0.94rem; font-style: italic; line-height: 1.45; }
+.pres--on .pres__nota { color: var(--tx-2); }
+.pres__nota:focus { outline: none; border-bottom-color: var(--linea-2); }
+.interruptor--pres { font-size: 0.72rem; }
+.rev__pres { margin: 6px 0 0; font-size: 0.86rem; color: var(--rubrica-2); }
+@media (max-width: 640px) { .pres { margin-left: 0; } .pres__efecto { flex-basis: 100%; order: 3; } }

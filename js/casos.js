@@ -136,6 +136,15 @@ var CASOS = (function () {
      q('viii3', 'VIII.3', 'La Septuaginta', '¿Cuál es el texto de la Iglesia?', 'parc', 'La Septuaginta es la entrada ortodoxa a I.2.'),
      q('viii4', 'VIII.4', 'El conocimiento de Dios', '¿Se conoce a Dios por purificación o por demostración?')]);
 
+  // VII.2: la presunción que reclama cada tradición, escrita y apagada, con la
+  // misma fuerza para las tres. Activarla es declarar una carga de la prueba.
+  var PRES = {
+    cat: 'Presunción de posesión: la Iglesia antigua estaba acá, en comunión con Roma; que prueben que se fue.',
+    ort: 'Presunción de posesión: la Iglesia de los siete concilios sigue acá, sin añadidos; que prueben que se fue.',
+    pro: 'Presunción escriturística: lo que no está en la Escritura tiene que probarse.'
+  };
+  tradiciones.hipotesis.forEach(function (x) { x.pres = { n: 'p4', on: false, nota: PRES[x.id] }; });
+
   return {
     COLORES: COLORES,
     plantillas: [diagnostico, taxi, urna, dios, resurreccion, tradiciones],

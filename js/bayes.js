@@ -61,15 +61,27 @@ var Bayes = (function () {
     return { p: f(L.p), lo: f(L.lo), hi: f(L.hi), inescrutable: L.inescrutable };
   }
 
+  /* La presunción de una hipótesis: un factor sobre su prior, si está activa
+     (o siempre, con `aunqueApagada`, para mostrar su efecto). */
+  function presuncion(h, aunqueApagada) {
+    var n = h.pres && (h.pres.on || aunqueApagada) && ESC.nivel('presuncion', h.pres.n);
+    return n ? n.f : 1;
+  }
+
   /* opts.hasta: cuántos datos incluir (por defecto, todos).
-     opts.uniforme: ignorar los priors declarados. */
+     opts.uniforme: ignorar los priors declarados (y las presunciones).
+     opts.presunciones: false para ignorarlas; o un id, para aplicar sólo esa. */
   function calcular(caso, opts) {
     opts = opts || {};
     var H = caso.hipotesis, n = H.length;
     var E = caso.evidencia.slice(0, opts.hasta == null ? caso.evidencia.length : opts.hasta);
 
     var pr = H.map(function (h) {
-      return opts.uniforme ? { p: 1, lo: 1, hi: 1 } : valor(h.prior, 'credencia');
+      if (opts.uniforme) return { p: 1, lo: 1, hi: 1 };
+      var v = valor(h.prior, 'credencia');
+      var f = opts.presunciones === false ? 1 :
+        typeof opts.presunciones === 'string' ? (h.id === opts.presunciones ? presuncion(h, true) : 1) : presuncion(h);
+      return f === 1 ? v : { p: v.p * f, lo: v.lo * f, hi: v.hi * f }; // sólo cuentan las proporciones
     });
 
     // log-pesos: punto, cota baja y cota alta de cada hipótesis
@@ -155,7 +167,7 @@ var Bayes = (function () {
     return r.post[i].p - normalizar(r.logs.map(function (l, j) { return l - c[j]; }))[i];
   }
 
-  return { valor: valor, certeza: certeza, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
+  return { valor: valor, certeza: certeza, presuncion: presuncion, calcular: calcular, impactoEn: impactoEn, normalizar: normalizar, odds: odds, pesoDep: pesoDep };
 })();
 
 if (typeof module !== 'undefined') module.exports = Bayes;

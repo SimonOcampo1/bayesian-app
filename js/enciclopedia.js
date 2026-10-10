@@ -125,7 +125,7 @@ var ENCICLOPEDIA = [
 <li><b>Poston (2020)</b>: sin apelar a la simplicidad, enumera las teorías globales con virtud explicativa (teísmo, naturalismo, axiarquismo) y concluye que cada una merece un prior no trivial. De ahí que poca evidencia empírica pueda mover mucho el resultado.</li>
 </ul>
 <p>La respuesta del «ahogamiento» (<i>swamping</i>), según la cual con suficiente evidencia los priors distintos convergen, vale sólo si se acuerdan las verosimilitudes, y eso es justo lo que suele estar en disputa.</p>
-<p class="app"><b>En esta app.</b> Los priors se declaran a la vista, y el análisis de sensibilidad muestra el resultado con priors iguales: si la conclusión cambia mucho, la estaba decidiendo el prior y no la evidencia (disputationes, VII.2: la carga de la prueba <i>es</i> el prior).</p>`,
+<p class="app"><b>En esta app.</b> Los priors se declaran a la vista, y el análisis de sensibilidad muestra el resultado con priors iguales: si la conclusión cambia mucho, la estaba decidiendo el prior y no la evidencia (disputationes, VII.2: la carga de la prueba <i>es</i> el prior). La presunción que reclama cada hipótesis se declara aparte, con su razón escrita, y se aplica sólo si se la activa (leve ×2, moderada ×4, fuerte ×10 sobre las razones del prior); la sensibilidad muestra el resultado sin presunciones y con cada una sola. Así la carga de la prueba queda a la vista y no escondida en un número.</p>`,
   fuentes: ['climenhaga2020', 'swinburne2004', 'miller2018', 'poston2020', 'metodo'] },
 
 { id: 'indiferencia', titulo: 'El principio de indiferencia',

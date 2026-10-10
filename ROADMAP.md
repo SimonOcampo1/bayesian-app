@@ -32,8 +32,8 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 ## Método (de disputationes/docs/metodo.md)
 
 9. ~~Evidencia incierta (actualización de Jeffrey): «qué tan seguro estoy del dato»~~ (hecho).
-10. **Presunciones como ajuste declarado (VII.2):** activar la presunción de cada
-    tradición y ver el resultado con y sin ella.
+10. ~~Presunciones como ajuste declarado (VII.2): activar la presunción de cada
+    tradición y ver el resultado con y sin ella~~ (hecho).
 11. **Hipótesis auxiliares (VII.4):** prior fijado antes del dato que absorben;
     mostrar cuánto depende el resultado de cada una.
 12. Bloques de dependencia explícitos (VII.3) en lugar del exponente por dato.

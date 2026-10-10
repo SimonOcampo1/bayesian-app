@@ -93,6 +93,15 @@ var ESCALAS = {
     { min: 100, nombre: 'Decisiva',   sentido: 'Por sí solo zanja la cuestión, salvo priors extremos.' }
   ],
 
+  /* Presunción: la carga de la prueba que reclama una hipótesis (VII.2 de
+     disputationes), declarada como un multiplicador sobre las razones de su
+     prior. Se activa o no; la sensibilidad muestra el resultado con y sin ella. */
+  presuncion: [
+    { k: 'p2',  nombre: 'Leve',     f: 2,  sentido: 'Inclina el empate: el doble de razones a su favor antes de los datos.' },
+    { k: 'p4',  nombre: 'Moderada', f: 4,  sentido: 'Quien la discute tiene que traer evidencia de verdad.' },
+    { k: 'p10', nombre: 'Fuerte',   f: 10, sentido: 'Hace falta evidencia fuerte para darla vuelta.' }
+  ],
+
   /* Certeza del dato: qué tan seguro estoy de que el hecho ocurrió, partiendo
      de la indiferencia. Actualización de Jeffrey en la forma de Field (1978):
      la verosimilitud pasa a c·P(E|H) + (1−c)·(1−P(E|H)). Con c = 1, la
