@@ -857,7 +857,7 @@
           '<small>' + esc(o.h.nombre) + ': ' + esc(nivelTxt(o.de, 'expectativa')) + ' → ' + esc(nivelTxt(o.a, 'expectativa')) + '</small></span>' +
         '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.d) / max * 100) + '%"></span></span>' +
         '<span class="imp__v">' + (sube ? '+' : '−') + (Math.abs(o.d) * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' pp</span></button>';
-    }).join('') + '</div><p class="res__nota">Cuánto se movería «' + esc(H[a].nombre) + '» si ese peso estuviera un escalón más arriba o más abajo. Los primeros son los que más conviene justificar bien.</p>';
+    }).join('') + '</div><p class="res__nota">Cuánto se movería «' + esc(H[a].nombre) + '» si ese peso estuviera un escalón más arriba o más abajo. Los primeros son los que más conviene justificar bien. ' + queEs('medidas') + '</p>';
   }
 
   /* Punto de quiebre: posterior = prior × factor, así que para que la segunda
@@ -960,7 +960,7 @@
       .slice(0, 10);
     if (!imp.length) return '<p class="vacio">Ningún dato mueve todavía a «' + esc(H[a].nombre) + '».</p>';
     var max = Math.abs(imp[0].it.impacto);
-    return '<p class="res__nota">Cuánto cambiaría «' + esc(H[a].nombre) + '» si se quitara cada dato.</p><div class="imps">' + imp.map(function (o) {
+    return '<p class="res__nota">Cuánto cambiaría «' + esc(H[a].nombre) + '» si se quitara cada dato. ' + queEs('medidas') + '</p><div class="imps">' + imp.map(function (o) {
       var e = c.evidencia[o.k], sube = o.it.impacto > 0;
       return '<button type="button" class="imp" data-accion="selDato" data-id="' + e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(e.titulo || 'Sin título') + '</span>' +
         '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.it.impacto) / max * 100) + '%"></span></span>' +
@@ -2017,7 +2017,7 @@
     var dice = Math.abs(sesgo) < 0.05 ? 'En promedio, tu intuición y tus pesos dicen lo mismo.' :
       sesgo > 0 ? 'Tu intuición va, en promedio, ' + pp(sesgo) + ' más segura que lo que tus pesos sostienen: los puntos quedan bajo la diagonal.' :
         'Tu intuición va, en promedio, ' + pp(sesgo) + ' más cauta que tus pesos: los puntos quedan sobre la diagonal.';
-    return '<div class="cmp cal"><h3 class="res__t">Tu calibración ' + queEs('sesgos') + '</h3>' +
+    return '<div class="cmp cal"><h3 class="res__t">Tu calibración ' + queEs('calibracion') + '</h3>' +
       '<div class="cal__cuerpo">' + svg + '<div>' +
         '<p><b>' + n + '</b> ' + (n > 1 ? 'casos revelados' : 'caso revelado') + '. La que esperabas resultó la más probable en <b>' + aciertos + ' de ' + n + '</b>; la distancia media entre lo que esperabas y lo que dio es de <b>' + pp(desvio) + '</b>.</p>' +
         '<p>' + dice + '</p>' +

@@ -48,8 +48,9 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 
 ## Enciclopedia
 
-17. Entradas: actualización de Jeffrey, coherencia (Dutch book), medidas de
-    confirmación, testimonio (Laplace, Condorcet), calibración, crítica de Sober.
+17. ~~Entradas: actualización de Jeffrey, coherencia (Dutch book), medidas de
+    confirmación, testimonio (Laplace, Condorcet), calibración, crítica de Sober~~ (hecho;
+    enlazadas desde Influencia, Sensibilidad y la calibración).
 18. Ejemplos interactivos dentro de las entradas (urna, taxi).
 19. Volcar la bibliografía sugerida cuando esté en la biblioteca: Titelbaum,
     Howson y Urbach, Blackwell Companion (McGrew; Collins), Climenhaga 2017 ×2,

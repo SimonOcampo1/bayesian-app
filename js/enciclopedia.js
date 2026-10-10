@@ -60,6 +60,26 @@ var F = {
   kahneman2011: 'Kahneman, D. (2011). Thinking, Fast and Slow. Nueva York: Farrar, Straus and Giroux.',
   schellenberg1993: 'Schellenberg, J. L. (1993). Divine Hiddenness and Human Reason. Ithaca: Cornell University Press.',
   rowe1979: 'Rowe, W. (1979). The problem of evil and some varieties of atheism. American Philosophical Quarterly, 16(4), 335–341.',
+  ramsey1926: 'Ramsey, F. P. (1931 [1926]). Truth and probability. En R. B. Braithwaite (Ed.), The Foundations of Mathematics and Other Logical Essays (pp. 156–198). Londres: Routledge & Kegan Paul.',
+  definetti1937: 'de Finetti, B. (1937). La prévision: ses lois logiques, ses sources subjectives. Annales de l’Institut Henri Poincaré, 7(1), 1–68.',
+  teller1973: 'Teller, P. (1973). Conditionalization and observation. Synthese, 26(2), 218–258.',
+  joyce1998: 'Joyce, J. M. (1998). A nonpragmatic vindication of probabilism. Philosophy of Science, 65(4), 575–603.',
+  christensen1996: 'Christensen, D. (1996). Dutch-book arguments depragmatized: Epistemic consistency for partial believers. Journal of Philosophy, 93(9), 450–479.',
+  fitelson1999: 'Fitelson, B. (1999). The plurality of Bayesian measures of confirmation and the problem of measure sensitivity. Philosophy of Science, 66, S362–S378.',
+  crupi2007: 'Crupi, V., Tentori, K. y Gonzalez, M. (2007). On Bayesian measures of evidential support: Theoretical and empirical issues. Philosophy of Science, 74(2), 229–252.',
+  laplace1814: 'Laplace, P.-S. (1814). Essai philosophique sur les probabilités. París: Courcier.',
+  condorcet1785: 'Condorcet, marqués de (1785). Essai sur l’application de l’analyse à la probabilité des décisions rendues à la pluralité des voix. París: Imprimerie Royale.',
+  price1767: 'Price, R. (1767). Four Dissertations (diss. IV: «On the importance of Christianity, and the nature of historical evidence, and miracles»). Londres: A. Millar y T. Cadell.',
+  olsson2005: 'Olsson, E. J. (2005). Against Coherence: Truth, Probability, and Justification. Oxford: Clarendon Press.',
+  brier1950: 'Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly Weather Review, 78(1), 1–3.',
+  dawid1982: 'Dawid, A. P. (1982). The well-calibrated Bayesian. Journal of the American Statistical Association, 77(379), 605–610.',
+  lichtenstein1982: 'Lichtenstein, S., Fischhoff, B. y Phillips, L. D. (1982). Calibration of probabilities: The state of the art to 1980. En D. Kahneman, P. Slovic y A. Tversky (Eds.), Judgment under Uncertainty (pp. 306–334). Cambridge University Press.',
+  tetlock2015: 'Tetlock, P. E. y Gardner, D. (2015). Superforecasting: The Art and Science of Prediction. Nueva York: Crown.',
+  hacking1965: 'Hacking, I. (1965). Logic of Statistical Inference. Cambridge University Press.',
+  royall1997: 'Royall, R. (1997). Statistical Evidence: A Likelihood Paradigm. Londres: Chapman & Hall.',
+  sober2003: 'Sober, E. (2003). The design argument. En N. A. Manson (Ed.), God and Design: The Teleological Argument and Modern Science. Londres: Routledge.',
+  sober2008: 'Sober, E. (2008). Evidence and Evolution: The Logic Behind the Science. Cambridge University Press.',
+  leslie1989: 'Leslie, J. (1989). Universes. Londres: Routledge.',
   shimony1970: 'Shimony, A. (1970). Scientific inference. En R. Colodny (Ed.), The Nature and Function of Scientific Theories (pp. 79–172). University of Pittsburgh Press.'
 };
 
@@ -92,6 +112,18 @@ var ENCICLOPEDIA = [
 <p>La fuerza verbal de un factor (débil, moderada, fuerte…) sigue la escala de Jeffreys en la versión de Kass y Raftery: ver <a href="#enciclopedia/escalas">Las escalas</a>.</p>`,
   fuentes: ['good1950', 'jeffreys1939', 'kass1995'] },
 
+{ id: 'medidas', titulo: 'Medidas de confirmación: cuánto apoya un dato',
+  lema: 'Que un dato confirme es fácil de definir; cuánto confirma, no tanto.',
+  cuerpo: `
+<p>La definición cualitativa es simple: <i>E</i> confirma <i>H</i> si P(H | E) > P(H). Para decir <i>cuánto</i> hay varias medidas, y no son equivalentes. Las tres más usadas:</p>
+<div class="formula"><i>d</i> = <span class="nw">P(H | E)</span> − <span class="nw">P(H)</span></div>
+<div class="formula"><i>r</i> = <span class="frac"><span><span class="nw">P(H | E)</span></span><span><span class="nw">P(H)</span></span></span> = <span class="frac"><span><span class="nw">P(E | H)</span></span><span><span class="nw">P(E)</span></span></span></div>
+<div class="formula"><i>l</i> = <span class="frac"><span><span class="nw">P(E | H)</span></span><span><span class="nw">P(E | ¬H)</span></span></span></div>
+<p>La <b>diferencia</b> <i>d</i> mide cuánto se movió la probabilidad. La <b>razón</b> <i>r</i>, por cuánto se multiplicó. La <b>verosimilitud</b> <i>l</i> es el factor de Bayes de H contra su negación; su logaritmo es el peso de la evidencia de Good (ver <a href="#enciclopedia/odds">Razones, factor de Bayes y peso de la evidencia</a>).</p>
+<p>Dan órdenes distintos. Un dato puede mover más a una hipótesis que a otra según <i>d</i> y menos según <i>l</i>: <i>d</i> depende del prior (cerca de 0 o de 1 no hay lugar para moverse), <i>l</i> no. Fitelson (1999) mostró que muchos resultados clásicos de la teoría de la confirmación (sobre la conjunción irrelevante, sobre la variedad de la evidencia) valen con unas medidas y fallan con otras: es la <b>sensibilidad a la medida</b>. Quien argumenta «este dato confirma más que aquel» tiene que decir con qué medida. Good y Fitelson defienden a <i>l</i> como la medida de la fuerza de la evidencia; Crupi, Tentori y Gonzalez (2007) compararon las medidas por sus propiedades formales y contra los juicios de la gente; Climenhaga (2013) señala un problema para una de las variantes de la diferencia.</p>
+<p class="app"><b>En esta app.</b> Se usan dos, para dos preguntas. La <b>fuerza</b> de un dato (nula, débil, moderada…) es una verosimilitud: el factor entre la hipótesis que más lo espera y la que menos; no depende de los priors ni de los otros datos. La <b>influencia</b> y la sensibilidad por dato son diferencias: cuántos puntos se mueve la hipótesis que va ganando si se quita el dato o se lo pesa un escalón distinto. La fuerza dice cuánto discrimina el dato; la influencia, cuánto pesó en este caso.</p>`,
+  fuentes: ['fitelson1999', 'good1950', 'crupi2007', 'climenhaga2013'] },
+
 { id: 'epistemica', titulo: 'Probabilidad epistémica: ¿grados de apoyo o de creencia?',
   lema: 'De qué hablamos cuando decimos que una hipótesis es «probable dada la evidencia».',
   cuerpo: `
@@ -106,6 +138,16 @@ var ENCICLOPEDIA = [
 <p>La lectura de apoyo es ecuménica: compatible con el permisivismo (varias funciones de apoyo admisibles) o con la unicidad (una sola), con valores precisos o imprecisos, con apoyos a priori o empíricos. Lo que fija es de qué se habla: de relaciones entre proposiciones, no de estados mentales.</p>
 <p class="app"><b>En esta app.</b> Cada número que se carga se lee como una <i>estimación</i> del grado en que el dato es esperable bajo la hipótesis, y las notas al lado son la razón de esa estimación. Un subjetivista puede leer el resultado como grados de creencia coherentes; un teórico del apoyo, como su mejor estimación de relaciones que no dependen de él. El cálculo es el mismo.</p>`,
   fuentes: ['climenhaga2024', 'keynes1921', 'jaynes2003', 'swinburne2004'] },
+
+{ id: 'coherencia', titulo: 'La coherencia: el argumento del libro holandés',
+  lema: 'Por qué los grados de creencia tienen que obedecer las reglas de la probabilidad.',
+  cuerpo: `
+<p>¿Por qué los grados de creencia deberían sumar 1, o seguir el teorema de Bayes? La respuesta clásica es de Ramsey (1926) y de Finetti (1937): tomá tu grado de creencia en A como el precio al que comprarías o venderías un boleto que paga 1 si A ocurre. Si esos precios violan los axiomas de la probabilidad, un apostador puede armarte un <b>libro holandés</b> (<i>Dutch book</i>): un conjunto de apuestas, cada una justa según vos, que juntas te hacen perder pase lo que pase.</p>
+<p>Un ejemplo. Creés A con 0,6 y no-A también con 0,6. Pagás 0,60 por el boleto de A y 0,60 por el de no-A: pusiste 1,20, y como exactamente una de las dos ocurre, cobrás 1. Perdés 0,20 seguro, sin que el mundo tenga que hacer nada. La pérdida no viene de la mala suerte: viene de la incoherencia.</p>
+<p>Hay una versión <b>diacrónica</b> (Lewis, publicada por Teller 1973): quien planea actualizar sus creencias de otra manera que condicionalizando, es decir, que pasar de P(H) a algo distinto de P(H | E) al aprender E, también puede ser explotado por una serie de apuestas en dos tiempos. Es el argumento estándar a favor de la regla de Bayes como regla de cambio.</p>
+<p><b>Las objeciones.</b> Nadie apuesta así, y la prudencia de no aceptar apuestas no vuelve racional una creencia incoherente. Christensen (1996) responde que el libro holandés no muestra un riesgo práctico sino una <i>inconsistencia</i>: valorar de dos maneras lo mismo. Joyce (1998) da otra vía, sin apuestas: unos grados de creencia incoherentes están siempre <b>dominados en precisión</b>, porque existe otro reparto coherente que queda más cerca de la verdad en todos los mundos posibles. La coherencia, entonces, no es una convención contable: es la condición para no estar peor de lo necesario.</p>
+<p class="app"><b>En esta app.</b> Si los priors que declarás no suman 100 %, la app no los rechaza: los reparte en proporción y lo muestra a la vista («declaraste 50 + 50 + 50 = 150 %…»). Lo que se conserva es lo que dijiste de cada hipótesis frente a las otras, que es lo único que un reparto coherente puede respetar.</p>`,
+  fuentes: ['ramsey1926', 'definetti1937', 'teller1973', 'christensen1996', 'joyce1998'] },
 
 { id: 'estructura', titulo: 'La estructura de las probabilidades: el explicacionismo',
   lema: 'Qué probabilidades son básicas y cuáles se calculan a partir de otras (Climenhaga 2020).',
@@ -215,6 +257,17 @@ var ENCICLOPEDIA = [
 <p class="app"><b>En esta app.</b> Las plantillas «Diagnóstico» y «El taxi del testigo» lo reproducen con números exactos.</p>`,
   fuentes: ['tversky1982', 'kahneman2011'] },
 
+{ id: 'testimonio', titulo: 'El testimonio: Laplace, Condorcet y los testigos',
+  lema: 'Lo que pesa un testimonio no es sólo lo confiable del testigo, sino cómo se equivocaría.',
+  cuerpo: `
+<p>Un testimonio T de que ocurrió E es un dato como cualquier otro. Su fuerza es la razón entre P(T | E), que el testigo lo diga si pasó, y P(T | ¬E), que lo diga si no pasó. La confiabilidad del testigo entra en las dos, pero no alcanza: el segundo término depende también de <i>cómo</i> se equivocaría.</p>
+<p><b>Las urnas de Laplace</b> (1814). Un testigo que acierta 9 de cada 10 veces dice que de una urna de mil bolas numeradas salió la 79. Si se equivoca, la 79 es una entre las 999 que podría haber dicho: el error casi nunca cae ahí, y la probabilidad de que haya salido la 79 queda en 0,9, la del testigo. Ahora la urna tiene 999 bolas negras y una blanca, y el mismo testigo dice «blanca». Si se equivoca, siempre dice blanca. La cuenta da menos de 1 %:</p>
+<div class="formula"><span class="frac"><span>0,9 · 0,001</span><span>0,9 · 0,001 + 0,1 · 0,999</span></span> ≈ 0,009</div>
+<p>El mismo testigo, la misma frase, dos fuerzas muy distintas. Es la intuición de Hume sobre los milagros (un error es más probable que un hecho raro) y también la respuesta de Price (1767): un informe específico (la bola 79, la lotería que ganó tal número) puede vencer un prior bajísimo, porque es muy improbable que un error coincida justo con él.</p>
+<p><b>Varios testigos.</b> El teorema del jurado de Condorcet (1785): si cada uno acierta con probabilidad mayor que ½ y <i>se equivocan independientemente</i>, la probabilidad de que acierte la mayoría tiende a 1 a medida que crecen. La condición fuerte es la independencia. Testigos que se copian, o que comparten la misma fuente o el mismo sesgo, no suman: Olsson (2005) muestra que la concordancia sólo aumenta la probabilidad cuando los testigos son, además de algo confiables, independientes entre sí.</p>
+<p class="app"><b>En esta app.</b> Cada testimonio se carga como un dato: qué tan esperable es que se diga si el hecho ocurrió, y si no. La plantilla «El taxi del testigo» es el caso de Laplace en versión de tribunal. Si varios testimonios dependen de una misma fuente, se declara su dependencia (o su raíz, en el diagrama) y cuentan menos; si lo dudoso es el informe mismo, su certeza.</p>`,
+  fuentes: ['laplace1814', 'price1767', 'hume1748', 'condorcet1785', 'olsson2005', 'earman2000'] },
+
 { id: 'evidencia-vieja', titulo: 'La evidencia vieja',
   lema: '¿Puede confirmar una teoría un dato que ya se conocía?',
   cuerpo: `
@@ -257,7 +310,17 @@ var ENCICLOPEDIA = [
 <p class="app"><b>En esta app.</b> El modo revelación aplica las dos cosas. Mientras está sellado, se ocultan el posterior, la trayectoria y la fuerza de cada dato; se pesa un dato por vez, mirándolo a él y no al total. Antes de revelar, se declara una intuición. Y si después de revelar se cambia algo, el cambio queda en una bitácora a la vista. No elimina el sesgo en los insumos (eso sólo lo hace la nota que justifica cada número, revisable por otro), pero elimina el más fácil.</p>
 <p><b>Calibración personal.</b> Cada revelación deja un punto: tu intuición declarada contra lo que dieron tus propios pesos. Con varios casos aparece la tendencia: si los puntos caen bajo la diagonal, tu intuición va más segura que lo que tus razones sostienen (el exceso de confianza que estudian Kahneman y Tversky); si caen sobre ella, más cauta. No dice cuál de los dos acierta, sino dónde mirar: lo que la intuición sabía y no se cargó como dato, o lo que pesó en ella y no resistiría una nota.</p>
 <p>La otra defensa es la <b>simetría</b>: una regla que no se aplica con la misma vara a todas las hipótesis no es una regla, es un argumento (disputationes, metodo.md).</p>`,
-  fuentes: ['kahneman2011', 'metodo'] }
+  fuentes: ['kahneman2011', 'metodo'] },
+
+{ id: 'calibracion', titulo: 'La calibración: cuándo un 70 % acierta el 70 %',
+  lema: 'Un juicio probabilístico se puede evaluar, aunque cada caso sea único.',
+  cuerpo: `
+<p>Alguien está <b>calibrado</b> si, de todas las cosas a las que les dio 70 %, ocurre más o menos el 70 %. Una sola predicción no se puede juzgar así (un 70 % que falla no estaba mal), pero muchas sí. Dawid (1982) mostró que un bayesiano coherente espera estar calibrado respecto de sus propias predicciones; si lo está de hecho es otra cuestión, que sólo responde la experiencia.</p>
+<p>La medida clásica es la <b>puntuación de Brier</b> (1950), el promedio de (p − resultado)², donde el resultado vale 1 si ocurrió y 0 si no. Premia a la vez estar calibrado y discriminar: decir 50 % a todo está calibrado y no sirve para nada.</p>
+<p>Los estudios coinciden en un sesgo: <b>el exceso de confianza</b>. Lichtenstein, Fischhoff y Phillips (1982) reunieron los resultados de dos décadas: cuando la gente se declara segura al 90 %, acierta bastante menos que eso. Tetlock y Gardner (2015) mostraron que la calibración se entrena: con predicciones registradas y retroalimentación, los mejores pronosticadores corrigen su escala.</p>
+<p>En filosofía y en historia rara vez se sabe después quién tenía razón, así que no hay calibración contra la verdad. Queda una más modesta, que sí está al alcance: comparar el juicio de conjunto (la intuición) con el que sale de pesar dato por dato. Si siempre divergen en la misma dirección, alguno de los dos está sesgado.</p>
+<p class="app"><b>En esta app.</b> Antes de cada revelación se declara una intuición. La Revelación muestra «Tu calibración»: un punto por caso, intuición contra cálculo, con la diagonal donde coinciden. Bajo la diagonal, la intuición fue más segura que lo que los pesos sostienen; sobre ella, más cauta. Cuenta sólo la primera revelación de cada caso: las siguientes ya se hicieron sabiendo el resultado. Ver también <a href="#enciclopedia/sesgos">Sesgos, y para qué sirve el modo revelación</a>.</p>`,
+  fuentes: ['dawid1982', 'brier1950', 'lichtenstein1982', 'tetlock2015'] }
   ]
 },
 {
@@ -280,7 +343,7 @@ var ENCICLOPEDIA = [
 { id: 'ciencia', titulo: 'En la ciencia: confirmación, Duhem y auxiliares',
   lema: 'Una teoría nunca predice sola, y eso tiene consecuencias.',
   cuerpo: `
-<p>En la teoría bayesiana de la confirmación, <i>E</i> confirma <i>H</i> si P(H | E) > P(H). Hay varias medidas de <i>cuánto</i> (diferencia, razón, verosimilitud), y no son equivalentes; Climenhaga (2013) señala un problema para una de ellas.</p>
+<p>En la teoría bayesiana de la confirmación, <i>E</i> confirma <i>H</i> si P(H | E) > P(H). Hay varias medidas de <i>cuánto</i> (diferencia, razón, verosimilitud), y no son equivalentes: ver <a href="#enciclopedia/medidas">Medidas de confirmación</a>.</p>
 <p><b>El problema de Duhem.</b> Una teoría predice sólo junto con supuestos auxiliares (instrumentos, condiciones, teorías de fondo). Si la predicción falla, ¿cae la teoría o un auxiliar? La respuesta bayesiana (Howson y Urbach) es explicitar los auxiliares y sumar sobre ellos; la culpa se reparte según los priors y las verosimilitudes.</p>
 <p><b>Lo ad hoc.</b> Una auxiliar es ad hoc cuando se introdujo para salvar la teoría de un dato adverso <i>y</i> ni la teoría ni el trasfondo daban razones para ella independientemente de ese dato (Schindler 2018). Una auxiliar tardía que la teoría ya pedía no lo es. En términos bayesianos: su prior debe fijarse por lo que se sabía <i>antes</i> del dato que absorbe; si sólo el dato la motiva, no se cobra a costo cero.</p>
 <p class="app"><b>En esta app.</b> Ver <a href="#enciclopedia/auxiliares">Hipótesis auxiliares y lo ad hoc</a>.</p>`,
@@ -289,7 +352,7 @@ var ENCICLOPEDIA = [
 { id: 'historia', titulo: 'En la historia: testimonio, silencio y fuentes',
   lema: 'El historiador pesa fuentes como el juez pesa testigos.',
   cuerpo: `
-<p>Los criterios de la crítica histórica son juicios de verosimilitud encubiertos. El <i>criterio de vergüenza</i>: un dato incómodo para quien lo transmite es más esperable si es verdadero que si fue inventado. La <i>atestación múltiple</i>: sólo vale si las fuentes son independientes (ver <a href="#enciclopedia/acumulativa">Evidencia acumulativa</a>).</p>
+<p>Los criterios de la crítica histórica son juicios de verosimilitud encubiertos (para el testimonio en particular, ver <a href="#enciclopedia/testimonio">El testimonio</a>). El <i>criterio de vergüenza</i>: un dato incómodo para quien lo transmite es más esperable si es verdadero que si fue inventado. La <i>atestación múltiple</i>: sólo vale si las fuentes son independientes (ver <a href="#enciclopedia/acumulativa">Evidencia acumulativa</a>).</p>
 <p><b>El argumento del silencio</b> (McGrew 2014). Que una fuente calle es evidencia, pero su fuerza es la razón entre P(silencio | no existía) y P(silencio | existía). El teorema garantiza la dirección; la magnitud sale de cuánto esperábamos que la fuente hablara. Tres controles: las explicaciones rivales del silencio, la calibración contra silencios análogos donde sabemos que la cosa existía, y los supuestos encadenados, que multiplican su improbabilidad.</p>
 <p class="app"><b>En esta app.</b> Un argumento del silencio no entra como «no hay evidencia» sino como un dato con su factor, por defecto débil, y con las explicaciones rivales a la vista, en su descripción o en una nota (disputationes, VII.1).</p>`,
   fuentes: ['mcgrew2014', 'metodo'] },
@@ -371,6 +434,17 @@ var ENCICLOPEDIA = [
 </ol>
 <p><b>Lo abierto.</b> Si el conocimiento de Dios es ascético antes que discursivo (VIII.4, la objeción apofática), este método entero mide algo, pero no lo que dice medir.</p>`,
   fuentes: ['metodo', 'mcgrew2014', 'walton2014', 'claveau2013', 'schindler2018', 'tucker2013', 'matheson2015'] },
+
+{ id: 'sober', titulo: 'La crítica de Sober: verosimilitudes sin priors, y el diseño',
+  lema: 'Si los priors no se pueden fijar, ¿alcanza con comparar verosimilitudes?',
+  cuerpo: `
+<p>El <b>verosimilitudismo</b> (<i>likelihoodism</i>) responde que sí. Su principio es la ley de la verosimilitud (Hacking 1965; Royall 1997): E favorece a H<sub>1</sub> sobre H<sub>2</sub> si y sólo si P(E | H<sub>1</sub>) > P(E | H<sub>2</sub>), y la razón entre ambas mide cuánto. No dice qué creer al final: dice hacia dónde empuja el dato. Sober (2008) lo defiende para los casos en que no hay priors objetivos, que en su opinión son la mayoría de los que importan.</p>
+<p>Sober aplica esto al <b>argumento del diseño</b> (2003, 2008), y su crítica es doble.</p>
+<p><b>Las verosimilitudes del diseño no están dadas.</b> Para decir que un ojo, o un universo ajustado para la vida, es más esperable si hay un diseñador, hace falta saber qué querría y qué podría hacer ese diseñador. Sin evidencia independiente sobre sus fines, P(E | diseño) queda indefinida, o se fija a medida del dato. Es la exigencia de las <a href="#enciclopedia/auxiliares">hipótesis auxiliares</a>: el supuesto sobre los fines tiene que tener su propio prior, fijado antes del dato.</p>
+<p><b>El efecto de selección de la observación.</b> Sobre el ajuste fino, Sober argumenta que, dado que existimos para observar, sólo podríamos observar un universo apto para la vida, con diseño o sin él; condicionando en nuestra existencia, las verosimilitudes se igualan y el dato no discrimina. La réplica conocida es la analogía del pelotón de fusilamiento de Leslie (1989): quien sobrevive a cincuenta tiradores no puede concluir «si no, no estaría acá para preguntarlo»; tiene que preguntarse por qué fallaron todos. Collins (2009) desarrolla esta respuesta en detalle.</p>
+<p>Del lado bayesiano, la lección se acepta a medias: el factor de Bayes es justamente la parte verosimilitudista del cálculo, y ponerlo aparte es útil. Pero sin priors no hay respuesta a la pregunta que interesa (¿qué es más probable?), y declararlos, aun con una banda ancha, es mejor que callarlos.</p>
+<p class="app"><b>En esta app.</b> La fuerza de cada dato es verosimilitudista: compara cuánto lo espera cada hipótesis, sin mirar priors. «Sensibilidad» muestra el resultado con priors iguales al lado del tuyo, y el punto de quiebre dice cuánto tendría que cambiar el prior para dar vuelta el resultado. Los fines del diseñador, o cualquier supuesto que una hipótesis necesite para esperar un dato, van como auxiliares con su propia probabilidad.</p>`,
+  fuentes: ['sober2008', 'sober2003', 'hacking1965', 'royall1997', 'leslie1989', 'collins2009'] },
 
 { id: 'limites', titulo: 'Límites y objeciones',
   lema: 'Lo que el bayesianismo no hace, y dónde se discute que lo haga.',
