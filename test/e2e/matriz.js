@@ -19,6 +19,26 @@ const path = require('path');
     await p.selectOption('.mz__f[data-mz] >> nth=0 >> .mz__c select >> nth=0', 'e8');
     await p.selectOption('.mz__f[data-mz] >> nth=0 >> .mz__c select >> nth=-1', 'e0'); await p.waitForTimeout(200);
     console.log(n, 'cargado    ', JSON.stringify(await info()), await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'resurreccion').evidencia[0].lik)));
+    // número directo: opción «Número…» → diálogo → Enter
+    const lik = i => p.evaluate(i => JSON.stringify(JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'resurreccion').evidencia[i].lik), i);
+    const texto = (f, k) => p.evaluate(([f, k]) => { const c = document.querySelectorAll('.mz__f[data-mz]')[f].querySelectorAll('.mz__c')[k]; return [...c.querySelectorAll('.mz__l, .mz__p')].filter(x => getComputedStyle(x).display !== 'none').map(x => x.textContent).join(''); }, [f, k]);
+    await p.selectOption('.mz__f[data-mz] >> nth=3 >> .mz__c select >> nth=1', 'num'); await p.waitForTimeout(250);
+    console.log(n, 'diálogo    ', await p.evaluate(() => [document.querySelector('.dlg__t')?.textContent, document.activeElement.className]));
+    await p.keyboard.type('0,3'); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+    console.log(n, 'número 0,3 ', await lik(3), 'celda:', await texto(3, 1));
+    // cancelar no cambia nada
+    await p.selectOption('.mz__f[data-mz] >> nth=3 >> .mz__c select >> nth=1', 'num'); await p.waitForTimeout(250);
+    await p.keyboard.press('Control+a'); await p.keyboard.type('0,9'); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    console.log(n, 'cancelado  ', await lik(3), 'celda:', await texto(3, 1));
+    if (n === 'd') {
+      // dígito en celda enfocada, en porcentaje
+      await p.focus('.mz__f[data-mz] >> nth=4 >> .mz__c select >> nth=2'); await p.keyboard.type('75'); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+      console.log(n, 'tecla 75   ', await lik(4), 'celda:', await texto(4, 2), 'foco en la celda:', await p.evaluate(() => !!document.activeElement.dataset.celda));
+      // y de vuelta a un nivel por la inicial
+      await p.keyboard.type('Ind'); await p.waitForTimeout(200);
+      console.log(n, 'a nivel    ', await lik(4));
+      await p.waitForTimeout(1200); // que no se junte con la búsqueda por inicial siguiente
+    }
     // teclado: celda enfocada + inicial
     if (n === 'd') {
       await p.focus('.mz__f[data-mz] >> nth=1 >> .mz__c select >> nth=0'); await p.keyboard.type('Esp'); await p.waitForTimeout(200);
@@ -48,5 +68,10 @@ const path = require('path');
   await p.mouse.wheel(0, 1400); await p.waitForTimeout(1600);
   await p.screenshot({ path: path.join(__dirname, 'capturas', 'matriz-scroll.png') });
   console.log('cabecera fija bajo mini:', await p.evaluate(() => { const c = document.querySelector('.mz__cab').getBoundingClientRect(), m = document.querySelector('.mini').getBoundingClientRect(); return { cab: Math.round(c.top), mini: Math.round(m.bottom), ok: c.top >= m.bottom - 2 }; }));
+  // aceptar sin tocar no redondea: la urna conserva 1/3 exacto
+  await p.goto('http://localhost:8793/?r=u#taller?plantilla=urna', { waitUntil: 'networkidle' }); await p.waitForTimeout(300);
+  await p.selectOption('.mz__c select >> nth=0', 'num'); await p.waitForTimeout(250);
+  const pre = await p.inputValue('.dlg__num'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  console.log('urna sin tocar:', pre, '→', await p.evaluate(() => JSON.parse(localStorage.getItem('statera.v1')).casos.find(c => c.plantilla === 'urna').evidencia[0].lik.u1.v));
   await b.close();
 })();

@@ -221,7 +221,7 @@
   /* ── Diálogo ─────────────────────────────────────────────────────
      Reemplaza confirm() y alert(): <dialog> nativo (foco atrapado, Escape)
      vestido de la casa. si() corre al aceptar; sin `aceptar`, es un aviso.
-     `cuerpo` agrega HTML propio; cualquier botón con otro `value` llega a si(value). */
+     `cuerpo` agrega HTML propio; cualquier botón con otro `value` llega a si(value, dialogo). */
   function pedir(o, si) {
     var d = document.createElement('dialog');
     d.className = 'dlg';
@@ -237,11 +237,13 @@
     document.body.appendChild(d);
     if (lenis) lenis.stop();
     d.addEventListener('click', function (e) { if (e.target === d) d.close('no'); }); // clic fuera
+    // Enter en un campo acepta (el primer botón del formulario es «Cancelar»)
+    d.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && o.aceptar) { e.preventDefault(); d.close('si'); } });
     d.addEventListener('close', function () {
       if (lenis) lenis.start();
       var v = d.returnValue;
       d.remove();
-      if (si && v && v !== 'no') si(v);
+      if (si && v && v !== 'no') si(v, d);
     });
     d.showModal();
   }
@@ -702,7 +704,50 @@
       '<select data-celda="lik:' + e.id + ':' + h.id + '" aria-label="' + esc((e.titulo || 'Dato') + ' bajo ' + h.nombre) + '">' +
       (esNum ? '<option value="=" selected>= ' + num(en.v) + '</option>' : '') +
       ESCALAS.expectativa.map(function (n) { return '<option value="' + n.k + '"' + (n.k === actual ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') +
-      '</select></span>';
+      '<option value="num">Número…</option></select></span>';
+  }
+
+  /* Pone una celda al día con lo guardado, sin reemplazar el desplegable (así
+     no se corta la búsqueda por inicial a medio escribir). Y su calor en la lista. */
+  function repintarCelda(c, ref, foco) {
+    var pc = ref.split(':'), e = dato(c, pc[1]), h = hip(c, pc[2]);
+    var sel = $('[data-celda="' + ref + '"]');
+    if (!sel || !e || !h) return;
+    var cel = sel.parentNode, en = e.lik && e.lik[h.id], esNum = en && en.v != null && en.v !== '';
+    cel.style.cssText = celdaEstilo(h, en);
+    cel.classList.toggle('x', !esNum && !!en && en.n === 'ex');
+    $$('.mz__l, .mz__p', cel).forEach(function (x) { x.remove(); });
+    cel.insertAdjacentHTML('afterbegin', celdaTexto(en));
+    var eq = $('option[value="="]', sel); if (eq) eq.remove();
+    if (esNum) sel.insertAdjacentHTML('afterbegin', '<option value="=">= ' + num(en.v) + '</option>');
+    sel.value = esNum ? '=' : (en && en.n) || 'e4';
+    var li = $('.li[data-id="' + e.id + '"] .li__calor'); if (li) li.innerHTML = calor(c, e);
+    if (foco) sel.focus();
+  }
+
+  /* El número directo desde la matriz: 0–1, con coma o punto; «30 %» o «30» es 0,3. */
+  function numeroCelda(ref, inicial) {
+    var c = caso(), pc = ref.split(':'), e = dato(c, pc[1]), h = hip(c, pc[2]);
+    repintarCelda(c, ref); // la celda vuelve a mostrar lo guardado hasta que se acepte
+    var en = e.lik && e.lik[h.id];
+    var v = inicial != null ? inicial : en && en.v != null && en.v !== '' ? num(en.v) : '';
+    pedir({
+      titulo: 'Valor numérico',
+      texto: 'Cuánto esperaría «' + (e.titulo || 'este dato') + '» si «' + h.nombre + '» fuera verdadera: entre 0 y 1, o en porcentaje.',
+      cuerpo: '<input class="dlg__num" inputmode="decimal" autocomplete="off" placeholder="0,3 o 30 %" value="' + esc(v) + '" aria-label="Valor" autofocus>',
+      aceptar: 'Fijar'
+    }, function (_, d) {
+      var t = $('.dlg__num', d).value.trim();
+      if (t === v && inicial == null) return; // sin tocar: se conserva el valor exacto (1/3 no pasa a 0,333)
+      t = t.replace(',', '.');
+      var x = parseFloat(t);
+      if (isNaN(x)) return;
+      if (/%$/.test(t) || x > 1) x /= 100;
+      fijarEntrada(c, ref, { v: Math.min(1, Math.max(0, x)) });
+      guardar(); repintarCelda(c, ref, true); refrescar();
+    });
+    var campo = $('.dlg__num'); // el cursor después de lo ya escrito (el dígito que abrió el diálogo)
+    if (campo) campo.setSelectionRange(campo.value.length, campo.value.length);
   }
   function matriz(c) {
     var por = CHICA.matches ? 10 : 20, pager = paginador(c, por), desde = ui.pagina * por, H = c.hipotesis;
@@ -718,7 +763,7 @@
           H.map(function (h) { return celda(e, h); }).join('') +
           '<span class="mz__fz" role="cell" data-mzfz></span></div>';
       }).join('') + '</div>' +
-      '<p class="res__nota"><span class="mz__ayuda-d">En una celda enfocada, la inicial elige el nivel y Tab pasa a la siguiente.</span><span class="mz__ayuda-m">Tocá una celda para elegir el nivel.</span> El número directo y la nota se cargan en la ficha.</p>';
+      '<p class="res__nota"><span class="mz__ayuda-d">En una celda enfocada, la inicial elige el nivel, un dígito abre el número directo y Tab pasa a la siguiente.</span><span class="mz__ayuda-m">Tocá una celda para elegir el nivel o «Número…».</span> La nota se carga en la ficha.</p>';
   }
 
   function vecino(c, k, lado) {
@@ -1437,6 +1482,9 @@
       if (paso && paso.dataset.accion === 'selDato') { ev.preventDefault(); paso.click(); }
       return;
     }
+    if (ev.target.dataset && ev.target.dataset.celda && /^[0-9.,]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      ev.preventDefault(); numeroCelda(ev.target.dataset.celda, ev.key); return;
+    }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.accion === 'verHip') { ev.preventDefault(); ev.target.click(); return; }
     if (ev.key === 'Enter' && (ev.target.classList.contains('rev__titulo') || ev.target.classList.contains('ev__titulo'))) ev.preventDefault();
   });
@@ -1446,16 +1494,9 @@
     if (t.dataset.hcampo === 'color') { pintar(); return; }
     if (t.dataset.celda) {
       if (t.value === '=') return;
-      var en = { n: t.value }, pc = t.dataset.celda.split(':');
-      fijarEntrada(c, t.dataset.celda, en);
-      var cel = t.parentNode;
-      cel.style.cssText = celdaEstilo(hip(c, pc[2]), en);
-      cel.classList.toggle('x', t.value === 'ex');
-      cel.querySelectorAll('.mz__l, .mz__p').forEach(function (x) { x.remove(); });
-      cel.insertAdjacentHTML('afterbegin', celdaTexto(en));
-      var num0 = $('option[value="="]', t); if (num0) num0.remove();
-      var li = $('.li[data-id="' + pc[1] + '"] .li__calor'); if (li) li.innerHTML = calor(c, dato(c, pc[1]));
-      guardar(); refrescar();
+      if (t.value === 'num') return numeroCelda(t.dataset.celda);
+      fijarEntrada(c, t.dataset.celda, { n: t.value });
+      guardar(); repintarCelda(c, t.dataset.celda); refrescar();
       return;
     }
     if (t.dataset.accion === 'elegir' && t.value.indexOf('plantilla:') === 0) {
