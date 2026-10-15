@@ -10,7 +10,7 @@ const path = require('path');
     await p.goto('http://localhost:8793/#enciclopedia/teorema', { waitUntil: 'networkidle' }); await p.evaluate(() => localStorage.clear());
     const antes = await p.evaluate(() => localStorage.getItem('statera.v1'));
     const ley = () => p.evaluate(() => [...document.querySelectorAll('.ej .ej__ley:not(.ej__ley--grid) span')].map(s => s.textContent.trim()).join(' | '));
-    const mover = (id, v) => p.evaluate(([id, v]) => { const i = document.querySelector('[data-ej="' + id + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
+    const mover = (id, v) => p.click('[data-ej="' + id + '"] [data-v="' + v + '"]');
     const caja = () => p.evaluate(() => { const e = document.querySelector('.ej').getBoundingClientRect(), c = document.querySelector('.enc__cuerpo').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, dentro: e.left >= c.left - 1 && e.right <= c.right + 1, fuera: [...document.querySelectorAll('.ej *')].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.right > e.right + 1 || r.left < e.left - 1); }).length }; });
 
     console.log(n, 'urna   2 negras ', await ley(), '(esperado U1 20 %)');

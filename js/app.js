@@ -782,13 +782,7 @@
 
     var panel;
     if (ui.resTab === 'tray') panel = trayectoria(r.tray, H, 190, c.evidencia);
-    else if (ui.resTab === 'sens') panel =
-      '<div class="dist"><span class="dist__et">Tus priors</span>' + barraApilada(r.post.map(function (x) { return x.p; }), H) + '</div>' +
-      '<div class="dist"><span class="dist__et">Priors iguales</span>' + barraApilada(uni.post.map(function (x) { return x.p; }), H) + '</div>' +
-      presSens(c, H) + auxSens(c, H) +
-      '<p class="res__nota">Mismos datos, dos puntos de partida. Si las barras se parecen, decide la evidencia; si no, decide el prior' +
-      (dPrior > 0.005 ? ': «' + esc(H[a].nombre) + '» se mueve ' + (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' puntos.' : '.') + ' <a href="#enciclopedia/priors">El problema de los priors</a></p>' +
-      (b != null ? quiebre(c, r, a, b) : '') + sensDatosHtml(c, r, a);
+    else if (ui.resTab === 'sens') panel = sensPanel(c, r, uni, a, b, dPrior);
     else if (ui.resTab === 'imp') panel = influencia(c, r, a);
     else if (ui.resTab === 'lec') panel = lecturasPanel(c, r);
     else panel = bitacora(c);
@@ -849,17 +843,34 @@
     });
     return out.sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); }).slice(0, 6);
   }
+  /* La pestaña Sensibilidad: tres bloques con la misma forma (título y «?»,
+     lo que se ve, una conclusión en una línea). */
+  function bloqueSens(titulo, id, cuerpo, conclusion) {
+    return '<section class="sens__b"><header class="sens__cab"><h3 class="res__t">' + titulo + '</h3>' + queEs(id) + '</header>' +
+      cuerpo + (conclusion ? '<p class="sens__concl">' + conclusion + '</p>' : '') + '</section>';
+  }
+  function sensPanel(c, r, uni, a, b, dPrior) {
+    var H = c.hipotesis, nA = '«' + esc(H[a].nombre) + '»';
+    var fila = function (et, post) { return '<div class="dist"><span class="dist__et">' + et + '</span>' + barraApilada(post, H) + '</div>'; };
+    var pts = (dPrior * 100).toLocaleString('es', { maximumFractionDigits: 1 });
+    var prior = bloqueSens('El prior', 'priors',
+      fila('Tus priors', r.post.map(function (x) { return x.p; })) + fila('Priors iguales', uni.post.map(function (x) { return x.p; })) + presSens(c, H) + auxSens(c, H),
+      dPrior <= 0.005 ? 'Las barras coinciden: el resultado lo decide la evidencia.' :
+        dPrior > 0.15 ? 'Con priors iguales, ' + nA + ' se mueve ' + pts + ' puntos: buena parte del resultado lo pone el punto de partida.' :
+        'Con priors iguales, ' + nA + ' se mueve ' + pts + ' puntos: el prior pesa, pero decide la evidencia.');
+    return '<div class="sens">' + prior + (b != null ? quiebre(c, r, a, b) : '') + sensDatosHtml(c, r, a) + '</div>';
+  }
   function sensDatosHtml(c, r, a) {
     var sd = sensDatos(c, r, a), H = c.hipotesis;
     if (!sd.length) return '';
     var max = Math.abs(sd[0].d);
-    return '<h3 class="res__t">Qué peso, movido un escalón, cambia más</h3><div class="imps">' + sd.map(function (o) {
+    return bloqueSens('Los pesos más sensibles', 'medidas', '<div class="imps imps--sens">' + sd.map(function (o) {
       var e = c.evidencia[o.k], sube = o.d > 0;
       return '<button type="button" class="imp imp--sens" data-accion="selDato" data-id="' + e.id + '"><span class="imp__t"><b>E' + (o.k + 1) + '</b> ' + esc(e.titulo || 'Sin título') +
           '<small>' + esc(o.h.nombre) + ': ' + esc(nivelTxt(o.de, 'expectativa')) + ' → ' + esc(nivelTxt(o.a, 'expectativa')) + '</small></span>' +
         '<span class="imp__pista"><span class="imp__barra ' + (sube ? 'sube' : 'baja') + '" style="width:' + (Math.abs(o.d) / max * 100) + '%"></span></span>' +
         '<span class="imp__v">' + (sube ? '+' : '−') + (Math.abs(o.d) * 100).toLocaleString('es', { maximumFractionDigits: 1 }) + ' pp</span></button>';
-    }).join('') + '</div><p class="res__nota">Cuánto se movería «' + esc(H[a].nombre) + '» si ese peso estuviera un escalón más arriba o más abajo. Los primeros son los que más conviene justificar bien. ' + queEs('medidas') + '</p>';
+    }).join('') + '</div>', 'Cuánto se movería «' + esc(H[a].nombre) + '» si ese peso subiera o bajara un escalón. Son los que más conviene justificar con una nota.');
   }
 
   /* Punto de quiebre: posterior = prior × factor, así que para que la segunda
@@ -867,14 +878,14 @@
      razón posterior de ahora; las demás conservan sus proporciones entre sí. */
   function quiebre(c, r, a, b) {
     var H = c.hipotesis, q = r.post[a].p / Math.max(r.post[b].p, 1e-300), wb = r.priors[b];
-    if (q < 1.02) return '<h3 class="res__t">Punto de quiebre</h3><p class="res__nota">«' + esc(H[a].nombre) + '» y «' + esc(H[b].nombre) + '» están prácticamente empatadas: cualquier cambio de prior las da vuelta.</p>';
+    var nA = '«' + esc(H[a].nombre) + '»', nB = '«' + esc(H[b].nombre) + '»';
+    if (q < 1.02) return bloqueSens('Punto de quiebre', 'priors', '', nA + ' y ' + nB + ' están prácticamente empatadas: cualquier cambio de prior las da vuelta.');
     var nuevo = wb * q / (1 - wb + wb * q);
     var veces = q >= 1e6 ? 'más de un millón de veces' : '×' + (q >= 100 ? Math.round(q).toLocaleString('es') : q.toLocaleString('es', { maximumFractionDigits: q < 10 ? 1 : 0 }));
-    return '<h3 class="res__t">Punto de quiebre</h3>' +
-      '<div class="efecto">' + efectoHtml(wb, nuevo, H[b].color, 'prior de «' + esc(H[b].nombre) + '»: hoy → para empatar') + '</div>' +
-      '<p class="res__nota">Para alcanzar a «' + esc(H[a].nombre) + '», las razones del prior de «' + esc(H[b].nombre) + '» tendrían que multiplicarse ' + veces + ': su parte del prior, de ' + pct(wb) + ' a ' + pct(nuevo) + ' (las demás se achican en proporción)' +
-      ', «' + esc(ESCALAS.leer(nuevo).nombre.toLowerCase()) + '». ' +
-      (nuevo > 0.99 ? 'Ningún prior razonable la hace ganar: lo está decidiendo la evidencia.' : nuevo < wb * 2 ? 'Un cambio chico de prior alcanza: el resultado es frágil.' : '') + '</p>';
+    return bloqueSens('Punto de quiebre', 'priors',
+      '<div class="efecto">' + efectoHtml(wb, nuevo, H[b].color, 'Prior de ' + nB) + '</div>',
+      'Para empatar con ' + nA + ', el prior de ' + nB + ' tendría que pasar de ' + pct(wb) + ' a ' + pct(nuevo) + ' (sus razones, ' + veces + '). ' +
+      (nuevo > 0.99 ? 'Ningún prior razonable la hace ganar: lo decide la evidencia.' : nuevo < wb * 2 ? 'Alcanza un cambio chico: el resultado es frágil.' : 'Haría falta un prior bastante distinto.'));
   }
 
   /* Las presunciones declaradas, en la sensibilidad: sin ninguna, y cada una sola. */
@@ -2119,40 +2130,52 @@
      vivo, sin guardar nada. La urna y el taxi usan los nombres y colores de sus
      plantillas; las urnas de Laplace son de «El testimonio». */
   function plantillaH(id) { return CASOS.plantillas.filter(function (x) { return x.id === id; })[0].hipotesis; }
-  function ejCtl(id, label, min, max, val) {
-    return '<label class="ej__ctl"><span>' + label + '</span><input type="range" data-ej="' + id + '" min="' + min + '" max="' + max + '" step="1" value="' + val + '"><output data-ejv="' + id + '"></output></label>';
+  /* Cada control es una fila de fichas como las del taller: una por valor, con
+     una barrita que crece con él. Las alternativas (qué dice el testigo, qué
+     prior) son pestañas como las de la página. */
+  function ejCtl(id, label, vals, val) {
+    var n = vals.length;
+    return '<div class="ej__ctl"><span>' + label + '</span><div class="sel__fichas ej__fichas" role="radiogroup" aria-label="' + esc(label) + '" data-ej="' + id + '" data-v="' + val + '">' +
+      vals.map(function (x, i) {
+        return '<button type="button" class="ficha' + (x === val ? ' on' : '') + '" role="radio" aria-checked="' + (x === val) + '" data-accion="ejFicha" data-v="' + x + '">' +
+          '<span class="ficha__barra" style="height:' + Math.round(14 + 86 * (i + 1) / n) + '%"></span><span class="ficha__nombre">' + x + '</span></button>';
+      }).join('') + '</div><output data-ejv="' + id + '"></output></div>';
   }
+  function ejTabs(g, label, ops) {
+    return '<div class="subtabs ej__modos"' + (g ? ' data-g="' + g + '"' : '') + ' role="tablist" aria-label="' + esc(label) + '">' + ops.map(function (o, i) {
+      return '<button type="button" role="tab" class="' + (i ? '' : 'on') + '" aria-selected="' + !i + '" data-accion="ejModo" data-v="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  var PCT = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95], ACIERTO = [50, 60, 70, 80, 90, 95, 99];
+  function indices(a) { return a.map(function (x, i) { return i; }); }
   function ejemplo(k) {
     var cab = function (t, plantilla) {
       return '<div class="ej__cab"><p class="ej__t">Probalo · ' + t + '</p>' + (plantilla ? '<a class="btn btn--chico" href="#taller?plantilla=' + plantilla + '">Abrir en el taller</a>' : '') + '</div>';
     };
     if (k === 'urna') return cab('la urna', 'urna') +
-      ejCtl('prior', 'Prior de U1', 1, 99, 50) + ejCtl('negras', 'Negras extraídas', 0, 6, 2) + ejCtl('blancas', 'Blancas extraídas', 0, 6, 0) +
+      ejCtl('prior', 'Prior de U1', PCT, 50) + ejCtl('negras', 'Negras extraídas', [0, 1, 2, 3, 4, 5, 6], 2) + ejCtl('blancas', 'Blancas extraídas', [0, 1, 2, 3, 4, 5, 6], 0) +
       '<div data-ejres></div>';
     if (k === 'taxi') return cab('el taxi', 'taxi') +
-      ejCtl('azules', 'Taxis azules', 1, 50, 15) + ejCtl('acierto', 'Acierto del testigo', 50, 99, 80) +
+      ejCtl('azules', 'Taxis azules', [5, 10, 15, 20, 30, 40, 50], 15) + ejCtl('acierto', 'Acierto del testigo', ACIERTO, 80) +
       '<div data-ejres></div>';
     if (k === 'laplace') return cab('las urnas de Laplace') +
-      '<div class="chips ej__modos" role="radiogroup" aria-label="Qué dice el testigo"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="num">«Salió la 79» (1 de 1000)</button>' +
-        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="color">«Salió blanca» (1 entre 999 negras)</button></div>' +
-      ejCtl('acierto', 'Acierto del testigo', 50, 99, 90) +
+      ejTabs(null, 'Qué dice el testigo', [['num', '«Salió la 79»'], ['color', '«Salió la blanca»']]) +
+      ejCtl('acierto', 'Acierto del testigo', ACIERTO, 90) +
       '<div data-ejres></div>';
     if (k === 'swinburne') return cab('Swinburne (2003)') +
-      ejCtl('t', 'Dios existe, P(T | k)', 1, 99, 50) + ejCtl('ct', 'Se encarnaría, P(c | T)', 1, 99, 50) +
-      ejCtl('fc', 'Evidencia f si se encarnó', 0, EJL.fc.length - 1, EJL.fc.indexOf(1 / 10)) +
-      ejCtl('fn', 'Evidencia f si no', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 1000)) +
+      ejCtl('t', 'Dios existe, P(T | k)', PCT, 50) + ejCtl('ct', 'Se encarnaría, P(c | T)', PCT, 50) +
+      ejCtl('fc', 'Evidencia f si se encarnó', indices(EJL.fc), EJL.fc.indexOf(1 / 10)) +
+      ejCtl('fn', 'Evidencia f si no', indices(EJL.fn), EJL.fn.indexOf(1 / 1000)) +
       '<div data-ejres></div>';
     if (k === 'mcgrew') return cab('McGrew y McGrew (2009)') +
-      ejCtl('prior', 'Prior de la resurrección', -60, -1, -40) + ejCtl('w', 'Las mujeres (W)', 0, 6, 2) +
-      ejCtl('d', 'Los discípulos (D)', 0, 45, 39) + ejCtl('p', 'Pablo (P)', 0, 6, 3) +
+      ejCtl('prior', 'Prior de la resurrección', [-60, -50, -45, -40, -35, -30, -20, -10, -5, -1], -40) + ejCtl('w', 'Las mujeres (W)', [0, 1, 2, 3, 4, 5, 6], 2) +
+      ejCtl('d', 'Los discípulos (D)', [0, 5, 10, 15, 20, 25, 30, 35, 39, 42, 45], 39) + ejCtl('p', 'Pablo (P)', [0, 1, 2, 3, 4, 5, 6], 3) +
       '<div data-ejres></div>';
     if (k === 'maxdata') return cab('Christopoulos (2025)', 'resurreccion') +
-      '<div class="chips ej__modos" data-g="prior" role="radiogroup" aria-label="Prior de la resurrección"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="esc">Escéptico: 1 en un millón</button>' +
-        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="teis">Desde el teísmo: 4,5 %</button></div>' +
-      ejCtl('e2', 'Apariciones, si no resucitó', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 10000)) +
-      ejCtl('e3', 'Conversiones, si no resucitó', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 1000)) +
-      '<div class="chips ej__modos" data-g="dep" role="radiogroup" aria-label="Relación entre los datos"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="ind">Independientes</button>' +
-        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="parc">Conversiones parcialmente dependientes</button></div>' +
+      ejTabs('prior', 'Prior de la resurrección', [['esc', 'Escéptico'], ['teis', 'Desde el teísmo']]) +
+      ejCtl('e2', 'Apariciones, si no resucitó', indices(EJL.fn), EJL.fn.indexOf(1 / 10000)) +
+      ejCtl('e3', 'Conversiones, si no resucitó', indices(EJL.fn), EJL.fn.indexOf(1 / 1000)) +
+      '<div class="ej__ctl"><span>Conversiones y apariciones</span>' + ejTabs('dep', 'Relación entre los datos', [['ind', 'Independientes'], ['parc', 'Dependientes']]) + '<output></output></div>' +
       '<div data-ejres></div>';
     return '';
   }
@@ -2173,9 +2196,7 @@
       barraApilada(post, H);
   }
   function actualizarEjemplo(fig) {
-    var v = function (id) { var i = $('[data-ej="' + id + '"]', fig); return i ? +i.value : null; };
-    // lo recorrido de cada pista, para pintarlo
-    $$('input[type=range]', fig).forEach(function (i) { i.style.setProperty('--p', ((i.value - i.min) / (i.max - i.min) * 100) + '%'); });
+    var v = function (id) { var i = $('[data-ej="' + id + '"]', fig); return i ? +i.dataset.v : null; };
     var out = function (id, t) { var o = $('[data-ejv="' + id + '"]', fig); if (o) o.textContent = t; };
     var res = $('[data-ejres]', fig), k = fig.dataset.ejemplo, H, post, txt;
     if (k === 'urna') {
@@ -2448,7 +2469,7 @@
   document.addEventListener('click', function (ev) {
     $$('details.paleta[open], details.menu[open]').forEach(function (d) { if (!d.contains(ev.target)) d.open = false; });
     var c = caso();
-    var ficha = ev.target.closest('.ficha');
+    var ficha = ev.target.closest('.sel .ficha'); // las de los ejemplos de la enciclopedia van por su acción
     if (ficha) {
       var sel = ficha.closest('.sel'), entrada = { n: ficha.dataset.nivel };
       if (ui.rango === sel.dataset.ref) {
@@ -2711,9 +2732,16 @@
         ui.sel = b.dataset.id; ui.tab = 'ev'; ui.pagina = null; ui.irADato = true;
         location.hash = '#taller';
         return;
+      case 'ejFicha': {
+        var fl = b.parentNode;
+        fl.dataset.v = b.dataset.v;
+        $$('.ficha', fl).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        actualizarEjemplo(b.closest('[data-ejemplo]'));
+        return;
+      }
       case 'ejModo': {
         var fe = b.closest('[data-ejemplo]');
-        $$('[data-accion=ejModo]', b.closest('.ej__modos')).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        $$('[data-accion=ejModo]', b.closest('.ej__modos')).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
         actualizarEjemplo(fe);
         return;
       }

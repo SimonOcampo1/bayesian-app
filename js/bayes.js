@@ -230,7 +230,8 @@ var Bayes = (function () {
     var r = p / q;
     if (r >= 100) return Math.round(r).toLocaleString('es') + ' : 1';
     if (r >= 10) return r.toFixed(0) + ' : 1';
-    return r.toFixed(1).replace('.', ',') + ' : 1';
+    if (r >= 0.95) return r.toFixed(1).replace('.', ',') + ' : 1';
+    return '1 : ' + odds(q, p).split(' : ')[0]; // menos de 1: se da vuelta, «1 : 99» y no «0,0 : 1»
   }
 
   /* Cuánto se mueve la hipótesis i si se quita el dato k: positivo si el dato la favorece. */

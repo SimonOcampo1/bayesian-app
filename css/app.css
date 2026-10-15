@@ -667,18 +667,13 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .ej__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 30px; }
 .enc__cuerpo .ej__t { margin: 0; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--rubrica-2); text-align: left; }
 .ej__cab .btn { text-decoration: none; }
-.chips.ej__modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
-.ej__modos .chip { text-align: center; }
+.ej { --c: var(--rubrica); }
+.subtabs.ej__modos { margin: 0 0 10px; }
+.ej__modos button { flex: 1 1 0; text-align: center; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.ej__ctl .subtabs.ej__modos { margin: 0; }
+.ej__ctl .ej__fichas { height: 30px; grid-column: auto; grid-row: auto; }
 .ej__ctl { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 6.2em; gap: 6px 14px; align-items: center; padding: 5px 0; font-size: 0.95rem; color: var(--tx-2); }
-.ej__ctl input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
 /* pista fina: lo recorrido en rúbrica, lo que falta en el gris de las líneas */
-.ej__ctl input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--rubrica) var(--p, 50%), var(--linea-2) var(--p, 50%)); }
-.ej__ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--rubrica); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rubrica); }
-.ej__ctl input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--linea-2); }
-.ej__ctl input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--rubrica); }
-.ej__ctl input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--rubrica); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rubrica); }
-.ej__ctl input[type=range]:focus-visible { outline: none; }
-.ej__ctl input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--rubrica), 0 0 0 5px color-mix(in srgb, var(--rubrica) 35%, transparent); }
 .ej__ctl output { white-space: nowrap; font-family: var(--datos); font-variant-numeric: tabular-nums; text-align: right; color: var(--tx); }
 .enc__cuerpo .ej__ley { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 12px 0 6px; font-size: 0.9rem; color: var(--tx-2); text-align: left; }
 .ej__ley span { display: inline-flex; align-items: center; gap: 6px; }
@@ -699,10 +694,11 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
   .ej { padding: 14px; }
   .ej__ctl { grid-template-columns: minmax(0, 1fr) 6.2em; gap: 2px 12px; }
   .ej__ctl > span { grid-column: 1 / -1; }
+  .ej__modos button { padding: 8px 6px; font-size: 0.68rem; letter-spacing: 0.1em; white-space: normal; }
+  .ej__ctl .ej__modos { grid-column: 1 / -1; }
   .ej__pasos { grid-template-columns: minmax(0, 1fr) 6.2em; gap: 2px 12px; }
   .ej__pasos > span { grid-column: 1 / -1; margin-top: 6px; }
   .ej__grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-  .chips.ej__modos { grid-template-columns: minmax(0, 1fr); }
 }
 
 .app { background: oklch(0.55 0.13 38 / .08); border: 1px solid var(--linea); }
@@ -1473,3 +1469,24 @@ dialog.con-teclado .mh__t--chico { font-size: 1.2rem; margin-bottom: 8px; }
 /* Sensibilidad por dato: el movimiento probado, debajo del título */
 .imp--sens .imp__t small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero__panel .efecto { margin: 6px 0 4px; }
+
+/* ── Sensibilidad: tres bloques con la misma forma ──────────────────
+   Título y «?» en una línea, lo que se ve, y una conclusión corta. Las
+   etiquetas de las filas en la misma columna en los tres. */
+.sens__b { padding: 18px 0 16px; border-top: 1px solid var(--linea-n); }
+.sens__b:first-child { padding-top: 4px; border-top: 0; }
+.sens__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sens__cab .res__t { margin: 0; }
+.sens .dist, .sens .efecto { grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.sens .efecto { grid-template-columns: 130px minmax(0, 1fr) auto; margin: 0; }
+.sens .efecto__et { font-style: normal; font-size: 0.78rem; white-space: normal; }
+.sens__concl { margin: 12px 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--tx-2); }
+.imps.imps--sens { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.imps--sens .imp { grid-template-columns: minmax(0, 1fr) minmax(80px, 220px) 84px; gap: 14px; padding: 6px 0; }
+@media (max-width: 640px) {
+  .sens .dist { grid-template-columns: 1fr; gap: 4px; }
+  .sens .efecto { grid-template-columns: minmax(0, 1fr) auto; }
+  .sens .efecto__et { grid-column: 1 / -1; }
+  .imps--sens .imp { grid-template-columns: minmax(0, 1fr) 84px; }
+  .imps--sens .imp__pista { grid-column: 1 / -1; grid-row: 2; }
+}
