@@ -1,4 +1,5 @@
-// Ejemplos para tocar en la enciclopedia (punto 18): urna (teorema), taxi (tasa base), urnas de Laplace (testimonio).
+// Ejemplos para tocar en la enciclopedia (punto 18): urna (teorema), taxi (tasa base), urnas de Laplace (testimonio),
+// y las tres cuentas de la resurrección (Swinburne, McGrew, Christopoulos).
 // Valores de partida contra la cuenta exacta, cambios en vivo, nada se guarda, sin desbordes.
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -30,6 +31,15 @@ const path = require('path');
     console.log(n, 'laplace blanca  ', await ley(), '(esperado ≈ 0,9 %)');
     console.log(n, 'laplace caja    ', JSON.stringify(await caja()));
     if (n === 'd') await p.screenshot({ path: path.join(__dirname, 'capturas', 'ej-laplace-d.png') });
+    await p.goto('http://localhost:8793/#enciclopedia/resurreccion-numeros', { waitUntil: 'networkidle' }); await p.waitForTimeout(200);
+    const res = () => p.evaluate(() => [...document.querySelectorAll('.ej')].map(e => (e.querySelector('.ej__ley b') || [...e.querySelectorAll('.ej__pasos b')].pop()).textContent.trim()));
+    console.log(n, 'resurr. inicio  ', await res(), '(esperado 97,1 % | > 99,9 % | 88 %)');
+    await mover('fn', 8); await mover('d', 30);
+    await p.click('[data-g=prior] [data-v=teis]'); await p.click('[data-g=dep] [data-v=parc]'); await p.waitForTimeout(100);
+    console.log(n, 'resurr. movido  ', await res(), '(esperado 50 % | 1 en 100.001 | > 99,9 %)');
+    const cajas = await p.evaluate(() => { const c = document.querySelector('.enc__cuerpo').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, fuera: [...document.querySelectorAll('.ej, .ej *')].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.right > c.right + 1 || r.left < c.left - 1); }).length }; });
+    console.log(n, 'resurr. cajas   ', JSON.stringify(cajas));
+    if (n === 'm') await p.screenshot({ path: path.join(__dirname, 'capturas', 'ej-resurreccion-m.png'), fullPage: true });
     console.log(n, 'no guarda:', antes === await p.evaluate(() => localStorage.getItem('statera.v1')), 'errors', errs);
     await p.close();
   }

@@ -2134,7 +2134,36 @@
         '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="color">«Salió blanca» (1 entre 999 negras)</button></div>' +
       ejCtl('acierto', 'Acierto del testigo', 50, 99, 90) +
       '<div data-ejres></div>';
+    if (k === 'swinburne') return cab('Swinburne (2003)') +
+      ejCtl('t', 'Dios existe, P(T | k)', 1, 99, 50) + ejCtl('ct', 'Se encarnaría, P(c | T)', 1, 99, 50) +
+      ejCtl('fc', 'Evidencia f si se encarnó', 0, EJL.fc.length - 1, EJL.fc.indexOf(1 / 10)) +
+      ejCtl('fn', 'Evidencia f si no', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 1000)) +
+      '<div data-ejres></div>';
+    if (k === 'mcgrew') return cab('McGrew y McGrew (2009)') +
+      ejCtl('prior', 'Prior de la resurrección', -60, -1, -40) + ejCtl('w', 'Las mujeres (W)', 0, 6, 2) +
+      ejCtl('d', 'Los discípulos (D)', 0, 45, 39) + ejCtl('p', 'Pablo (P)', 0, 6, 3) +
+      '<div data-ejres></div>';
+    if (k === 'maxdata') return cab('Christopoulos (2025)', 'resurreccion') +
+      '<div class="chips ej__modos" data-g="prior" role="radiogroup" aria-label="Prior de la resurrección"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="esc">Escéptico: 1 en un millón</button>' +
+        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="teis">Desde el teísmo: 4,5 %</button></div>' +
+      ejCtl('e2', 'Apariciones, si no resucitó', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 10000)) +
+      ejCtl('e3', 'Conversiones, si no resucitó', 0, EJL.fn.length - 1, EJL.fn.indexOf(1 / 1000)) +
+      '<div class="chips ej__modos" data-g="dep" role="radiogroup" aria-label="Relación entre los datos"><button type="button" role="radio" class="chip on" aria-checked="true" data-accion="ejModo" data-v="ind">Independientes</button>' +
+        '<button type="button" role="radio" class="chip" aria-checked="false" data-accion="ejModo" data-v="parc">Conversiones parcialmente dependientes</button></div>' +
+      '<div data-ejres></div>';
     return '';
+  }
+  // valores «1 en N» para los deslizadores de probabilidades chicas
+  var EJL = {
+    fc: [1 / 1000, 1 / 300, 1 / 100, 1 / 30, 1 / 10, 1 / 5, 1 / 3, 1 / 2],
+    fn: [1 / 1e6, 1 / 1e5, 1 / 3e4, 1 / 1e4, 1 / 3000, 1 / 1000, 1 / 300, 1 / 100, 1 / 30, 1 / 10]
+  };
+  function sup(n) { return String(n).replace(/[-0-9]/g, function (d) { return '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(d)]; }); }
+  function unoEn(x) { return x >= 0.2 ? pct(x) : '1 en ' + Math.round(1 / x).toLocaleString('es'); }
+  // una probabilidad dada por sus razones en log10, legible aunque sea ínfima
+  function probL(L) {
+    if (L < -2.9) return '1 en ' + (-L <= 6 ? Math.round(1 + Math.pow(10, -L)).toLocaleString('es') : '10<sup>' + Math.round(-L) + '</sup>');
+    return esc(pct(1 / (1 + Math.pow(10, -L))));
   }
   function ejLeyenda(H, post) {
     return '<p class="ej__ley">' + H.map(function (h, i) { return '<span style="--c:' + h.color + '"><i></i>' + esc(h.nombre) + ' <b>' + pct(post[i]) + '</b></span>'; }).join('') + '</p>' +
@@ -2181,6 +2210,44 @@
       post = [pe, 1 - pe];
       txt = num ? 'Si se equivoca, la 79 es una entre 999 que podría haber dicho: el error casi nunca cae ahí. Lo que dice vale lo que vale el testigo.' :
         'Si se equivoca, siempre dice «blanca»: el error cae justo en lo que informa, y con una blanca entre mil, errores hay muchos más que blancas.';
+    } else if (k === 'swinburne') {
+      var t = v('t') / 100, ct = v('ct') / 100, fc = EJL.fc[v('fc')], fn = EJL.fn[v('fn')], c = t * ct;
+      out('t', v('t') + ' %'); out('ct', v('ct') + ' %'); out('fc', unoEn(fc)); out('fn', unoEn(fn));
+      var pc = c * fc / (c * fc + (1 - c) * fn), quiebre = fn / (fc + fn);
+      H = [{ nombre: 'Dios se encarnó (c)', color: '#C9A961' }, { nombre: 'No', color: '#9AA3AD' }];
+      post = [pc, 1 - pc];
+      txt = 'Antes de mirar a Jesús, P(c | k) = ' + pct(t) + ' × ' + pct(ct) + ' = ' + pct(c) + '. La evidencia f es ' +
+        Math.round(fc / fn).toLocaleString('es') + ' veces más esperable si hubo encarnación que si no, y eso lleva c a ' + pct(pc) + '. ' +
+        'El resultado baja de 50 % recién cuando P(c | k) cae por debajo de ' + unoEn(quiebre) + '. ' +
+        (v('t') === 50 && v('ct') === 50 && fc === 1 / 10 && fn === 1 / 1000 ? 'Son los números de Swinburne: 100/103, «algo como 0,97».' : 'Swinburne usa ½, ½, 1 en 10 y 1 en 1000.');
+    } else if (k === 'mcgrew') {
+      var L0 = v('prior'), sum = v('w') + v('d') + v('p'), L = L0 + sum;
+      out('prior', '10' + sup(L0)); out('w', '×10' + sup(v('w'))); out('d', '×10' + sup(v('d'))); out('p', '×10' + sup(v('p')));
+      H = [{ nombre: 'Resurrección', color: '#C9A961' }, { nombre: 'No', color: '#9AA3AD' }];
+      var pr = 1 / (1 + Math.pow(10, -L)); post = [pr, 1 - pr];
+      res.innerHTML = '<p class="ej__ley"><span style="--c:#C9A961"><i></i>Resurrección <b>' + probL(L) + '</b></span><span style="--c:#9AA3AD"><i></i>No</span></p>' + barraApilada(post, H) +
+        '<p class="ej__txt">Los factores se multiplican, así que los exponentes se suman: ' + v('w') + ' + ' + v('d') + ' + ' + v('p') + ' = ' + sum +
+        '. Con un prior de 10<sup>' + L0 + '</sup>, las razones finales quedan en 10<sup>' + L + '</sup>. ' +
+        (L > 0 ? 'Gana la resurrección.' : L < 0 ? 'No alcanza: el prior pesa más.' : 'Empate.') +
+        ' Casi todo el peso está en D: bajalo y fijate cuánto queda. McGrew y McGrew admiten que su independencia «casi seguro falla».</p>';
+      return;
+    } else if (k === 'maxdata') {
+      var modo = function (g) { return $('.ej__modos[data-g=' + g + '] .on', fig).dataset.v; };
+      var p0 = modo('prior') === 'esc' ? 1e-6 : 0.5 * 0.1 * 0.9, e2 = EJL.fn[v('e2')], e3 = EJL.fn[v('e3')];
+      out('e2', unoEn(e2)); out('e3', unoEn(e3));
+      var f2 = 0.9 / e2, f3 = Math.pow(0.8 / e3, modo('dep') === 'ind' ? 1 : 0.5);
+      H = [{ nombre: 'Resurrección', color: '#C9A961' }, { nombre: 'Alternativa', color: '#9AA3AD' }];
+      var pasos = [['Prior', 1], ['Crucifixión', 1], ['Apariciones', f2], ['Conversiones', f3]], Lp = Math.log10(p0 / (1 - p0)), filas = '';
+      pasos.forEach(function (s) {
+        Lp += Math.log10(s[1]);
+        var pp = 1 / (1 + Math.pow(10, -Lp));
+        filas += '<span>' + s[0] + (s[1] !== 1 || s[0] === 'Crucifixión' ? ' <small>' + factorTxt(s[1]) + '</small>' : '') + '</span>' + barraApilada([pp, 1 - pp], H, 'apilada--fina') + '<b>' + probL(Lp) + '</b>';
+      });
+      res.innerHTML = '<div class="ej__pasos">' + filas + '</div><p class="ej__txt">' +
+        (modo('prior') === 'esc' ? 'Parte de un prior a propósito bajísimo, 1 en un millón. ' : 'El prior sale de una cadena: P(Dios) = 0,5, P(encarnación | Dios) = 0,1, P(resurrección | encarnación) = 0,9; 0,5 × 0,1 × 0,9 = 4,5 %. ') +
+        'La crucifixión no mueve nada: la esperan las dos hipótesis. Las apariciones (0,9 contra ' + unoEn(e2) + ') y las conversiones de Santiago y Pablo (0,8 contra ' + unoEn(e3) + ') hacen todo el trabajo. ' +
+        (modo('dep') === 'ind' ? 'El autor las cuenta como independientes; probá tratar las conversiones como parcialmente dependientes de las apariciones.' : 'Con las conversiones parcialmente dependientes, su factor cuenta como su raíz cuadrada (la regla de esta app).') + '</p>';
+      return;
     }
     res.innerHTML = ejLeyenda(H, post) + '<p class="ej__txt">' + txt + '</p>';
   }
@@ -2642,7 +2709,7 @@
         return;
       case 'ejModo': {
         var fe = b.closest('[data-ejemplo]');
-        $$('[data-accion=ejModo]', fe).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        $$('[data-accion=ejModo]', b.closest('.ej__modos')).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
         actualizarEjemplo(fe);
         return;
       }

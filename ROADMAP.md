@@ -52,7 +52,9 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
     confirmación, testimonio (Laplace, Condorcet), calibración, crítica de Sober~~ (hecho;
     enlazadas desde Influencia, Sensibilidad y la calibración).
 18. ~~Ejemplos interactivos dentro de las entradas (urna, taxi)~~ (hecho: «Probalo» en
-    «El teorema de Bayes», «La falacia de la tasa base» y, con las urnas de Laplace, «El testimonio»).
+    «El teorema de Bayes», «La falacia de la tasa base» y, con las urnas de Laplace, «El testimonio»). Y en «En religión IV:
+    la resurrección, con números» (2026-10-15), las cuentas de Swinburne 2003 (apéndice, cotejado),
+    McGrew y McGrew 2009 y Christopoulos 2025 (blog de Inspiring Philosophy), para mover.
 19. Volcar la bibliografía sugerida cuando esté en la biblioteca. Hecho con lo que hay
     (2026-10-10): Blackwell Companion (McGrew y McGrew 2009, pp. 593–662, factores W, D y P
     cotejados; Collins 2009, pp. 202–281) y Sober, *The Design Argument* (2019), con el que se

@@ -1,7 +1,7 @@
 // Entradas nuevas de la enciclopedia (punto 17): se abren, sin scroll lateral, fórmulas dentro, fuentes completas, enlaces vivos.
 const { chromium } = require('playwright-core');
 const path = require('path');
-const IDS = ['coherencia', 'medidas', 'testimonio', 'calibracion', 'sober'];
+const IDS = ['coherencia', 'medidas', 'testimonio', 'calibracion', 'sober', 'resurreccion-numeros'];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome' });
   for (const [w, n] of [[1440, 'd'], [340, 'm']]) {
