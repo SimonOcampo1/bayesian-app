@@ -511,7 +511,12 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .dlg[open]:has(.comp__ops) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
 /* el diálogo no se desplaza: los botones quedan siempre a la vista y sólo la vista previa scrollea */
 .dlg:has(.comp__ops) > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.comp__vista { flex: 0 1 auto; min-height: 90px; margin-top: 14px; overflow: auto; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); }
+.comp__marco { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 90px; margin-top: 14px; }
+.comp__marco .comp__vista { flex: 1 1 auto; min-height: 0; }
+.comp__ampliar { position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; font-size: 0.72rem; background: oklch(0.16 0.006 50 / .82); backdrop-filter: blur(4px); }
+.dlg:has(.comp__full) { width: min(620px, calc(100vw - 32px)); }
+.comp__full { max-height: calc(100dvh - 190px); margin-top: 6px; }
+.comp__vista { overflow: auto; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); }
 .comp__vista img { display: block; width: 100%; height: auto; }
 @media (max-width: 520px) {
   .dlg:has(.comp__ops) .dlg__acc:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -3375,7 +3375,8 @@
       cuerpo: '<div class="chips comp__ops" role="group" aria-label="Qué incluir">' + partes.map(function (x) {
           return '<button type="button" class="chip' + (op[x[0]] ? ' on' : '') + '" aria-pressed="' + !!op[x[0]] + '" data-op="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div>' +
-        (sell ? '' : '<div class="comp__vista" data-lenis-prevent><img alt="Vista previa de la imagen"></div>'),
+        (sell ? '' : '<div class="comp__marco"><div class="comp__vista" data-lenis-prevent><img alt="Vista previa de la imagen"></div>' +
+          '<button type="button" class="btn comp__ampliar">Ver completa</button></div>'),
       extra: sell ? [] : [['pdf', 'Informe PDF']],
       aceptar: sell ? 'Informe PDF' : 'Descargar imagen'
     }, function (v) {
@@ -3387,6 +3388,10 @@
     var d = $$('dialog.dlg').pop(), img = $('.comp__vista img', d);
     var vista = function () { if (img) fuentesListas().then(function () { img.src = lienzoCaso(c, op).toDataURL('image/png'); }); };
     d.addEventListener('click', function (ev) {
+      if (ev.target.closest('.comp__ampliar')) {
+        pedir({ titulo: 'La imagen completa', cuerpo: '<div class="comp__vista comp__full" data-lenis-prevent><img alt="La imagen completa" src="' + img.src + '"></div>', cerrar: 'Volver' });
+        return;
+      }
       var b = ev.target.closest('[data-op]'); if (!b) return;
       op[b.dataset.op] = !op[b.dataset.op];
       b.classList.toggle('on', op[b.dataset.op]); b.setAttribute('aria-pressed', op[b.dataset.op]);
