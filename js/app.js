@@ -3241,7 +3241,12 @@
     };
   }
 
-  function lienzoCaso(c, op) {
+  // la matriz se reparte en varias imágenes: cada una lleva hasta POR_IMAGEN datos
+  var POR_IMAGEN = 20;
+  function imagenesCaso(c, op) { return op.matriz ? Math.max(1, Math.ceil(c.evidencia.length / POR_IMAGEN)) : 1; }
+  function lienzoCaso(c, op, pag) {
+    pag = pag || 0;
+    var n = imagenesCaso(c, op);
     var r = Bayes.calcular(c), H = c.hipotesis, W = 1080, P = 64, ancho = W - 2 * P, S = 2;
     var K = { bg: '#161718', hondo: '#111213', tx: '#F6F6F2', tx2: '#B9B8B1', tx3: '#908F89', tx4: '#5E5E58', rub: '#B4553E', rub2: '#D08268', tinta: '#26221F', linea: 'rgba(246,246,242,.09)' };
     var DI = '"Cormorant Garamond", Georgia, serif', DA = 'Geist, system-ui, sans-serif', CU = '"EB Garamond", Georgia, serif';
@@ -3269,6 +3274,7 @@
       y += 14; versal('Statera · balanza bayesiana', K.rub2);
       escribir(new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }), '400 16px ' + DA, K.tx3, 0, W - P, 'right');
       y += 12; parrafo(c.titulo || 'Sin título', '500 54px ' + DI, K.tx, 60);
+      if (!pag) {
       if (op.desc && (c.desc || '').trim()) { y += 8; parrafo(c.desc.trim(), 'italic 400 24px ' + CU, K.tx2, 34); }
 
       if (op.decl) {
@@ -3311,10 +3317,11 @@
         });
         y += 22;
       }
+      }
 
       if (op.matriz && c.evidencia.length) {
-        var fw = op.fuerza ? 190 : 0, cw = Math.min(120, Math.max(70, (ancho - 330 - fw) / H.length)), lw = ancho - fw - cw * H.length, rh = 48, max = 30;
-        y += 60; versal('La evidencia', K.rub2); escribir('P(dato | hipótesis)', 'italic 400 18px ' + CU, K.tx3, 0, W - P, 'right');
+        var fw = op.fuerza ? 190 : 0, cw = Math.min(120, Math.max(70, (ancho - 330 - fw) / H.length)), lw = ancho - fw - cw * H.length, rh = 48, desde = pag * POR_IMAGEN;
+        y += pag ? 40 : 60; versal(n > 1 ? 'La evidencia · ' + (desde + 1) + '–' + Math.min(desde + POR_IMAGEN, c.evidencia.length) + ' de ' + c.evidencia.length : 'La evidencia', K.rub2); escribir('P(dato | hipótesis)', 'italic 400 18px ' + CU, K.tx3, 0, W - P, 'right');
         y += 22;
         H.forEach(function (h, j) {
           var cx = P + lw + cw * j;
@@ -3323,7 +3330,8 @@
         });
         if (fw) { ctx.letterSpacing = '2px'; escribir('FUERZA', '500 12px ' + DA, K.tx4, 22, P + lw + cw * H.length + 16); ctx.letterSpacing = '0px'; }
         y += 38;
-        c.evidencia.slice(0, max).forEach(function (e, k) {
+        c.evidencia.slice(desde, desde + POR_IMAGEN).forEach(function (e, k) {
+          k += desde;
           ctx.fillStyle = K.linea; ctx.fillRect(P, y, ancho, 1);
           escribir('E' + (k + 1), '400 15px ' + DA, K.rub2, 30);
           ctx.font = '400 21px ' + CU; escribir(cortar(e.titulo || 'Sin título', lw - 64), '400 21px ' + CU, K.tx, 31, P + 46);
@@ -3344,12 +3352,11 @@
           }
           y += rh;
         });
-        if (c.evidencia.length > max) { y += 8; escribir('y ' + (c.evidencia.length - max) + ' datos más en el informe', 'italic 400 19px ' + CU, K.tx3, 22); y += 22; }
       }
 
       y += 52; ctx.fillStyle = 'rgba(180,85,62,.35)'; ctx.fillRect(P, y, ancho, 1);
       y += 34; escribir('bayesian-app.vercel.app', '400 16px ' + DA, K.tx3);
-      escribir(H.length + ' hipótesis · ' + c.evidencia.length + ' datos', '400 16px ' + DA, K.tx4, 0, W - P, 'right');
+      escribir(H.length + ' hipótesis · ' + c.evidencia.length + ' datos' + (n > 1 ? ' · imagen ' + (pag + 1) + ' de ' + n : ''), '400 16px ' + DA, K.tx4, 0, W - P, 'right');
       return y + P - 20;
     }
     var m = document.createElement('canvas').getContext('2d'), alto_ = Math.ceil(dibujar(m));
@@ -3376,18 +3383,35 @@
           return '<button type="button" class="chip' + (op[x[0]] ? ' on' : '') + '" aria-pressed="' + !!op[x[0]] + '" data-op="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div>' +
         (sell ? '' : '<div class="comp__marco"><div class="comp__vista" data-lenis-prevent><img alt="Vista previa de la imagen"></div>' +
+          '<div class="comp__pag"><button type="button" class="btn comp__ir" data-ir="-1" aria-label="Imagen anterior">‹</button><span aria-live="polite"></span>' +
+          '<button type="button" class="btn comp__ir" data-ir="1" aria-label="Imagen siguiente">›</button></div>' +
           '<button type="button" class="btn comp__ampliar">Ver completa</button></div>'),
       extra: sell ? [] : [['pdf', 'Informe PDF']],
       aceptar: sell ? 'Informe PDF' : 'Descargar imagen'
     }, function (v) {
       if (v === 'pdf' || sell) { imprimir(c, op); return; }
+      // una descarga por imagen, separadas para que el navegador no descarte ninguna
       fuentesListas().then(function () {
-        lienzoCaso(c, op).toBlob(function (b) { descargar(b, nombreArchivo(c) + '.png', 'image/png'); });
+        var n = imagenesCaso(c, op);
+        for (var i = 0; i < n; i++) (function (i) {
+          setTimeout(function () {
+            lienzoCaso(c, op, i).toBlob(function (b) { descargar(b, nombreArchivo(c) + (n > 1 ? '-' + (i + 1) : '') + '.png', 'image/png'); });
+          }, i * 400);
+        })(i);
       });
     });
-    var d = $$('dialog.dlg').pop(), img = $('.comp__vista img', d);
-    var vista = function () { if (img) fuentesListas().then(function () { img.src = lienzoCaso(c, op).toDataURL('image/png'); }); };
+    var d = $$('dialog.dlg').pop(), img = $('.comp__vista img', d), pag = 0;
+    var vista = function () {
+      if (!img) return;
+      var n = imagenesCaso(c, op); pag = Math.min(pag, n - 1);
+      $('.comp__pag', d).hidden = n < 2;
+      $('.comp__pag span', d).textContent = (pag + 1) + ' / ' + n;
+      $('.dlg__acc [value=si]', d).textContent = n > 1 ? 'Descargar imágenes (' + n + ')' : 'Descargar imagen';
+      fuentesListas().then(function () { img.src = lienzoCaso(c, op, pag).toDataURL('image/png'); $('.comp__vista', d).scrollTop = 0; });
+    };
     d.addEventListener('click', function (ev) {
+      var ir = ev.target.closest('[data-ir]');
+      if (ir) { var n = imagenesCaso(c, op); pag = (pag + +ir.dataset.ir + n) % n; vista(); return; }
       if (ev.target.closest('.comp__ampliar')) {
         pedir({ titulo: 'La imagen completa', cuerpo: '<div class="comp__vista comp__full" data-lenis-prevent><img alt="La imagen completa" src="' + img.src + '"></div>', cerrar: 'Volver' });
         return;

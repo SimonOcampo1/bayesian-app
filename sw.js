@@ -3,7 +3,7 @@
    cambian para una misma dirección, salen de la caché primero. Se cachea al
    instalar lo indispensable y el resto a medida que se pide. */
 
-var CACHE = 'statera-v13'; // v13: compartir sin scroll en el diálogo, con «Ver completa»; velo centrado
+var CACHE = 'statera-v14'; // v14: modal congela el fondo; imagen de compartir en varias páginas
 var BASE = ['./', 'index.html', 'css/app.css', 'js/escalas.js', 'js/bayes.js', 'js/casos.js', 'js/enciclopedia.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icono-192.png',
   'https://cdn.jsdelivr.net/npm/lenis@1.3.21/dist/lenis.min.js'];

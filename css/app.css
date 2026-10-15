@@ -514,6 +514,13 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .comp__marco { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 90px; margin-top: 14px; }
 .comp__marco .comp__vista { flex: 1 1 auto; min-height: 0; }
 .comp__ampliar { position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; font-size: 0.72rem; background: oklch(0.16 0.006 50 / .82); backdrop-filter: blur(4px); }
+.comp__pag { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r); background: oklch(0.16 0.006 50 / .82); backdrop-filter: blur(4px); font-family: var(--datos); font-size: 0.78rem; color: var(--tx-2); }
+.comp__pag[hidden] { display: none; }
+.comp__pag span { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.comp__ir { padding: 2px 10px; font-size: 1.1rem; line-height: 1; border-color: transparent; background: transparent; }
+/* un modal congela la página de fondo hasta que se cierra */
+html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }
+.dlg, .comp__vista { overscroll-behavior: contain; }
 .dlg:has(.comp__full) { width: min(620px, calc(100vw - 32px)); }
 .comp__full { max-height: calc(100dvh - 190px); margin-top: 6px; }
 .comp__vista { overflow: auto; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); }
