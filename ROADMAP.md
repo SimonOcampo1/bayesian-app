@@ -28,6 +28,9 @@ resuelve el uso diario (1-2), después lo que más rigor agrega (3-5).
 7. ~~Fuentes por dato~~ (hecho y simplificado: las referencias van dentro de las notas fechadas de
    cada dato; el catálogo de disputationes se quitó por demasiado específico).
 8. ~~Recorrido de bienvenida; navegar las fichas de nivel con el teclado~~ (hecho).
+8b. ~~Compartir el resultado: imagen PNG con la barra y una declaración de quién gana, matriz de la
+    evidencia opcional, e informe PDF con lo mismo y el detalle~~ (hecho, 2026-10-15). Barra de acciones:
+    compartir, reiniciar y borrar a la vista; duplicar, enlace, versiones, Markdown y archivos en el menú.
 
 ## Método (de disputationes/docs/metodo.md)
 

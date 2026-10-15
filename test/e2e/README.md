@@ -41,6 +41,7 @@ El Chromium es el que trae Playwright en `~/.cache/ms-playwright/chromium-1243`
 | `matriz.js` | vista matriz: carga por celda y por teclado, deshacer, sellado sin fuerza, celular sin desborde, paginada, cabecera fija |
 | `offline.js` | manifest sin errores e instalable; sin red abre taller, enciclopedia y enlaces, con fuentes |
 | `iconos.js` | no es prueba: genera los PNG de `icons/` desde `icono.svg` |
+| `compartir.js` | íconos esenciales en la barra (compartir, reiniciar, borrar) y el resto en el menú; diálogo con fichas y vista previa, imagen PNG, informe PDF con barra, declaración y matriz; sellado, sólo el informe; a 1440 y 390 |
 | `informe.js` | informe en Markdown y PDF (`capturas/informe.pdf`); sellado sin derivados |
 | `historia.js` | deshacer/rehacer con botones y teclado, escritura de corrido en un paso, caso borrado recuperado, versiones |
 | `reini.js` | reiniciar valores: plantilla con números y plantilla abierta |

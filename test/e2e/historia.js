@@ -25,7 +25,7 @@ const { chromium } = require('playwright-core');
   await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
   console.log('nota        ', JSON.stringify(conTexto), '→ ctrl+z →', JSON.stringify((await st()).nota));
   // borrar el caso y recuperarlo
-  await p.click('.barra .menu > summary'); await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.click('.dlg button[value=si]'); await p.waitForTimeout(250);
+  await p.click('[data-accion=borrar]'); await p.waitForTimeout(200); await p.click('.dlg button[value=si]'); await p.waitForTimeout(250);
   console.log('borrado     ', JSON.stringify(await st()));
   await p.keyboard.press('Control+z'); await p.waitForTimeout(200);
   console.log('recuperado  ', JSON.stringify(await st()));

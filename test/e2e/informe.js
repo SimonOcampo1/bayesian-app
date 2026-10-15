@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path');
   const a = await md();
   console.log(a.nombre, a.texto.length, 'chars');
   console.log(a.texto.split('\n').slice(0, 22).join('\n'));
-  await menu('imprimir');
+  await p.click('[data-accion=compartir]'); await p.waitForTimeout(300); await p.click('.dlg__acc button[value=pdf]'); await p.waitForTimeout(250);
   console.log('hoja armada:', !!(await p.$('.informe')), 'título:', await p.title());
   await p.pdf({ path: path.join(__dirname, 'capturas', 'informe.pdf'), format: 'A4' });
   console.log('tras imprimir:', !!(await p.$('.informe')), await p.title());

@@ -295,6 +295,7 @@
       '<div class="dlg__acc">' +
         // en lo destructivo, el foco va a Cancelar: un Enter distraído no borra
         (o.aceptar ? '<button type="submit" value="no" class="btn"' + (o.peligro ? ' autofocus' : '') + '>Cancelar</button>' : '') +
+        (o.extra || []).map(function (x) { return '<button type="submit" value="' + x[0] + '" class="btn">' + esc(x[1]) + '</button>'; }).join('') +
         (o.cerrar ? '<button type="submit" value="no" class="btn" autofocus>' + esc(o.cerrar) + '</button>' :
         '<button type="submit" value="si" class="btn ' + (o.peligro ? 'btn--peligro' : 'btn--rubrica') + '"' + (o.peligro && o.aceptar ? '' : ' autofocus') + '>' + esc(o.aceptar || 'Entendido') + '</button>') +
       '</div></form>';
@@ -619,6 +620,7 @@
     abrir: '<path d="M14 4h6v6"/><path d="M20 4l-7.5 7.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
     nota: '<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M14.5 3.5V7H18M9 11h6M9 14.5h6M9 18h3.5"/>',
     lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    compartir: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/>',
     mas3: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>'
   };
   function icono(n) {
@@ -1004,17 +1006,18 @@
         boton('deshacer', 'deshacer', 'Deshacer (Ctrl+Z)') +
         boton('rehacer', 'rehacer', 'Rehacer (Ctrl+Mayús+Z)') +
         boton('nuevo', 'mas', 'Caso nuevo: en blanco o desde una plantilla') +
-        boton('duplicar', 'copiar', 'Duplicar caso') +
+        boton('compartir', 'compartir', 'Compartir el resultado: imagen o informe PDF') +
+        boton('reiniciar', 'reiniciar', 'Reiniciar valores') +
+        boton('borrar', 'papelera', 'Borrar este caso', 'ico--peligro') +
+        // lo que no se usa a cada rato, en el menú
         '<details class="menu"><summary class="ico" title="Más acciones" aria-label="Más acciones">' + icono('mas3') + '</summary>' +
           '<div class="menu__lista" role="menu">' +
+            itemMenu('duplicar', 'copiar', 'Duplicar caso') +
             itemMenu('enlace', 'enlace', 'Copiar enlace del caso') +
             itemMenu('versiones', 'reloj', 'Versiones anteriores') +
-            itemMenu('reiniciar', 'reiniciar', 'Reiniciar valores') +
-            itemMenu('imprimir', 'imprimir', 'Informe: imprimir o PDF') +
             itemMenu('markdown', 'documento', 'Informe en Markdown') +
             itemMenu('exportar', 'bajar', 'Exportar como archivo') +
             itemMenu('importar', 'subir', 'Importar archivo') +
-            itemMenu('borrar', 'papelera', 'Borrar este caso', 'peligro') +
           '</div></details>' +
       '</div>' +
       '<label class="interruptor" title="Modo revelación: oculta el resultado hasta que lo reveles explícitamente">' +
@@ -1798,7 +1801,7 @@
     { sel: '.subtabs--main', t: 'Hipótesis y evidencia', x: 'Las hipótesis llevan su prior. Cada dato, para cada hipótesis: si fuera verdadera, ¿cuánto esperarías encontrarlo?' },
     { sel: '.md__det, .mz', t: 'Cada peso, justificado', x: 'Las notas dicen por qué pesaste así, con su fecha y, si querés, su referencia. Con el teclado: ← → recorren los datos y, en una fila de niveles, las flechas eligen el nivel. Ficha, matriz o diagrama, según convenga.' },
     { sel: '.interruptor', t: 'Sellar y revelar', x: 'Sellado, la app oculta todo lo derivado mientras pesás: así no ajustás los insumos mirando adónde va el total. La Revelación lo descubre de una vez, después de declarar tu intuición.' },
-    { sel: '[data-nav=enciclopedia]', t: 'Para seguir', x: 'La enciclopedia explica el método, las escalas y las fuentes. Ctrl+Z deshace; el menú ⋯ guarda versiones, copia el enlace del caso e imprime el informe.' }
+    { sel: '[data-nav=enciclopedia]', t: 'Para seguir', x: 'La enciclopedia explica el método, las escalas y las fuentes. Ctrl+Z deshace; el ícono de compartir da el resultado como imagen o informe PDF, y el menú ⋯ guarda versiones y copia el enlace del caso.' }
   ];
   var guia = null, CLAVE_GUIA = 'statera.recorrido';
 
@@ -2499,6 +2502,7 @@
       case 'exportar': exportar(c); return;
       case 'enlace': copiarEnlace(c); return;
       case 'imprimir': imprimir(c); return;
+      case 'compartir': dialogoCompartir(c); return;
       case 'markdown': descargar(informeMd(c), nombreArchivo(c) + '.md', 'text/markdown'); return;
       case 'versiones': dialogoVersiones(c); return;
       case 'deshacer': historia(true); return;
@@ -3098,13 +3102,20 @@
     return L.join('\n');
   }
 
-  function informeHtml(c) {
+  function informeHtml(c, op) {
+    op = op || OP_TODO;
     var r = Bayes.calcular(c), sell = oculto(c), H = c.hipotesis;
     var punto = function (h) { return '<i style="background:' + h.color + '"></i>'; };
     var res = '';
     if (!sell) {
       var orden = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
-      res = '<h2>Resultado</h2><table class="inf__res"><thead><tr><th>Hipótesis</th><th class="n">Prior</th><th class="n">Posterior</th><th></th></tr></thead><tbody>' +
+      var D = declaracion(c, r);
+      res = (op.decl ? '<section class="inf__decl"><p class="inf__et">' + esc(D.et) + '</p><p class="inf__gana" style="color:' + D.color + '">' + esc(D.nombre) + '</p><p class="inf__dtxt">' + esc(D.txt) + '</p></section>' : '') +
+        (op.prior ? '<div class="inf__prior"><span>Prior</span>' + barraInf(r.priors, H, true) + '</div>' : '') +
+        barraInf(r.post.map(function (x) { return x.p; }), H) +
+        '<div class="inf__eje"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>' +
+        (op.matriz ? matrizInf(c, r, op) : '') +
+        '<h2>Resultado</h2><table class="inf__res"><thead><tr><th>Hipótesis</th><th class="n">Prior</th><th class="n">Posterior</th><th></th></tr></thead><tbody>' +
         orden.map(function (i) {
           var x = r.post[i];
           return '<tr><td>' + punto(H[i]) + esc(H[i].nombre) + '<small>' + esc(x.nivel.nombre) + (x.hi - x.lo > 0.005 ? ' · banda ' + pct(x.lo) + ' – ' + pct(x.hi) : '') + '</small></td>' +
@@ -3113,9 +3124,14 @@
         }).join('') + '</tbody></table>' +
         (orden.length > 1 ? '<p class="inf__razon">' + esc(razonTxt(c, r, orden[0], orden[1])) + '</p>' : '');
     }
+    if (sell && op.matriz) res = matrizInf(c, r, op);
     return '<header><p class="inf__cab">' + esc(cabInforme(c)) + '</p><h1>' + esc(c.titulo || 'Sin título') + '</h1>' +
-      (c.desc ? '<p class="inf__desc">' + esc(c.desc) + '</p>' : '') + '</header>' + res +
-      '<h2>Hipótesis</h2><ul class="inf__hips">' + H.map(function (h) {
+      (c.desc && op.desc ? '<p class="inf__desc">' + esc(c.desc) + '</p>' : '') + '</header>' + res +
+      (op.detalle ? detalleInf(c, r, sell, punto) : '');
+  }
+  function detalleInf(c, r, sell, punto) {
+    var H = c.hipotesis;
+    return '<h2>Hipótesis</h2><ul class="inf__hips">' + H.map(function (h) {
         return '<li>' + punto(h) + '<b>' + esc(h.nombre) + '</b>' + (h.desc ? ': ' + esc(h.desc) : '') + ' <small>Prior: ' + esc(nivelTxt(h.prior, 'credencia')) + '.' + esc(presTxt(h) + auxTxt(h)) + '</small></li>';
       }).join('') + '</ul>' +
       '<h2>Evidencia</h2>' + c.evidencia.map(function (e, k) {
@@ -3134,10 +3150,33 @@
         c.bitacora.map(function (b) { return '<li>' + fecha(b.t) + ': ' + esc(b.texto) + '</li>'; }).join('') + '</ul>' : '');
   }
 
-  function imprimir(c) {
+  /* Barra apilada para el papel: cada tramo con su porcentaje y, si cabe, su nombre. */
+  function barraInf(ps, H, fina) {
+    return '<div class="inf__barra' + (fina ? ' inf__barra--fina' : '') + '">' + ps.map(function (p, i) {
+      return '<span style="flex-grow:' + Math.max(p, 0.0001) + ';background:' + H[i].color + '">' +
+        (!fina && p >= 0.08 ? '<b>' + esc(pct(p)) + '</b>' : '') + (!fina && p >= 0.18 ? '<small>' + esc(H[i].nombre) + '</small>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  function pE(e, h) { return Bayes.valor(e.lik && e.lik[h.id], 'expectativa').p; }
+  function alfa(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  /* La evidencia como matriz: un dato por fila, P(dato | hipótesis) por columna. */
+  function matrizInf(c, r, op) {
+    var H = c.hipotesis, sell = oculto(c), fz = op.fuerza && !sell;
+    if (!c.evidencia.length) return '';
+    return '<h2>La evidencia</h2><table class="inf__matriz"><thead><tr><th>Dato</th>' +
+      H.map(function (h) { return '<th><i style="background:' + h.color + '"></i>' + esc(h.nombre) + '</th>'; }).join('') + (fz ? '<th>Fuerza</th>' : '') + '</tr></thead><tbody>' +
+      c.evidencia.map(function (e, k) {
+        var it = r.items[k];
+        return '<tr><td><span>E' + (k + 1) + '</span> ' + esc(e.titulo || 'Sin título') + '</td>' +
+          H.map(function (h) { var p = pE(e, h); return '<td class="n" style="background:' + alfa(h.color, 0.12 + 0.7 * p) + '">' + esc(pct(p)) + '</td>'; }).join('') +
+          (fz ? '<td class="f">' + (it.favorece < 0 ? 'nula' : '<i style="background:' + H[it.favorece].color + '"></i>' + esc(factorTxt(it.factor)) + ' <small>' + esc(it.fuerza.nombre.toLowerCase()) + '</small>') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table><p class="inf__meta">Cada celda: qué tan esperable es el dato si esa hipótesis fuera verdadera.' + (fz ? ' Fuerza: el factor de Bayes entre la hipótesis que más lo espera y la que menos.' : '') + '</p>';
+  }
+
+  function imprimir(c, op) {
     var d = document.createElement('article');
     d.className = 'informe';
-    d.innerHTML = informeHtml(c);
+    d.innerHTML = informeHtml(c, op);
     document.body.appendChild(d);
     var titulo = document.title;
     document.title = c.titulo || 'Informe'; // es el nombre que propone «Guardar como PDF»
@@ -3146,6 +3185,186 @@
       d.remove(); document.title = titulo;
     });
     window.print();
+  }
+
+  /* ── Compartir: imagen y PDF ─────────────────────────────────────
+     Qué entra se elige con fichas. La imagen se dibuja en un canvas con la
+     estética de la página: carbón, rúbrica, Cormorant para el texto y Geist
+     fino para las cifras. Sellado no hay imagen: sólo el informe, sin derivados. */
+  var OP_TODO = { decl: true, prior: true, matriz: true, fuerza: true, desc: true, detalle: true };
+  var COMPARTIR = [['decl', 'Declaración'], ['prior', 'Prior'], ['matriz', 'Matriz de evidencia'], ['fuerza', 'Fuerza de cada dato'], ['desc', 'Descripción'], ['detalle', 'Detalle (PDF)']];
+
+  /* Lo que se ve en la barra, dicho en una frase: quién va ganando y por cuánto. */
+  function declaracion(c, r) {
+    var H = c.hipotesis, o = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
+    var a = o[0], b = o[1], pa = r.post[a].p, pb = b == null ? 0 : r.post[b].p;
+    // a menos de un punto, empate: entre todas las que estén ahí
+    var emp = o.filter(function (i) { return pa - r.post[i].p < 0.01; });
+    if (emp.length > 1) {
+      var ns = emp.map(function (i) { return H[i].nombre; });
+      return { et: 'Empate', nombre: ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1], color: '#F6F6F2',
+        txt: 'Con lo cargado, ' + (emp.length === 2 ? 'las dos quedan' : 'las ' + emp.length + ' quedan') + ' en torno a ' + pct(pa) + ': la evidencia no las separa.' };
+    }
+    var veces = pa / pb;
+    return {
+      et: pa > 0.5 ? 'Sale ganando' : 'Va adelante, sin mayoría', nombre: H[a].nombre, color: H[a].color,
+      txt: r.post[a].nivel.nombre + ' (' + pct(pa) + ') dado lo cargado.' + (b == null ? '' :
+        ' Le sigue «' + H[b].nombre + '», con ' + pct(pb) + '; la ventaja es de ' + (veces >= 1000 ? 'más de mil' : veces.toLocaleString('es', { maximumFractionDigits: veces < 10 ? 1 : 0 })) + ' a 1.')
+    };
+  }
+
+  function lienzoCaso(c, op) {
+    var r = Bayes.calcular(c), H = c.hipotesis, W = 1080, P = 64, ancho = W - 2 * P, S = 2;
+    var K = { bg: '#161718', hondo: '#111213', tx: '#F6F6F2', tx2: '#B9B8B1', tx3: '#908F89', tx4: '#5E5E58', rub: '#B4553E', rub2: '#D08268', tinta: '#26221F', linea: 'rgba(246,246,242,.09)' };
+    var DI = '"Cormorant Garamond", Georgia, serif', DA = 'Geist, system-ui, sans-serif', CU = '"EB Garamond", Georgia, serif';
+    function dibujar(ctx) {
+      var y = P;
+      var lineas = function (t, max) {
+        var out = [], l = '';
+        String(t).split(/\s+/).forEach(function (w) { var k = l ? l + ' ' + w : w; if (ctx.measureText(k).width > max && l) { out.push(l); l = w; } else l = k; });
+        if (l) out.push(l); return out;
+      };
+      var cortar = function (t, max) { t = String(t); if (ctx.measureText(t).width <= max) return t; while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+      var escribir = function (t, f, color, alto, x, alin) { ctx.font = f; ctx.fillStyle = color; ctx.textAlign = alin || 'left'; ctx.fillText(t, x == null ? P : x, y + (alto || 0)); ctx.textAlign = 'left'; };
+      var parrafo = function (t, f, color, alto) { ctx.font = f; ctx.fillStyle = color; lineas(t, ancho).forEach(function (l) { y += alto; ctx.fillText(l, P, y); }); };
+      var versal = function (t, color, x, alin) { ctx.letterSpacing = '3px'; escribir(String(t).toUpperCase(), '500 14px ' + DA, color, 0, x, alin); ctx.letterSpacing = '0px'; };
+      var caja = function (x, yy, w, h, rad, color) { ctx.fillStyle = color; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, yy, w, h, rad); else ctx.rect(x, yy, w, h); ctx.fill(); };
+      var apilada = function (ps, yy, h, gap) {
+        var x = P, usable = ancho - gap * (ps.length - 1), tramos = [];
+        ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(P, yy, ancho, h, 4); else ctx.rect(P, yy, ancho, h); ctx.clip();
+        ctx.fillStyle = K.hondo; ctx.fillRect(P, yy, ancho, h);
+        ps.forEach(function (p, i) { var w = Math.max(usable * p, 2); ctx.fillStyle = H[i].color; ctx.fillRect(x, yy, w, h); tramos.push({ x: x, w: w, p: p, i: i }); x += w + gap; });
+        ctx.restore(); return tramos;
+      };
+      ctx.fillStyle = K.bg; ctx.fillRect(0, 0, W, 99999);
+
+      y += 14; versal('Statera · balanza bayesiana', K.rub2);
+      escribir(new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }), '400 16px ' + DA, K.tx3, 0, W - P, 'right');
+      y += 12; parrafo(c.titulo || 'Sin título', '500 54px ' + DI, K.tx, 60);
+      if (op.desc && (c.desc || '').trim()) { y += 8; parrafo(c.desc.trim(), 'italic 400 24px ' + CU, K.tx2, 34); }
+
+      if (op.decl) {
+        var D = declaracion(c, r);
+        y += 56; versal(D.et, K.rub2);
+        y += 6; parrafo(D.nombre, '600 64px ' + DI, D.color, 68);
+        y += 6; parrafo(D.txt, '400 26px ' + CU, K.tx2, 36);
+      }
+      if (op.prior) {
+        y += 44; versal('Prior', K.tx4);
+        y += 12; apilada(r.priors, y, 12, 2); y += 12;
+      }
+      // la barra grande, como en la página
+      y += op.prior ? 18 : 44;
+      var alto = 150, tramos = apilada(r.post.map(function (x) { return x.p; }), y, alto, 3), sinNombre = [];
+      tramos.forEach(function (t) {
+        var x = r.post[t.i], hueco = t.w - 36, n;
+        ctx.font = '300 64px ' + DA; var grande = ctx.measureText(pct(t.p)).width <= hueco;
+        ctx.font = '300 30px ' + DA; var chico = ctx.measureText(pct(t.p)).width <= hueco;
+        if (grande) escribir(pct(t.p), '300 64px ' + DA, K.tinta, 72, t.x + 18);
+        else if (chico) escribir(pct(t.p), '300 30px ' + DA, K.tinta, 44, t.x + 18);
+        ctx.font = '600 26px ' + DI; n = H[t.i].nombre;
+        if (hueco > 90 && grande) escribir(cortar(n, hueco), '600 26px ' + DI, K.tinta, 110, t.x + 18); else sinNombre.push(t);
+        ctx.font = 'italic 400 19px ' + CU;
+        if (hueco > 150 && grande) escribir(cortar(x.nivel.nombre, hueco), 'italic 400 19px ' + CU, K.tinta, 136, t.x + 18);
+      });
+      ctx.fillStyle = 'rgba(17,18,19,.28)';
+      [0.25, 0.5, 0.75].forEach(function (f) { ctx.fillRect(P + ancho * f, y, 1, alto); });
+      y += alto + 24;
+      ['0', '25', '50', '75', '100 %'].forEach(function (t, i) { escribir(t, '400 15px ' + DA, K.tx4, 0, P + ancho * i / 4, i === 0 ? 'left' : i === 4 ? 'right' : 'center'); });
+      // lo que no cupo en su tramo, en la leyenda
+      if (sinNombre.length) {
+        y += 22; var lx = P;
+        sinNombre.forEach(function (t) {
+          ctx.font = '500 21px ' + DI; var et = H[t.i].nombre, w1 = ctx.measureText(et).width; ctx.font = '300 19px ' + DA; var w2 = ctx.measureText(pct(t.p)).width;
+          if (lx + 22 + w1 + 10 + w2 > W - P && lx > P) { lx = P; y += 34; }
+          caja(lx, y + 12, 11, 11, 6, H[t.i].color);
+          escribir(et, '500 21px ' + DI, K.tx2, 22, lx + 20); escribir(pct(t.p), '300 19px ' + DA, K.tx, 22, lx + 28 + w1);
+          lx += 28 + w1 + w2 + 32;
+        });
+        y += 22;
+      }
+
+      if (op.matriz && c.evidencia.length) {
+        var fw = op.fuerza ? 190 : 0, cw = Math.min(120, Math.max(70, (ancho - 330 - fw) / H.length)), lw = ancho - fw - cw * H.length, rh = 48, max = 30;
+        y += 60; versal('La evidencia', K.rub2); escribir('P(dato | hipótesis)', 'italic 400 18px ' + CU, K.tx3, 0, W - P, 'right');
+        y += 22;
+        H.forEach(function (h, j) {
+          var cx = P + lw + cw * j;
+          caja(cx + 6, y + 30, cw - 12, 3, 1, h.color);
+          ctx.font = '600 19px ' + DI; escribir(cortar(h.nombre, cw - 10), '600 19px ' + DI, K.tx2, 22, cx + cw / 2, 'center');
+        });
+        if (fw) { ctx.letterSpacing = '2px'; escribir('FUERZA', '500 12px ' + DA, K.tx4, 22, P + lw + cw * H.length + 16); ctx.letterSpacing = '0px'; }
+        y += 38;
+        c.evidencia.slice(0, max).forEach(function (e, k) {
+          ctx.fillStyle = K.linea; ctx.fillRect(P, y, ancho, 1);
+          escribir('E' + (k + 1), '400 15px ' + DA, K.rub2, 30);
+          ctx.font = '400 21px ' + CU; escribir(cortar(e.titulo || 'Sin título', lw - 64), '400 21px ' + CU, K.tx, 31, P + 46);
+          H.forEach(function (h, j) {
+            var p = pE(e, h), cx = P + lw + cw * j;
+            ctx.globalAlpha = 0.14 + 0.72 * p; caja(cx + 5, y + 6, cw - 10, rh - 12, 3, h.color); ctx.globalAlpha = 1;
+            escribir(pct(p), '300 18px ' + DA, p > 0.45 ? K.tinta : K.tx, 30, cx + cw / 2, 'center');
+          });
+          if (fw) {
+            var it = r.items[k], fx = P + lw + cw * H.length + 16;
+            if (it.favorece < 0) escribir('nula', 'italic 400 19px ' + CU, K.tx4, 30, fx);
+            else {
+              caja(fx, y + 19, 10, 10, 5, H[it.favorece].color);
+              ctx.font = '400 18px ' + DA; var ft = factorTxt(it.factor), fwid = ctx.measureText(ft).width;
+              escribir(ft, '400 18px ' + DA, K.tx, 30, fx + 18);
+              ctx.font = 'italic 400 18px ' + CU; escribir(cortar(it.fuerza.nombre.toLowerCase(), fw - fwid - 34), 'italic 400 18px ' + CU, K.tx3, 30, fx + 26 + fwid);
+            }
+          }
+          y += rh;
+        });
+        if (c.evidencia.length > max) { y += 8; escribir('y ' + (c.evidencia.length - max) + ' datos más en el informe', 'italic 400 19px ' + CU, K.tx3, 22); y += 22; }
+      }
+
+      y += 52; ctx.fillStyle = 'rgba(180,85,62,.35)'; ctx.fillRect(P, y, ancho, 1);
+      y += 34; escribir('bayesian-app.vercel.app', '400 16px ' + DA, K.tx3);
+      escribir(H.length + ' hipótesis · ' + c.evidencia.length + ' datos', '400 16px ' + DA, K.tx4, 0, W - P, 'right');
+      return y + P - 20;
+    }
+    var m = document.createElement('canvas').getContext('2d'), alto_ = Math.ceil(dibujar(m));
+    var cv = document.createElement('canvas'); cv.width = W * S; cv.height = alto_ * S;
+    var ctx = cv.getContext('2d'); ctx.scale(S, S); ctx.beginPath(); ctx.rect(0, 0, W, alto_); ctx.clip(); dibujar(ctx);
+    return cv;
+  }
+  // las fuentes de la página tienen que estar cargadas antes de dibujar
+  function fuentesListas() {
+    if (!document.fonts) return Promise.resolve();
+    return Promise.all(['500 54px "Cormorant Garamond"', '600 64px "Cormorant Garamond"', '400 26px "EB Garamond"', 'italic 400 24px "EB Garamond"', '300 64px Geist', '400 16px Geist', '500 14px Geist']
+      .map(function (f) { return document.fonts.load(f).catch(function () {}); }));
+  }
+
+  function dialogoCompartir(c) {
+    var op = ui.compartir || (ui.compartir = { decl: true, prior: true, matriz: true, fuerza: true, desc: false, detalle: true });
+    var sell = oculto(c);
+    var partes = COMPARTIR.filter(function (x) { return !sell || x[0] === 'matriz' || x[0] === 'desc' || x[0] === 'detalle'; });
+    pedir({
+      titulo: 'Compartir el resultado',
+      texto: sell ? 'El caso está sellado: la imagen necesita el resultado, así que queda el informe, sin nada derivado.' :
+        'Elegí qué entra. La imagen es para compartir rápido; el informe PDF puede llevar además las hipótesis, las notas y la bitácora.',
+      cuerpo: '<div class="chips comp__ops" role="group" aria-label="Qué incluir">' + partes.map(function (x) {
+          return '<button type="button" class="chip' + (op[x[0]] ? ' on' : '') + '" aria-pressed="' + !!op[x[0]] + '" data-op="' + x[0] + '">' + x[1] + '</button>';
+        }).join('') + '</div>' +
+        (sell ? '' : '<div class="comp__vista" data-lenis-prevent><img alt="Vista previa de la imagen"></div>'),
+      extra: sell ? [] : [['pdf', 'Informe PDF']],
+      aceptar: sell ? 'Informe PDF' : 'Descargar imagen'
+    }, function (v) {
+      if (v === 'pdf' || sell) { imprimir(c, op); return; }
+      fuentesListas().then(function () {
+        lienzoCaso(c, op).toBlob(function (b) { descargar(b, nombreArchivo(c) + '.png', 'image/png'); });
+      });
+    });
+    var d = $$('dialog.dlg').pop(), img = $('.comp__vista img', d);
+    var vista = function () { if (img) fuentesListas().then(function () { img.src = lienzoCaso(c, op).toDataURL('image/png'); }); };
+    d.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-op]'); if (!b) return;
+      op[b.dataset.op] = !op[b.dataset.op];
+      b.classList.toggle('on', op[b.dataset.op]); b.setAttribute('aria-pressed', op[b.dataset.op]);
+      vista();
+    });
+    vista();
   }
 
   /* Un archivo de afuera es entrada no confiable: se valida la forma y se
