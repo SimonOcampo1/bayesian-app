@@ -506,8 +506,8 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 
 /* Compartir: fichas de qué entra y la vista previa de la imagen */
 .dlg:has(.comp__ops) { width: min(620px, calc(100vw - 32px)); }
-.chips.comp__ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
-.comp__ops .chip { text-align: center; padding: 6px 10px; }
+.chips.comp__ops { display: flex; gap: 5px; margin-top: 14px; }
+.comp__ops .chip { padding: 2px 10px; font-size: 0.8rem; }
 .dlg[open]:has(.comp__ops) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
 /* el diálogo no se desplaza: los botones quedan siempre a la vista y sólo la vista previa scrollea */
 .dlg:has(.comp__ops) > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }

@@ -3220,7 +3220,7 @@
      estética de la página: carbón, rúbrica, Cormorant para el texto y Geist
      fino para las cifras. Sellado no hay imagen: sólo el informe, sin derivados. */
   var OP_TODO = { decl: true, prior: true, matriz: true, fuerza: true, desc: true, detalle: true };
-  var COMPARTIR = [['decl', 'Declaración'], ['prior', 'Prior'], ['matriz', 'Matriz de evidencia'], ['fuerza', 'Fuerza de cada dato'], ['desc', 'Descripción'], ['detalle', 'Detalle (PDF)']];
+  var COMPARTIR = [['decl', 'Declaración'], ['razon', 'Razón'], ['prior', 'Prior'], ['matriz', 'Matriz'], ['fuerza', 'Fuerza'], ['desc', 'Descripción'], ['detalle', 'Detalle (PDF)']];
 
   /* Lo que se ve en la barra, dicho en una frase: quién va ganando y por cuánto. */
   function declaracion(c, r) {
@@ -3259,7 +3259,7 @@
       };
       var cortar = function (t, max) { t = String(t); if (ctx.measureText(t).width <= max) return t; while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
       var escribir = function (t, f, color, alto, x, alin) { ctx.font = f; ctx.fillStyle = color; ctx.textAlign = alin || 'left'; ctx.fillText(t, x == null ? P : x, y + (alto || 0)); ctx.textAlign = 'left'; };
-      var parrafo = function (t, f, color, alto) { ctx.font = f; ctx.fillStyle = color; lineas(t, ancho).forEach(function (l) { y += alto; ctx.fillText(l, P, y); }); };
+      var parrafo = function (t, f, color, alto, max) { ctx.font = f; ctx.fillStyle = color; lineas(t, max || ancho).forEach(function (l) { y += alto; ctx.fillText(l, P, y); }); };
       var versal = function (t, color, x, alin) { ctx.letterSpacing = '3px'; escribir(String(t).toUpperCase(), '500 14px ' + DA, color, 0, x, alin); ctx.letterSpacing = '0px'; };
       var caja = function (x, yy, w, h, rad, color) { ctx.fillStyle = color; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, yy, w, h, rad); else ctx.rect(x, yy, w, h); ctx.fill(); };
       var apilada = function (ps, yy, h, gap) {
@@ -3277,11 +3277,20 @@
       if (!pag) {
       if (op.desc && (c.desc || '').trim()) { y += 8; parrafo(c.desc.trim(), 'italic 400 24px ' + CU, K.tx2, 34); }
 
+      // la razón entre las dos primeras, como en la página: junto al nombre si hay declaración, si no en su renglón
+      var o2 = r.post.map(function (x, i) { return i; }).sort(function (a, b) { return r.post[b].p - r.post[a].p; });
+      var razonV = op.razon && H.length > 1 ? Bayes.odds(r.post[o2[0]].p, r.post[o2[1]].p) : '', razonW = 0;
+      if (razonV) { ctx.font = '300 64px ' + DA; razonW = ctx.measureText(razonV).width + 32; }
       if (op.decl) {
         var D = declaracion(c, r);
         y += 56; versal(D.et, K.rub2);
-        y += 6; parrafo(D.nombre, '600 64px ' + DI, D.color, 68);
+        if (razonV) { versal('Frente a ' + H[o2[1]].nombre, K.tx4, W - P, 'right'); escribir(razonV, '300 64px ' + DA, K.tx, 68 + 6 - 8, W - P, 'right'); }
+        y += 6; parrafo(D.nombre, '600 64px ' + DI, D.color, 68, ancho - razonW);
         y += 6; parrafo(D.txt, '400 26px ' + CU, K.tx2, 36);
+      }
+      else if (razonV) {
+        y += 44; versal('Razón · ' + H[o2[0]].nombre + ' frente a ' + H[o2[1]].nombre, K.tx4);
+        escribir(razonV, '300 56px ' + DA, K.tx, 62); y += 62;
       }
       if (op.prior) {
         y += 44; versal('Prior', K.tx4);
@@ -3372,7 +3381,7 @@
   }
 
   function dialogoCompartir(c) {
-    var op = ui.compartir || (ui.compartir = { decl: true, prior: true, matriz: true, fuerza: true, desc: false, detalle: true });
+    var op = ui.compartir || (ui.compartir = { decl: true, razon: true, prior: true, matriz: true, fuerza: true, desc: false, detalle: true });
     var sell = oculto(c);
     var partes = COMPARTIR.filter(function (x) { return !sell || x[0] === 'matriz' || x[0] === 'desc' || x[0] === 'detalle'; });
     pedir({
