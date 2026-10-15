@@ -489,8 +489,8 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .vacio { color: var(--tx-4); font-style: italic; font-size: 0.95rem; }
 
 /* Velo y sello */
-.velo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; padding: 14px 6px; text-align: left; }
-.velo > div:nth-child(2) { flex: 1 1 320px; max-width: 560px; }
+.velo { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 14px 6px; text-align: center; }
+.velo > div:nth-child(2) { max-width: 560px; }
 .velo__t { font-family: var(--display); font-size: 1.6rem; margin: 0 0 4px; }
 .velo__d { color: var(--tx-3); font-size: 0.98rem; margin: 0; }
 .sello {
@@ -508,7 +508,10 @@ input::placeholder, textarea::placeholder { color: var(--tx-4); }
 .dlg:has(.comp__ops) { width: min(620px, calc(100vw - 32px)); }
 .chips.comp__ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
 .comp__ops .chip { text-align: center; padding: 6px 10px; }
-.comp__vista { margin-top: 14px; max-height: 46vh; overflow: auto; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); }
+.dlg[open]:has(.comp__ops) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
+/* el diálogo no se desplaza: los botones quedan siempre a la vista y sólo la vista previa scrollea */
+.dlg:has(.comp__ops) > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.comp__vista { flex: 0 1 auto; min-height: 90px; margin-top: 14px; overflow: auto; border: 1px solid var(--linea-n); border-radius: var(--r); background: var(--bg-hondo); }
 .comp__vista img { display: block; width: 100%; height: auto; }
 @media (max-width: 520px) {
   .dlg:has(.comp__ops) .dlg__acc:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
